@@ -22,6 +22,185 @@
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
       }
+      @keyframes anonCursorBlink {
+          0%, 49% { opacity: 1; }
+          50%, 100% { opacity: 0; }
+      }
+      @keyframes anonScanline {
+          0% { transform: translateY(-100%); }
+          100% { transform: translateY(400%); }
+      }
+
+      /* LINUX ANONYMOUS CLI BOOT SCREEN */
+      #boot-screen.anon-cli-boot {
+          background: radial-gradient(circle at top, #07130c 0%, #030705 70%, #010302 100%) !important;
+          font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace !important;
+          color: #22c55e;
+          overflow: hidden;
+      }
+      .anon-cli-window {
+          width: 100%;
+          max-width: 620px;
+          background: rgba(5, 11, 8, 0.96);
+          border: 1px solid rgba(34, 197, 94, 0.35);
+          border-radius: 10px;
+          box-shadow: 0 25px 70px rgba(0, 0, 0, 0.92), 0 0 35px rgba(16, 185, 129, 0.14);
+          overflow: hidden;
+          position: relative;
+          box-sizing: border-box;
+      }
+      .anon-cli-window::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          height: 28%;
+          background: linear-gradient(to bottom, rgba(34, 197, 94, 0), rgba(34, 197, 94, 0.05), rgba(34, 197, 94, 0));
+          animation: anonScanline 5.5s linear infinite;
+          pointer-events: none;
+      }
+      .anon-cli-topbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 10px 14px;
+          background: #09140e;
+          border-bottom: 1px solid rgba(34, 197, 94, 0.22);
+          font-size: 11.5px;
+      }
+      .anon-cli-dots {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+      }
+      .anon-cli-dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          display: inline-block;
+      }
+      .anon-cli-title {
+          color: #86efac;
+          font-weight: 600;
+          letter-spacing: 0.4px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+      }
+      .anon-cli-tag {
+          color: #4ade80;
+          background: rgba(34, 197, 94, 0.1);
+          border: 1px solid rgba(34, 197, 94, 0.3);
+          padding: 2px 7px;
+          border-radius: 4px;
+          font-size: 10px;
+          letter-spacing: 0.8px;
+          flex-shrink: 0;
+      }
+      .anon-cli-body {
+          padding: 16px 18px 18px 18px;
+          position: relative;
+          z-index: 1;
+      }
+      .anon-cli-banner {
+          color: #16a34a;
+          font-size: 10.5px;
+          line-height: 1.25;
+          margin: 0 0 12px 0;
+          white-space: pre;
+          overflow-x: auto;
+          text-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
+      }
+      .anon-cli-console {
+          background: #020503;
+          border: 1px solid rgba(34, 197, 94, 0.2);
+          border-radius: 6px;
+          padding: 11px 12px;
+          min-height: 126px;
+          max-height: 150px;
+          overflow-y: auto;
+          margin-bottom: 14px;
+          font-size: 12px;
+          line-height: 1.5;
+          color: #bbf7d0;
+      }
+      .anon-cli-line {
+          margin-bottom: 4px;
+          word-break: break-word;
+      }
+      .anon-cli-prompt {
+          color: #22c55e;
+          font-weight: 700;
+      }
+      .anon-cli-path {
+          color: #38bdf8;
+      }
+      .anon-cli-ok {
+          color: #4ade80;
+      }
+      .anon-cli-warn {
+          color: #fbbf24;
+      }
+      .anon-cli-active-row {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 12.5px;
+          color: #dcfce7;
+          margin-bottom: 12px;
+          min-height: 20px;
+      }
+      .anon-cli-cursor {
+          display: inline-block;
+          width: 8px;
+          height: 14px;
+          background: #4ade80;
+          vertical-align: middle;
+          animation: anonCursorBlink 0.9s infinite;
+          box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+      }
+      .anon-cli-progress-wrap {
+          margin-bottom: 14px;
+      }
+      .anon-cli-progress-meta {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 11px;
+          color: #86efac;
+          margin-bottom: 6px;
+      }
+      .anon-cli-track {
+          width: 100%;
+          height: 10px;
+          background: #041109;
+          border: 1px solid rgba(34, 197, 94, 0.35);
+          border-radius: 4px;
+          overflow: hidden;
+          position: relative;
+      }
+      #boot-progress-fill.anon-cli-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #15803d 0%, #22c55e 65%, #4ade80 100%) !important;
+          box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
+          transition: width 0.08s linear;
+      }
+      #init-btn.anon-cli-btn {
+          background: #06180e !important;
+          color: #4ade80 !important;
+          border: 1px solid #22c55e !important;
+          border-radius: 6px !important;
+          box-shadow: 0 0 16px rgba(34, 197, 94, 0.18) !important;
+          font-family: inherit !important;
+          text-align: left;
+      }
+      #init-btn.anon-cli-btn:hover {
+          background: #0b2918 !important;
+          color: #86efac !important;
+          box-shadow: 0 0 22px rgba(34, 197, 94, 0.32) !important;
+      }
   </style>
 </head>
 <body>
@@ -61,26 +240,55 @@
 
   <div id="toast-container"></div>
 
-  <!-- LAYAR BOOTING (GAYA PROGRESS CARD) -->
-  <div id="boot-screen" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #070b14; z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;">
-    <div style="background: #0d1320; border: 1px solid rgba(148, 163, 184, 0.16); padding: 22px 24px; border-radius: 14px; max-width: 430px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,0.85); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing: border-box;">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px;">
-        <span style="color: #f8fafc; font-size: 14.5px; font-weight: 600; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Initializing Gudang Nuhsantara</span>
-        <span id="boot-percent-text" style="color: #38bdf8; font-size: 14px; font-weight: 700; font-family: monospace; flex-shrink: 0;">0%</span>
+  <!-- LAYAR BOOTING (LINUX TERMINAL CLI ANONYMOUS) -->
+  <div id="boot-screen" class="anon-cli-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;">
+    <div class="anon-cli-window">
+      <div class="anon-cli-topbar">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <span class="anon-cli-dots">
+            <span class="anon-cli-dot" style="background: #ef4444;"></span>
+            <span class="anon-cli-dot" style="background: #eab308;"></span>
+            <span class="anon-cli-dot" style="background: #22c55e;"></span>
+          </span>
+          <span class="anon-cli-title">root@anon-nuhsantara:~/proses-data — bash</span>
+        </div>
+        <span id="anon-cli-mode-badge" class="anon-cli-tag">ANON // TTY1</span>
       </div>
 
-      <div style="width: 100%; background: rgba(148, 163, 184, 0.14); height: 6px; border-radius: 999px; overflow: hidden; margin-bottom: 12px; position: relative;">
-        <div id="boot-progress-fill" style="width: 0%;"></div>
-      </div>
+      <div class="anon-cli-body">
+        <pre class="anon-cli-banner">   _   _   _   _   _   _   _
+  / \ / \ / \ / \ / \ / \ / \
+ ( A | N | O | N | - | N | X )
+  \_/ \_/ \_/ \_/ \_/ \_/ \_/  [ GUDANG-PROSES-DATA LINUX SHELL ]</pre>
 
-      <div style="display: flex; align-items: center; gap: 8px; min-height: 20px; margin-bottom: 18px;">
-        <span id="boot-step-spinner" style="width: 12px; height: 12px; border: 1.8px solid rgba(148, 163, 184, 0.25); border-top-color: #38bdf8; border-radius: 50%; display: inline-block; flex-shrink: 0; animation: subclipMiniSpin 0.85s linear infinite;"></span>
-        <span id="boot-text" style="color: #94a3b8; font-size: 12.5px; font-weight: 400; text-align: left; line-height: 1.35;">Menunggu inisialisasi manual...</span>
-      </div>
+        <div id="anon-cli-console" class="anon-cli-console">
+          <div class="anon-cli-line"><span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~</span>$ uname -a && id</div>
+          <div class="anon-cli-line" style="color: #64748b;">Linux anon-nx 6.8.0-nuhsantara #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux</div>
+          <div class="anon-cli-line" style="color: #64748b;">uid=0(root) gid=0(anonymous) groups=0(root),1000(gudang-ops)</div>
+          <div class="anon-cli-line"><span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~/proses-data</span>$ ./init_pipeline.sh --standby</div>
+        </div>
 
-      <button id="init-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: white; border: 1px solid #38bdf8; padding: 11px 18px; font-size: 13px; font-weight: 600; border-radius: 10px; cursor: pointer; width: 100%; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35); font-family: monospace; letter-spacing: 0.4px; transition: all 0.2s;">
-        ⚡ [ CLICK TO INITIALIZE SYSTEM ]
-      </button>
+        <div class="anon-cli-active-row">
+          <span id="boot-step-spinner" style="width: 11px; height: 11px; border: 1.8px solid rgba(34, 197, 94, 0.25); border-top-color: #4ade80; border-radius: 50%; display: inline-block; flex-shrink: 0; animation: subclipMiniSpin 0.85s linear infinite;"></span>
+          <span class="anon-cli-prompt">&gt;_</span>
+          <span id="boot-text" style="flex: 1; line-height: 1.35;">Menunggu inisialisasi manual...</span>
+          <span class="anon-cli-cursor"></span>
+        </div>
+
+        <div class="anon-cli-progress-wrap">
+          <div class="anon-cli-progress-meta">
+            <span id="anon-cli-status-label">BUFFER: STANDBY</span>
+            <span id="boot-percent-text" style="color: #4ade80; font-weight: 700;">0%</span>
+          </div>
+          <div class="anon-cli-track">
+            <div id="boot-progress-fill" class="anon-cli-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <button id="init-btn" class="anon-cli-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; padding: 11px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
+          <span style="color: #4ade80;">root@anon-nx</span>:<span style="color: #38bdf8;">~</span>$ ./execute_boot.sh <span style="color: #a7f3d0;">--init</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -282,16 +490,43 @@
           welcomeAudio.play().catch(err => console.log("Audio play blocked/error:", err));
         }
 
-       
-const bootSteps = [
-          { text: "Menghubungkan ke server pusat...", duration: 5000 },
-          { text: "Memeriksa koneksi database Cloud...", duration: 4000 },
-          { text: "Sinkronisasi master STOK & Gudang...", duration: 5000 },
-          { text: "Memuat data admin & riwayat transaksi...", duration: 5000 },
-          { text: "Mengamankan enkripsi token API...", duration: 4000 },
-          { text: "Sistem Aktif & Terverifikasi", duration: 6000 }
+        const bootSteps = [
+          { cmd: "ssh root@10.240.0.18 -p 2222 --stealth", text: "Menghubungkan ke server pusat...", duration: 5000 },
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 4000 },
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 5000 },
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 5000 },
+          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 4000 },
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 6000 }
         ];
-        
+
+        function appendCliLog(stepObj, stepIdx) {
+          const consoleEl = document.getElementById("anon-cli-console");
+          if (!consoleEl || !stepObj) return;
+
+          const cmdLine = document.createElement("div");
+          cmdLine.className = "anon-cli-line";
+          cmdLine.innerHTML = `<span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~/proses-data</span>$ ${stepObj.cmd}`;
+          consoleEl.appendChild(cmdLine);
+
+          const outLine = document.createElement("div");
+          outLine.className = "anon-cli-line";
+          const isLast = stepIdx === bootSteps.length - 1;
+          outLine.innerHTML = `<span class="${isLast ? 'anon-cli-ok' : 'anon-cli-warn'}">[${isLast ? 'OK' : 'INFO'}]</span> ${stepObj.text}`;
+          consoleEl.appendChild(outLine);
+
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function resetCliConsole() {
+          const consoleEl = document.getElementById("anon-cli-console");
+          if (!consoleEl) return;
+          consoleEl.innerHTML = `
+            <div class="anon-cli-line"><span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~</span>$ uname -a && id</div>
+            <div class="anon-cli-line" style="color: #64748b;">Linux anon-nx 6.8.0-nuhsantara #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux</div>
+            <div class="anon-cli-line" style="color: #64748b;">uid=0(root) gid=0(anonymous) groups=0(root),1000(gudang-ops)</div>
+          `;
+        }
+
         function setBootProgressBar(percent) {
           const bootProgressFill = document.getElementById("boot-progress-fill");
           if (!bootProgressFill) return;
@@ -357,13 +592,26 @@ const bootSteps = [
 
           const bootTextEl = document.getElementById("boot-text");
           const spinnerEl = document.getElementById("boot-step-spinner");
+          const statusLabelEl = document.getElementById("anon-cli-status-label");
+          const badgeEl = document.getElementById("anon-cli-mode-badge");
 
           if (bootTextEl && bootTextEl.dataset.baseStepText) {
-            bootTextEl.innerText = bootTextEl.dataset.baseStepText;
+            bootTextEl.innerText = isBootPaused
+              ? `[SIGSTOP] ${bootTextEl.dataset.baseStepText}`
+              : bootTextEl.dataset.baseStepText;
           }
 
           if (spinnerEl) {
             spinnerEl.style.animationPlayState = isBootPaused ? "paused" : "running";
+          }
+
+          if (statusLabelEl) {
+            statusLabelEl.innerText = isBootPaused ? "PROCESS: SIGSTOP (PAUSED)" : "PROCESS: RUNNING";
+            statusLabelEl.style.color = isBootPaused ? "#fbbf24" : "#86efac";
+          }
+
+          if (badgeEl) {
+            badgeEl.innerText = isBootPaused ? "ANON // PAUSED" : "ANON // TTY1";
           }
         }
 
@@ -442,10 +690,15 @@ const bootSteps = [
 
         function startSystemInitialization() {
           const initBtn = document.getElementById("init-btn");
+          const statusLabelEl = document.getElementById("anon-cli-status-label");
           if (initBtn) {
-            initBtn.style.opacity = "0.5";
+            initBtn.style.opacity = "0.55";
             initBtn.style.pointerEvents = "none";
-            initBtn.innerText = "INITIALIZING KERNEL...";
+            initBtn.innerHTML = `<span style="color: #4ade80;">root@anon-nx</span>:<span style="color: #38bdf8;">~</span>$ <span style="color: #fbbf24;">[EXECUTING KERNEL PIPELINE...]</span>`;
+          }
+          if (statusLabelEl) {
+            statusLabelEl.innerText = "PROCESS: RUNNING";
+            statusLabelEl.style.color = "#86efac";
           }
           if ('speechSynthesis' in window) {
             window.speechSynthesis.getVoices();
@@ -464,12 +717,14 @@ const bootSteps = [
           if (!bootScreenEl || !bootProgressFill) return;
 
           stopBootPauseListeners();
+          resetCliConsole();
 
           isBootPaused = false;
           setBootProgressBar(0);
           if (bootPercentEl) bootPercentEl.innerText = "0%";
 
-          const initialStepText = bootSteps[0]?.text || "Menghubungkan ke server pusat...";
+          const firstStep = bootSteps[0] || { cmd: "./connect.sh", text: "Menghubungkan ke server pusat..." };
+          const initialStepText = firstStep.text;
           if (bootTextEl) {
             bootTextEl.dataset.baseStepText = initialStepText;
             bootTextEl.style.opacity = "1";
@@ -500,11 +755,12 @@ const bootSteps = [
             return bootSteps.length - 1;
           }
 
-          function setStepTextInstant(text) {
-            if (!bootTextEl) return;
-            bootTextEl.dataset.baseStepText = text;
+          function setStepTextInstant(stepObj, idx) {
+            if (!bootTextEl || !stepObj) return;
+            bootTextEl.dataset.baseStepText = stepObj.text;
             bootTextEl.style.opacity = "1";
-            bootTextEl.innerText = text;
+            bootTextEl.innerText = isBootPaused ? `[SIGSTOP] ${stepObj.text}` : stepObj.text;
+            appendCliLog(stepObj, idx);
           }
 
           function updateProgress(timestamp) {
@@ -522,11 +778,12 @@ const bootSteps = [
             const progress = totalDuration > 0 ? Math.min((activeElapsed / totalDuration) * 100, 100) : 100;
             const currentPercentRounded = Math.round(progress);
             const activeStepIdx = getStepIndexFromElapsed(activeElapsed);
-            const activeStepText = bootSteps[activeStepIdx]?.text || initialStepText;
+            const activeStepObj = bootSteps[activeStepIdx] || firstStep;
+            const activeStepText = activeStepObj.text;
 
             if (activeStepIdx !== lastStepIndex) {
               lastStepIndex = activeStepIdx;
-              setStepTextInstant(activeStepText);
+              setStepTextInstant(activeStepObj, activeStepIdx);
             }
 
             setBootProgressBar(progress);
@@ -560,7 +817,7 @@ const bootSteps = [
               if (initBtn) {
                 initBtn.style.opacity = "1";
                 initBtn.style.pointerEvents = "auto";
-                initBtn.innerText = "⚡ [ CLICK TO INITIALIZE SYSTEM ]";
+                initBtn.innerHTML = `<span style="color: #4ade80;">root@anon-nx</span>:<span style="color: #38bdf8;">~</span>$ ./execute_boot.sh <span style="color: #a7f3d0;">--init</span>`;
               }
               if (typeof initTextFadeRotator === 'function') initTextFadeRotator();
               return;
