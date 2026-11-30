@@ -18,10 +18,6 @@
           0% { background-position: 200% 0; }
           100% { background-position: -200% 0; }
       }
-      @keyframes subclipMiniSpin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-      }
       @keyframes kaliCursorBlink {
           0%, 49% { opacity: 1; }
           50%, 100% { opacity: 0; }
@@ -270,7 +266,7 @@
         </div>
 
         <div class="kali-cli-active-row">
-          <span id="boot-step-spinner" style="width: 11px; height: 11px; border: 1.8px solid rgba(34, 197, 94, 0.25); border-top-color: #4ade80; border-radius: 50%; display: inline-block; flex-shrink: 0; animation: subclipMiniSpin 0.85s linear infinite;"></span>
+          <span id="boot-step-spinner" style="color: #4ade80; font-weight: 700; display: inline-block; min-width: 14px; text-align: center; flex-shrink: 0;">|</span>
           <span class="kali-cli-prompt">#</span>
           <span id="boot-text" style="flex: 1; line-height: 1.35;">Menunggu inisialisasi manual...</span>
           <span class="kali-cli-cursor"></span>
@@ -501,6 +497,30 @@
           { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 42858 }
         ];
 
+        const CLI_SPINNER_FRAMES = ["|", "/", "-", "\\"];
+        let cliSpinnerIdx = 0;
+        let cliSpinnerTimer = null;
+
+        function startCliSpinner() {
+          const spinnerEl = document.getElementById("boot-step-spinner");
+          if (!spinnerEl) return;
+          if (cliSpinnerTimer) clearInterval(cliSpinnerTimer);
+          spinnerEl.textContent = CLI_SPINNER_FRAMES[cliSpinnerIdx % CLI_SPINNER_FRAMES.length];
+          cliSpinnerTimer = setInterval(() => {
+            if (!isBootPaused) {
+              cliSpinnerIdx = (cliSpinnerIdx + 1) % CLI_SPINNER_FRAMES.length;
+              spinnerEl.textContent = CLI_SPINNER_FRAMES[cliSpinnerIdx];
+            }
+          }, 120);
+        }
+
+        function stopCliSpinner() {
+          if (cliSpinnerTimer) {
+            clearInterval(cliSpinnerTimer);
+            cliSpinnerTimer = null;
+          }
+        }
+
         function appendCliLog(stepObj, stepIdx) {
           const consoleEl = document.getElementById("kali-cli-console");
           if (!consoleEl || !stepObj) return;
@@ -604,7 +624,7 @@
           }
 
           if (spinnerEl) {
-            spinnerEl.style.animationPlayState = isBootPaused ? "paused" : "running";
+            spinnerEl.style.color = isBootPaused ? "#fbbf24" : "#4ade80";
           }
 
           if (statusLabelEl) {
@@ -720,6 +740,7 @@
 
           stopBootPauseListeners();
           resetCliConsole();
+          startCliSpinner();
 
           isBootPaused = false;
           setBootProgressBar(0);
@@ -800,6 +821,7 @@
 
             if (!isBootPaused && progress >= 100) {
               isFinished = true;
+              stopCliSpinner();
               stopBootPauseListeners();
 
               publishBootState({
