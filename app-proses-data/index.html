@@ -22,23 +22,23 @@
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
       }
-      @keyframes anonCursorBlink {
+      @keyframes kaliCursorBlink {
           0%, 49% { opacity: 1; }
           50%, 100% { opacity: 0; }
       }
-      @keyframes anonScanline {
+      @keyframes kaliScanline {
           0% { transform: translateY(-100%); }
           100% { transform: translateY(400%); }
       }
 
-      /* LINUX ANONYMOUS CLI BOOT SCREEN */
-      #boot-screen.anon-cli-boot {
+      /* LINUX KALI CLI BOOT SCREEN */
+      #boot-screen.kali-cli-boot {
           background: radial-gradient(circle at top, #07130c 0%, #030705 70%, #010302 100%) !important;
           font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace !important;
           color: #22c55e;
           overflow: hidden;
       }
-      .anon-cli-window {
+      .kali-cli-window {
           width: 100%;
           max-width: 620px;
           background: rgba(5, 11, 8, 0.96);
@@ -49,7 +49,7 @@
           position: relative;
           box-sizing: border-box;
       }
-      .anon-cli-window::after {
+      .kali-cli-window::after {
           content: "";
           position: absolute;
           left: 0;
@@ -57,10 +57,10 @@
           width: 100%;
           height: 28%;
           background: linear-gradient(to bottom, rgba(34, 197, 94, 0), rgba(34, 197, 94, 0.05), rgba(34, 197, 94, 0));
-          animation: anonScanline 5.5s linear infinite;
+          animation: kaliScanline 5.5s linear infinite;
           pointer-events: none;
       }
-      .anon-cli-topbar {
+      .kali-cli-topbar {
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -70,18 +70,18 @@
           border-bottom: 1px solid rgba(34, 197, 94, 0.22);
           font-size: 11.5px;
       }
-      .anon-cli-dots {
+      .kali-cli-dots {
           display: inline-flex;
           align-items: center;
           gap: 6px;
       }
-      .anon-cli-dot {
+      .kali-cli-dot {
           width: 10px;
           height: 10px;
           border-radius: 50%;
           display: inline-block;
       }
-      .anon-cli-title {
+      .kali-cli-title {
           color: #86efac;
           font-weight: 600;
           letter-spacing: 0.4px;
@@ -89,7 +89,7 @@
           overflow: hidden;
           text-overflow: ellipsis;
       }
-      .anon-cli-tag {
+      .kali-cli-tag {
           color: #4ade80;
           background: rgba(34, 197, 94, 0.1);
           border: 1px solid rgba(34, 197, 94, 0.3);
@@ -99,12 +99,12 @@
           letter-spacing: 0.8px;
           flex-shrink: 0;
       }
-      .anon-cli-body {
+      .kali-cli-body {
           padding: 16px 18px 18px 18px;
           position: relative;
           z-index: 1;
       }
-      .anon-cli-banner {
+      .kali-cli-banner {
           color: #16a34a;
           font-size: 10.5px;
           line-height: 1.25;
@@ -113,7 +113,7 @@
           overflow-x: auto;
           text-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
       }
-      .anon-cli-console {
+      .kali-cli-console {
           background: #020503;
           border: 1px solid rgba(34, 197, 94, 0.2);
           border-radius: 6px;
@@ -126,24 +126,24 @@
           line-height: 1.5;
           color: #bbf7d0;
       }
-      .anon-cli-line {
+      .kali-cli-line {
           margin-bottom: 4px;
           word-break: break-word;
       }
-      .anon-cli-prompt {
+      .kali-cli-prompt {
           color: #22c55e;
           font-weight: 700;
       }
-      .anon-cli-path {
+      .kali-cli-path {
           color: #38bdf8;
       }
-      .anon-cli-ok {
+      .kali-cli-ok {
           color: #4ade80;
       }
-      .anon-cli-warn {
+      .kali-cli-warn {
           color: #fbbf24;
       }
-      .anon-cli-active-row {
+      .kali-cli-active-row {
           display: flex;
           align-items: center;
           gap: 7px;
@@ -152,19 +152,19 @@
           margin-bottom: 12px;
           min-height: 20px;
       }
-      .anon-cli-cursor {
+      .kali-cli-cursor {
           display: inline-block;
           width: 8px;
           height: 14px;
           background: #4ade80;
           vertical-align: middle;
-          animation: anonCursorBlink 0.9s infinite;
+          animation: kaliCursorBlink 0.9s infinite;
           box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
       }
-      .anon-cli-progress-wrap {
+      .kali-cli-progress-wrap {
           margin-bottom: 14px;
       }
-      .anon-cli-progress-meta {
+      .kali-cli-progress-meta {
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -172,7 +172,7 @@
           color: #86efac;
           margin-bottom: 6px;
       }
-      .anon-cli-track {
+      .kali-cli-track {
           width: 100%;
           height: 10px;
           background: #041109;
@@ -181,13 +181,13 @@
           overflow: hidden;
           position: relative;
       }
-      #boot-progress-fill.anon-cli-fill {
+      #boot-progress-fill.kali-cli-fill {
           height: 100%;
           background: linear-gradient(90deg, #15803d 0%, #22c55e 65%, #4ade80 100%) !important;
           box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
           transition: width 0.08s linear;
       }
-      #init-btn.anon-cli-btn {
+      #init-btn.kali-cli-btn {
           background: #06180e !important;
           color: #4ade80 !important;
           border: 1px solid #22c55e !important;
@@ -196,7 +196,7 @@
           font-family: inherit !important;
           text-align: left;
       }
-      #init-btn.anon-cli-btn:hover {
+      #init-btn.kali-cli-btn:hover {
           background: #0b2918 !important;
           color: #86efac !important;
           box-shadow: 0 0 22px rgba(34, 197, 94, 0.32) !important;
@@ -240,53 +240,54 @@
 
   <div id="toast-container"></div>
 
-  <!-- LAYAR BOOTING (LINUX TERMINAL CLI ANONYMOUS) -->
-  <div id="boot-screen" class="anon-cli-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;">
-    <div class="anon-cli-window">
-      <div class="anon-cli-topbar">
+  <!-- LAYAR BOOTING (LINUX TERMINAL CLI root@kali) -->
+  <div id="boot-screen" class="kali-cli-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;">
+    <div class="kali-cli-window">
+      <div class="kali-cli-topbar">
         <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-          <span class="anon-cli-dots">
-            <span class="anon-cli-dot" style="background: #ef4444;"></span>
-            <span class="anon-cli-dot" style="background: #eab308;"></span>
-            <span class="anon-cli-dot" style="background: #22c55e;"></span>
+          <span class="kali-cli-dots">
+            <span class="kali-cli-dot" style="background: #ef4444;"></span>
+            <span class="kali-cli-dot" style="background: #eab308;"></span>
+            <span class="kali-cli-dot" style="background: #22c55e;"></span>
           </span>
-          <span class="anon-cli-title">root@anon-nuhsantara:~/proses-data — bash</span>
+          <span class="kali-cli-title">root@kali:~/proses-data — bash</span>
         </div>
-        <span id="anon-cli-mode-badge" class="anon-cli-tag">ANON // TTY1</span>
+        <span id="kali-cli-mode-badge" class="kali-cli-tag">KALI // TTY1</span>
       </div>
 
-      <div class="anon-cli-body">
-        <pre class="anon-cli-banner">   _   _   _   _   _   _   _
-  / \ / \ / \ / \ / \ / \ / \
- ( A | N | O | N | - | N | X )
-  \_/ \_/ \_/ \_/ \_/ \_/ \_/  [ GUDANG-PROSES-DATA LINUX SHELL ]</pre>
+      <div class="kali-cli-body">
+        <pre class="kali-cli-banner">  _  __    _    _     ___
+ | |/ /   / \  | |   |_ _|
+ | ' /   / _ \ | |    | |
+ | . \  / ___ \| |___ | |
+ |_|\_\/_/   \_\_____|___|  [ GUDANG-PROSES-DATA TERMINAL ]</pre>
 
-        <div id="anon-cli-console" class="anon-cli-console">
-          <div class="anon-cli-line"><span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~</span>$ uname -a && id</div>
-          <div class="anon-cli-line" style="color: #64748b;">Linux anon-nx 6.8.0-nuhsantara #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux</div>
-          <div class="anon-cli-line" style="color: #64748b;">uid=0(root) gid=0(anonymous) groups=0(root),1000(gudang-ops)</div>
-          <div class="anon-cli-line"><span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~/proses-data</span>$ ./init_pipeline.sh --standby</div>
+        <div id="kali-cli-console" class="kali-cli-console">
+          <div class="kali-cli-line"><span class="kali-cli-prompt">root@kali</span>:<span class="kali-cli-path">~</span># uname -a && id</div>
+          <div class="kali-cli-line" style="color: #64748b;">Linux kali 6.8.0-kali1-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux</div>
+          <div class="kali-cli-line" style="color: #64748b;">uid=0(root) gid=0(root) groups=0(root)</div>
+          <div class="kali-cli-line"><span class="kali-cli-prompt">root@kali</span>:<span class="kali-cli-path">~/proses-data</span># ./init_pipeline.sh --standby</div>
         </div>
 
-        <div class="anon-cli-active-row">
+        <div class="kali-cli-active-row">
           <span id="boot-step-spinner" style="width: 11px; height: 11px; border: 1.8px solid rgba(34, 197, 94, 0.25); border-top-color: #4ade80; border-radius: 50%; display: inline-block; flex-shrink: 0; animation: subclipMiniSpin 0.85s linear infinite;"></span>
-          <span class="anon-cli-prompt">&gt;_</span>
+          <span class="kali-cli-prompt">#</span>
           <span id="boot-text" style="flex: 1; line-height: 1.35;">Menunggu inisialisasi manual...</span>
-          <span class="anon-cli-cursor"></span>
+          <span class="kali-cli-cursor"></span>
         </div>
 
-        <div class="anon-cli-progress-wrap">
-          <div class="anon-cli-progress-meta">
-            <span id="anon-cli-status-label">BUFFER: STANDBY</span>
+        <div class="kali-cli-progress-wrap">
+          <div class="kali-cli-progress-meta">
+            <span id="kali-cli-status-label">BUFFER: STANDBY</span>
             <span id="boot-percent-text" style="color: #4ade80; font-weight: 700;">0%</span>
           </div>
-          <div class="anon-cli-track">
-            <div id="boot-progress-fill" class="anon-cli-fill" style="width: 0%;"></div>
+          <div class="kali-cli-track">
+            <div id="boot-progress-fill" class="kali-cli-fill" style="width: 0%;"></div>
           </div>
         </div>
 
-        <button id="init-btn" class="anon-cli-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; padding: 11px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
-          <span style="color: #4ade80;">root@anon-nx</span>:<span style="color: #38bdf8;">~</span>$ ./execute_boot.sh <span style="color: #a7f3d0;">--init</span>
+        <button id="init-btn" class="kali-cli-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; padding: 11px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
+          <span style="color: #4ade80;">root@kali</span>:<span style="color: #38bdf8;">~</span># ./execute_boot.sh <span style="color: #a7f3d0;">--init</span>
         </button>
       </div>
     </div>
@@ -491,39 +492,40 @@
         }
 
         const bootSteps = [
-          { cmd: "ssh root@10.240.0.18 -p 2222 --stealth", text: "Menghubungkan ke server pusat...", duration: 5000 },
-          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 4000 },
-          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 5000 },
-          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 5000 },
-          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 4000 },
-          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 6000 }
+          { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 42857 },
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 42857 },
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 42857 },
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 42857 },
+          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 42857 },
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 42857 },
+          { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 42858 }
         ];
 
         function appendCliLog(stepObj, stepIdx) {
-          const consoleEl = document.getElementById("anon-cli-console");
+          const consoleEl = document.getElementById("kali-cli-console");
           if (!consoleEl || !stepObj) return;
 
           const cmdLine = document.createElement("div");
-          cmdLine.className = "anon-cli-line";
-          cmdLine.innerHTML = `<span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~/proses-data</span>$ ${stepObj.cmd}`;
+          cmdLine.className = "kali-cli-line";
+          cmdLine.innerHTML = `<span class="kali-cli-prompt">root@kali</span>:<span class="kali-cli-path">~/proses-data</span># ${stepObj.cmd}`;
           consoleEl.appendChild(cmdLine);
 
           const outLine = document.createElement("div");
-          outLine.className = "anon-cli-line";
+          outLine.className = "kali-cli-line";
           const isLast = stepIdx === bootSteps.length - 1;
-          outLine.innerHTML = `<span class="${isLast ? 'anon-cli-ok' : 'anon-cli-warn'}">[${isLast ? 'OK' : 'INFO'}]</span> ${stepObj.text}`;
+          outLine.innerHTML = `<span class="${isLast ? 'kali-cli-ok' : 'kali-cli-warn'}">[${isLast ? 'OK' : 'INFO'}]</span> ${stepObj.text}`;
           consoleEl.appendChild(outLine);
 
           consoleEl.scrollTop = consoleEl.scrollHeight;
         }
 
         function resetCliConsole() {
-          const consoleEl = document.getElementById("anon-cli-console");
+          const consoleEl = document.getElementById("kali-cli-console");
           if (!consoleEl) return;
           consoleEl.innerHTML = `
-            <div class="anon-cli-line"><span class="anon-cli-prompt">root@anon-nx</span>:<span class="anon-cli-path">~</span>$ uname -a && id</div>
-            <div class="anon-cli-line" style="color: #64748b;">Linux anon-nx 6.8.0-nuhsantara #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux</div>
-            <div class="anon-cli-line" style="color: #64748b;">uid=0(root) gid=0(anonymous) groups=0(root),1000(gudang-ops)</div>
+            <div class="kali-cli-line"><span class="kali-cli-prompt">root@kali</span>:<span class="kali-cli-path">~</span># uname -a && id</div>
+            <div class="kali-cli-line" style="color: #64748b;">Linux kali 6.8.0-kali1-amd64 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux</div>
+            <div class="kali-cli-line" style="color: #64748b;">uid=0(root) gid=0(root) groups=0(root)</div>
           `;
         }
 
@@ -592,8 +594,8 @@
 
           const bootTextEl = document.getElementById("boot-text");
           const spinnerEl = document.getElementById("boot-step-spinner");
-          const statusLabelEl = document.getElementById("anon-cli-status-label");
-          const badgeEl = document.getElementById("anon-cli-mode-badge");
+          const statusLabelEl = document.getElementById("kali-cli-status-label");
+          const badgeEl = document.getElementById("kali-cli-mode-badge");
 
           if (bootTextEl && bootTextEl.dataset.baseStepText) {
             bootTextEl.innerText = isBootPaused
@@ -611,7 +613,7 @@
           }
 
           if (badgeEl) {
-            badgeEl.innerText = isBootPaused ? "ANON // PAUSED" : "ANON // TTY1";
+            badgeEl.innerText = isBootPaused ? "KALI // PAUSED" : "KALI // TTY1";
           }
         }
 
@@ -690,11 +692,11 @@
 
         function startSystemInitialization() {
           const initBtn = document.getElementById("init-btn");
-          const statusLabelEl = document.getElementById("anon-cli-status-label");
+          const statusLabelEl = document.getElementById("kali-cli-status-label");
           if (initBtn) {
             initBtn.style.opacity = "0.55";
             initBtn.style.pointerEvents = "none";
-            initBtn.innerHTML = `<span style="color: #4ade80;">root@anon-nx</span>:<span style="color: #38bdf8;">~</span>$ <span style="color: #fbbf24;">[EXECUTING KERNEL PIPELINE...]</span>`;
+            initBtn.innerHTML = `<span style="color: #4ade80;">root@kali</span>:<span style="color: #38bdf8;">~</span># <span style="color: #fbbf24;">[EXECUTING KERNEL PIPELINE...]</span>`;
           }
           if (statusLabelEl) {
             statusLabelEl.innerText = "PROCESS: RUNNING";
@@ -802,7 +804,7 @@
 
               publishBootState({
                 percent: 100,
-                stepText: "Sistem Aktif & Terverifikasi",
+                stepText: "Memuat system...",
                 paused: false,
                 active: false
               }, true);
@@ -817,7 +819,7 @@
               if (initBtn) {
                 initBtn.style.opacity = "1";
                 initBtn.style.pointerEvents = "auto";
-                initBtn.innerHTML = `<span style="color: #4ade80;">root@anon-nx</span>:<span style="color: #38bdf8;">~</span>$ ./execute_boot.sh <span style="color: #a7f3d0;">--init</span>`;
+                initBtn.innerHTML = `<span style="color: #4ade80;">root@kali</span>:<span style="color: #38bdf8;">~</span># ./execute_boot.sh <span style="color: #a7f3d0;">--init</span>`;
               }
               if (typeof initTextFadeRotator === 'function') initTextFadeRotator();
               return;
