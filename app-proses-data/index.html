@@ -27,8 +27,8 @@
           100% { transform: translateY(400%); }
       }
 
-      /* LINUX KALI CLI BOOT SCREEN */
-      #boot-screen.kali-cli-boot {
+      /* LINUX KALI CLI BOOT & GATE SCREEN */
+      .kali-cli-boot {
           background: radial-gradient(circle at top, #07130c 0%, #030705 70%, #010302 100%) !important;
           font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace !important;
           color: #22c55e;
@@ -183,6 +183,7 @@
           box-shadow: 0 0 14px rgba(34, 197, 94, 0.55);
           transition: width 0.08s linear;
       }
+      .kali-cli-btn,
       #init-btn.kali-cli-btn {
           background: #06180e !important;
           color: #4ade80 !important;
@@ -192,6 +193,7 @@
           font-family: inherit !important;
           text-align: left;
       }
+      .kali-cli-btn:hover,
       #init-btn.kali-cli-btn:hover {
           background: #0b2918 !important;
           color: #86efac !important;
@@ -222,14 +224,34 @@
     </div>
   </div>
 
-  <!-- LAYAR BLUR TAP TO ENTER -->
-  <div id="tap-to-enter-gate" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(7, 11, 20, 0.94); backdrop-filter: blur(16px); z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease; cursor: pointer;">
-    <div style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 40px; border-radius: 24px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.9), 0 0 40px rgba(56, 189, 248, 0.2); max-width: 420px; width: 85%;">
-      <div style="font-size: 52px; margin-bottom: 14px;">🔐</div>
-      <h3 style="color: #38bdf8; margin: 0 0 8px 0; font-size: 18px; font-weight: 700; letter-spacing: 1px;">GUDANG NUHSANTARA</h3>
-      <p style="color: #94a3b8; font-size: 13px; margin-bottom: 24px; font-family: monospace;">KLIK DI MANA SAJA UNTUK MELANJUTKAN</p>
-      <div style="display: inline-block; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: white; padding: 12px 24px; border-radius: 12px; font-weight: bold; font-family: monospace; font-size: 13.5px; border: 1px solid #38bdf8; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);">
-        ⚡ [ TAP TO ENTER ]
+  <!-- LAYAR TAP TO ENTER (LINUX TERMINAL CLI root@kali) -->
+  <div id="tap-to-enter-gate" class="kali-cli-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.5s ease; cursor: pointer;">
+    <div class="kali-cli-window" style="max-width: 460px;">
+      <div class="kali-cli-topbar">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+          <span class="kali-cli-dots">
+            <span class="kali-cli-dot" style="background: #ef4444;"></span>
+            <span class="kali-cli-dot" style="background: #eab308;"></span>
+            <span class="kali-cli-dot" style="background: #22c55e;"></span>
+          </span>
+          <span class="kali-cli-title">root@kali:~/gudang-nuhsantara — gate</span>
+        </div>
+        <span class="kali-cli-tag">AUTH // LOCKED</span>
+      </div>
+      <div class="kali-cli-body" style="text-align: left;">
+        <div class="kali-cli-console" style="min-height: 82px; max-height: 110px; margin-bottom: 14px;">
+          <div class="kali-cli-line"><span class="kali-cli-prompt">root@kali</span>:<span class="kali-cli-path">~/gudang-nuhsantara</span># ./session_gate.sh --check</div>
+          <div class="kali-cli-line" style="color: #86efac;">[OK] Session gate initialized. Awaiting user interaction...</div>
+          <div class="kali-cli-line" style="color: #94a3b8;">Klik di mana saja pada layar untuk melanjutkan ke shell.</div>
+        </div>
+        <div class="kali-cli-active-row" style="margin-bottom: 14px;">
+          <span class="kali-cli-prompt">#</span>
+          <span>Menunggu input tap / klik untuk membuka sesi</span>
+          <span class="kali-cli-cursor"></span>
+        </div>
+        <div class="kali-cli-btn" style="padding: 11px 16px; font-size: 12.5px; font-weight: 600; width: 100%; letter-spacing: 0.4px; text-align: center; box-sizing: border-box;">
+          ⚡ [ TAP TO ENTER ]
+        </div>
       </div>
     </div>
   </div>
