@@ -785,7 +785,7 @@
 
           const totalDuration = bootSteps.reduce((acc, step) => acc + step.duration, 0);
           let activeElapsed = 0;
-          let lastFrameTime = null;
+          let lastTickTime = performance.now();
           let lastStepIndex = -1;
           let isFinished = false;
 
@@ -800,21 +800,25 @@
             return bootSteps.length - 1;
           }
 
-          function setStepTextInstant(stepObj, idx) {
-            if (!bootTextEl || !stepObj) return;
-            bootTextEl.dataset.baseStepText = stepObj.text;
-            bootTextEl.style.opacity = "1";
-            bootTextEl.innerText = isBootPaused ? `[SIGSTOP] ${stepObj.text}` : stepObj.text;
-            appendCliLog(stepObj, idx);
+          function syncLogsUpToStep(targetIdx) {
+            for (let i = lastStepIndex + 1; i <= targetIdx; i++) {
+              appendCliLog(bootSteps[i], i);
+            }
+            lastStepIndex = targetIdx;
+            const activeStepObj = bootSteps[targetIdx] || firstStep;
+            if (bootTextEl && activeStepObj) {
+              bootTextEl.dataset.baseStepText = activeStepObj.text;
+              bootTextEl.style.opacity = "1";
+              bootTextEl.innerText = isBootPaused ? `[SIGSTOP] ${activeStepObj.text}` : activeStepObj.text;
+            }
           }
 
-          function updateProgress(timestamp) {
+          function tickBoot() {
             if (isFinished) return;
 
-            if (lastFrameTime === null) lastFrameTime = timestamp;
-            const rawDelta = timestamp - lastFrameTime;
-            lastFrameTime = timestamp;
-            const delta = Math.min(Math.max(rawDelta, 0), 250);
+            const now = performance.now();
+            const delta = Math.max(0, now - lastTickTime);
+            lastTickTime = now;
 
             if (!isBootPaused) {
               activeElapsed = Math.min(activeElapsed + delta, totalDuration);
@@ -824,11 +828,9 @@
             const currentPercentRounded = Math.round(progress);
             const activeStepIdx = getStepIndexFromElapsed(activeElapsed);
             const activeStepObj = bootSteps[activeStepIdx] || firstStep;
-            const activeStepText = activeStepObj.text;
 
-            if (activeStepIdx !== lastStepIndex) {
-              lastStepIndex = activeStepIdx;
-              setStepTextInstant(activeStepObj, activeStepIdx);
+            if (activeStepIdx > lastStepIndex) {
+              syncLogsUpToStep(activeStepIdx);
             }
 
             setBootProgressBar(progress);
@@ -836,7 +838,7 @@
 
             publishBootState({
               percent: currentPercentRounded,
-              stepText: activeStepText,
+              stepText: activeStepObj.text,
               paused: isBootPaused,
               active: !isBootPaused && progress < 100
             }, false);
@@ -869,10 +871,21 @@
               return;
             }
 
-            requestAnimationFrame(updateProgress);
+            requestAnimationFrame(tickBoot);
           }
 
-          requestAnimationFrame(updateProgress);
+          document.addEventListener("visibilitychange", function onBootVisibilityChange() {
+            if (isFinished) {
+              document.removeEventListener("visibilitychange", onBootVisibilityChange);
+              return;
+            }
+            lastTickTime = performance.now();
+            if (!document.hidden) {
+              tickBoot();
+            }
+          });
+
+          requestAnimationFrame(tickBoot);
         }
 
         function updateClock() {
