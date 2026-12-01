@@ -233,60 +233,46 @@
           flex-shrink: 0;
       }
 
-      /* OPSI 2: 7-STAGE PIPELINE TRACK + PERSENTASE */
-      .tui-stage-meter {
-          background: #040912;
-          border: 1px solid rgba(56, 189, 248, 0.2);
-          border-radius: 6px;
-          padding: 9px 11px;
-          margin-bottom: 12px;
-      }
-      .tui-stage-header {
+      /* OPSI 3: SPINNER KARAKTER TERMINAL + PERSENTASE TEKS */
+      .tui-spinner-readout {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 8px;
-          font-size: 10.5px;
-          color: #94a3b8;
-          margin-bottom: 8px;
+          gap: 10px;
+          background: #040912;
+          border: 1px solid rgba(56, 189, 248, 0.2);
+          border-radius: 6px;
+          padding: 9px 12px;
+          margin-bottom: 12px;
+          font-size: 11px;
       }
-      .tui-stage-nodes {
-          display: flex;
+      .tui-spinner-left {
+          display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 8px;
+          color: #94a3b8;
+          min-width: 0;
       }
-      .tui-stage-chip {
-          flex: 1;
-          height: 18px;
-          border-radius: 3px;
-          border: 1px solid rgba(100, 116, 139, 0.35);
-          background: #070e1a;
-          color: #64748b;
-          font-size: 9.5px;
-          font-weight: 700;
-          display: flex;
+      .tui-braille-spinner {
+          display: inline-flex;
           align-items: center;
           justify-content: center;
-          transition: all 0.2s ease;
-          user-select: none;
+          width: 16px;
+          color: #38bdf8;
+          font-size: 13px;
+          font-weight: 700;
+          flex-shrink: 0;
       }
-      .tui-stage-chip.done {
-          background: rgba(34, 197, 94, 0.14);
-          border-color: rgba(74, 222, 128, 0.65);
-          color: #4ade80;
+      .tui-percent-readout {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 11.5px;
+          font-weight: 700;
+          color: #38bdf8;
+          flex-shrink: 0;
       }
-      .tui-stage-chip.active {
-          background: rgba(56, 189, 248, 0.22);
-          border-color: #38bdf8;
-          color: #e0f2fe;
-          box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
-      }
-      .tui-stage-chip.paused {
-          background: rgba(251, 191, 36, 0.16);
-          border-color: #fbbf24;
-          color: #fde68a;
-      }
-      #boot-progress-fill.tui-stage-ghost {
+      #boot-progress-fill.tui-spinner-ghost {
           position: absolute;
           width: 0;
           height: 0;
@@ -440,22 +426,17 @@
           <span id="boot-step-cursor" class="tui-cursor"></span>
         </div>
 
-        <!-- OPSI 2: 7 TAHAP PIPELINE + PERSENTASE 0% - 100% -->
-        <div class="tui-stage-meter">
-          <div class="tui-stage-header">
-            <span id="kali-cli-status-label">PIPELINE: STANDBY</span>
-            <span id="boot-percent-text" style="color: #38bdf8; font-weight: 700;">0%</span>
+        <!-- OPSI 3: SPINNER KARAKTER TERMINAL + PERSENTASE TEKS (0% - 100%) -->
+        <div class="tui-spinner-readout">
+          <div class="tui-spinner-left">
+            <span id="tui-cli-spinner" class="tui-braille-spinner" aria-hidden="true">•</span>
+            <span id="kali-cli-status-label">THREAD: STANDBY</span>
           </div>
-          <div id="tui-stage-track" class="tui-stage-nodes" aria-label="7 Tahap Pipeline">
-            <span class="tui-stage-chip" data-stage="0">1</span>
-            <span class="tui-stage-chip" data-stage="1">2</span>
-            <span class="tui-stage-chip" data-stage="2">3</span>
-            <span class="tui-stage-chip" data-stage="3">4</span>
-            <span class="tui-stage-chip" data-stage="4">5</span>
-            <span class="tui-stage-chip" data-stage="5">6</span>
-            <span class="tui-stage-chip" data-stage="6">7</span>
+          <div class="tui-percent-readout">
+            <span style="color: #64748b; font-size: 10px; font-weight: 600;">PROGRESS</span>
+            <span id="boot-percent-text">0%</span>
           </div>
-          <div id="boot-progress-fill" class="tui-stage-ghost" data-percent="0"></div>
+          <div id="boot-progress-fill" class="tui-spinner-ghost" data-percent="0"></div>
         </div>
 
         <button id="init-btn" class="tui-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; padding: 11px 16px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
@@ -603,11 +584,50 @@
           : null;
 
         let isBootPaused = false;
+        let isBootRunning = false;
         let lastBootSyncPushAt = 0;
         let isBootSyncPublishing = false;
         let pendingBootSyncPayload = null;
         let activePausePollTimer = null;
         let bootEventSource = null;
+
+        const CLI_SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+        let cliSpinnerIndex = 0;
+        let cliSpinnerTimer = null;
+
+        function renderCliSpinnerSymbol(forcedSymbol, forcedColor) {
+          const spinnerEl = document.getElementById("tui-cli-spinner");
+          if (!spinnerEl) return;
+          if (forcedSymbol) {
+            spinnerEl.innerText = forcedSymbol;
+            spinnerEl.style.color = forcedColor || "#4ade80";
+            return;
+          }
+          spinnerEl.innerText = CLI_SPINNER_FRAMES[cliSpinnerIndex % CLI_SPINNER_FRAMES.length];
+          spinnerEl.style.color = "#38bdf8";
+          cliSpinnerIndex = (cliSpinnerIndex + 1) % CLI_SPINNER_FRAMES.length;
+        }
+
+        function startCliSpinnerLoop() {
+          if (cliSpinnerTimer) clearInterval(cliSpinnerTimer);
+          renderCliSpinnerSymbol();
+          cliSpinnerTimer = setInterval(() => {
+            if (!isBootRunning) return;
+            if (isBootPaused) {
+              renderCliSpinnerSymbol("⏸", "#fbbf24");
+            } else {
+              renderCliSpinnerSymbol();
+            }
+          }, 90);
+        }
+
+        function stopCliSpinnerLoop(symbol, color) {
+          if (cliSpinnerTimer) {
+            clearInterval(cliSpinnerTimer);
+            cliSpinnerTimer = null;
+          }
+          renderCliSpinnerSymbol(symbol || "•", color || "#64748b");
+        }
 
         function getWeekDifference() {
           const now = new Date();
@@ -673,19 +693,6 @@
           { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 42858 }
         ];
 
-        function syncStageChips(activeIdx, paused) {
-          const chips = document.querySelectorAll("#tui-stage-track .tui-stage-chip");
-          chips.forEach((chip, idx) => {
-            chip.classList.remove("done", "active", "paused");
-            if (activeIdx < 0) return;
-            if (idx < activeIdx) {
-              chip.classList.add("done");
-            } else if (idx === activeIdx) {
-              chip.classList.add(paused ? "paused" : "active");
-            }
-          });
-        }
-
         function updateTelemetryStage(stepIdx, paused) {
           const modeEl = document.getElementById("kali-telemetry-mode");
           const stageEl = document.getElementById("kali-telemetry-stage");
@@ -704,7 +711,6 @@
               modeEl.style.color = "#38bdf8";
             }
           }
-          syncStageChips(stepIdx, paused);
         }
 
         function appendCliLog(stepObj, stepIdx) {
@@ -805,7 +811,6 @@
           const statusLabelEl = document.getElementById("kali-cli-status-label");
           const badgeEl = document.getElementById("kali-cli-mode-badge");
           const modeEl = document.getElementById("kali-telemetry-mode");
-          const stageEl = document.getElementById("kali-telemetry-stage");
 
           if (bootTextEl && bootTextEl.dataset.baseStepText) {
             bootTextEl.innerText = isBootPaused
@@ -814,7 +819,7 @@
           }
 
           if (statusLabelEl) {
-            statusLabelEl.innerText = isBootPaused ? "PIPELINE: SIGSTOP (PAUSED)" : "PIPELINE: RUNNING";
+            statusLabelEl.innerText = isBootPaused ? "THREAD: SIGSTOP (PAUSED)" : "THREAD: ACTIVE";
             statusLabelEl.style.color = isBootPaused ? "#fbbf24" : "#4ade80";
           }
 
@@ -827,9 +832,12 @@
             modeEl.style.color = isBootPaused ? "#fbbf24" : "#38bdf8";
           }
 
-          const currentStageNum = stageEl ? parseInt(stageEl.innerText.split("/")[0], 10) - 1 : 0;
-          if (currentStageNum >= 0) {
-            syncStageChips(currentStageNum, isBootPaused);
+          if (isBootRunning) {
+            if (isBootPaused) {
+              renderCliSpinnerSymbol("⏸", "#fbbf24");
+            } else {
+              renderCliSpinnerSymbol();
+            }
           }
         }
 
@@ -915,7 +923,7 @@
             initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
           }
           if (statusLabelEl) {
-            statusLabelEl.innerText = "PIPELINE: RUNNING";
+            statusLabelEl.innerText = "THREAD: ACTIVE";
             statusLabelEl.style.color = "#4ade80";
           }
           if ('speechSynthesis' in window) {
@@ -938,6 +946,8 @@
           resetCliConsole();
 
           isBootPaused = false;
+          isBootRunning = true;
+          startCliSpinnerLoop();
           setBootProgressBar(0);
           if (bootPercentEl) bootPercentEl.innerText = "0%";
 
@@ -1020,6 +1030,8 @@
 
             if (!isBootPaused && progress >= 100) {
               isFinished = true;
+              isBootRunning = false;
+              stopCliSpinnerLoop("✓", "#4ade80");
               stopBootPauseListeners();
 
               publishBootState({
@@ -1075,6 +1087,7 @@
           updateClock();
           setWeeklyOperator();
           setBootProgressBar(0);
+          renderCliSpinnerSymbol("•", "#64748b");
           publishBootState({
             percent: 0,
             stepText: "Menunggu inisialisasi manual...",
