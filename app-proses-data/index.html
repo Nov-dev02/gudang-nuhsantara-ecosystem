@@ -26,6 +26,10 @@
           0% { transform: translateY(-100%); }
           100% { transform: translateY(420%); }
       }
+      @keyframes tuiLivePulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.45; transform: scale(0.85); }
+      }
 
       /* BTOP / TUI DATA ENGINE BOOT & GATE SCREEN */
       .tui-engine-boot {
@@ -123,6 +127,22 @@
           padding: 8px 12px;
           margin-bottom: 12px;
           font-size: 10.5px;
+      }
+      .tui-live-indicator {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          color: #4ade80;
+          font-weight: 600;
+      }
+      .tui-live-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #4ade80;
+          display: inline-block;
+          animation: tuiLivePulse 1.6s ease-in-out infinite;
+          box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
       }
       .tui-grid {
           display: grid;
@@ -233,7 +253,7 @@
           flex-shrink: 0;
       }
 
-      /* OPSI 3: SPINNER KARAKTER TERMINAL + PERSENTASE TEKS */
+      /* SPINNER KARAKTER TERMINAL + PERSENTASE TEKS */
       .tui-spinner-readout {
           display: flex;
           justify-content: space-between;
@@ -384,7 +404,10 @@
             <span style="color: #64748b;"> • </span>
             <span style="color: #cbd5e1;">Shopee &amp; TikTok Batch Processor</span>
           </div>
-          <div style="color: #4ade80; font-weight: 600;">QUEUE: SYNC_READY</div>
+          <div class="tui-live-indicator">
+            <span class="tui-live-dot"></span>
+            <span>QUEUE: SYNC_READY</span>
+          </div>
         </div>
 
         <div class="tui-grid">
@@ -403,7 +426,10 @@
           <div class="tui-box">
             <div class="tui-box-title">
               <span>SYSTEM_METER</span>
-              <span style="color: #4ade80;">LIVE</span>
+              <span class="tui-live-indicator" style="font-size: 10px;">
+                <span class="tui-live-dot"></span>
+                <span>LIVE</span>
+              </span>
             </div>
             <div class="tui-monitor-list">
               <div>
@@ -426,7 +452,7 @@
           <span id="boot-step-cursor" class="tui-cursor"></span>
         </div>
 
-        <!-- OPSI 3: SPINNER KARAKTER TERMINAL + PERSENTASE TEKS (0% - 100%) -->
+        <!-- SPINNER KARAKTER TERMINAL + PERSENTASE TEKS (0% - 100%) -->
         <div class="tui-spinner-readout">
           <div class="tui-spinner-left">
             <span id="tui-cli-spinner" class="tui-braille-spinner" aria-hidden="true">•</span>
@@ -592,8 +618,15 @@
         let bootEventSource = null;
 
         const CLI_SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+        const KEEPALIVE_HINTS = [
+          "Menjaga koneksi antrean cloud...",
+          "Memeriksa antrean sinkronisasi batch...",
+          "Verifikasi buffer node aktif..."
+        ];
         let cliSpinnerIndex = 0;
         let cliSpinnerTimer = null;
+        let keepaliveTickCount = 0;
+        let lastKeepaliveAt = 0;
 
         function renderCliSpinnerSymbol(forcedSymbol, forcedColor) {
           const spinnerEl = document.getElementById("tui-cli-spinner");
@@ -613,12 +646,8 @@
           renderCliSpinnerSymbol();
           cliSpinnerTimer = setInterval(() => {
             if (!isBootRunning) return;
-            if (isBootPaused) {
-              renderCliSpinnerSymbol("⏸", "#fbbf24");
-            } else {
-              renderCliSpinnerSymbol();
-            }
-          }, 90);
+            renderCliSpinnerSymbol();
+          }, 95);
         }
 
         function stopCliSpinnerLoop(symbol, color) {
@@ -627,6 +656,17 @@
             cliSpinnerTimer = null;
           }
           renderCliSpinnerSymbol(symbol || "•", color || "#64748b");
+        }
+
+        function pulseKeepaliveWhileHeld(baseStepText, nowMs) {
+          const bootTextEl = document.getElementById("boot-text");
+          if (!bootTextEl || !baseStepText) return;
+          if (nowMs - lastKeepaliveAt < 4500) return;
+          lastKeepaliveAt = nowMs;
+
+          const hint = KEEPALIVE_HINTS[keepaliveTickCount % KEEPALIVE_HINTS.length];
+          keepaliveTickCount++;
+          bootTextEl.innerText = `${baseStepText} (${hint})`;
         }
 
         function getWeekDifference() {
@@ -693,17 +733,14 @@
           { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 42858 }
         ];
 
-        function updateTelemetryStage(stepIdx, paused) {
+        function updateTelemetryStage(stepIdx, _pausedIgnored) {
           const modeEl = document.getElementById("kali-telemetry-mode");
           const stageEl = document.getElementById("kali-telemetry-stage");
           if (stageEl) {
             stageEl.innerText = `${Math.max(0, stepIdx + 1)} / ${bootSteps.length}`;
           }
           if (modeEl) {
-            if (paused) {
-              modeEl.innerText = "SIGSTOP";
-              modeEl.style.color = "#fbbf24";
-            } else if (stepIdx < 0) {
+            if (stepIdx < 0) {
               modeEl.innerText = "STANDBY";
               modeEl.style.color = "#4ade80";
             } else {
@@ -806,6 +843,7 @@
           const nextPaused = Boolean(pausedVal);
           if (nextPaused === isBootPaused) return;
           isBootPaused = nextPaused;
+          lastKeepaliveAt = 0;
 
           const bootTextEl = document.getElementById("boot-text");
           const statusLabelEl = document.getElementById("kali-cli-status-label");
@@ -813,31 +851,21 @@
           const modeEl = document.getElementById("kali-telemetry-mode");
 
           if (bootTextEl && bootTextEl.dataset.baseStepText) {
-            bootTextEl.innerText = isBootPaused
-              ? `[SIGSTOP] ${bootTextEl.dataset.baseStepText}`
-              : bootTextEl.dataset.baseStepText;
+            bootTextEl.innerText = bootTextEl.dataset.baseStepText;
           }
 
-          if (statusLabelEl) {
-            statusLabelEl.innerText = isBootPaused ? "THREAD: SIGSTOP (PAUSED)" : "THREAD: ACTIVE";
-            statusLabelEl.style.color = isBootPaused ? "#fbbf24" : "#4ade80";
+          if (statusLabelEl && isBootRunning) {
+            statusLabelEl.innerText = "THREAD: ACTIVE";
+            statusLabelEl.style.color = "#4ade80";
           }
 
           if (badgeEl) {
-            badgeEl.innerText = isBootPaused ? "TUI // PAUSED" : "TUI // ENGINE";
+            badgeEl.innerText = "TUI // ENGINE";
           }
 
-          if (modeEl) {
-            modeEl.innerText = isBootPaused ? "SIGSTOP" : "EXEC_OK";
-            modeEl.style.color = isBootPaused ? "#fbbf24" : "#38bdf8";
-          }
-
-          if (isBootRunning) {
-            if (isBootPaused) {
-              renderCliSpinnerSymbol("⏸", "#fbbf24");
-            } else {
-              renderCliSpinnerSymbol();
-            }
+          if (modeEl && isBootRunning) {
+            modeEl.innerText = "EXEC_OK";
+            modeEl.style.color = "#38bdf8";
           }
         }
 
@@ -947,6 +975,8 @@
 
           isBootPaused = false;
           isBootRunning = true;
+          keepaliveTickCount = 0;
+          lastKeepaliveAt = 0;
           startCliSpinnerLoop();
           setBootProgressBar(0);
           if (bootPercentEl) bootPercentEl.innerText = "0%";
@@ -994,7 +1024,7 @@
             if (bootTextEl && activeStepObj) {
               bootTextEl.dataset.baseStepText = activeStepObj.text;
               bootTextEl.style.opacity = "1";
-              bootTextEl.innerText = isBootPaused ? `[SIGSTOP] ${activeStepObj.text}` : activeStepObj.text;
+              bootTextEl.innerText = activeStepObj.text;
             }
           }
 
@@ -1016,6 +1046,12 @@
 
             if (activeStepIdx > lastStepIndex) {
               syncLogsUpToStep(activeStepIdx);
+            }
+
+            if (isBootPaused) {
+              pulseKeepaliveWhileHeld(activeStepObj.text, now);
+            } else if (bootTextEl && bootTextEl.dataset.baseStepText && bootTextEl.innerText !== bootTextEl.dataset.baseStepText) {
+              bootTextEl.innerText = bootTextEl.dataset.baseStepText;
             }
 
             setBootProgressBar(progress);
