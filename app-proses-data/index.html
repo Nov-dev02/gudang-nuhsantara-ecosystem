@@ -26,9 +26,17 @@
           0% { transform: translateY(-100%); }
           100% { transform: translateY(420%); }
       }
-      @keyframes tuiLivePulse {
+      @keyframes tuiLiveRing {
+          0% { transform: scale(0.9); opacity: 0.85; }
+          75%, 100% { transform: scale(2.25); opacity: 0; }
+      }
+      @keyframes tuiLiveNormalBlink {
           0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.45; transform: scale(0.85); }
+          50% { opacity: 0.55; transform: scale(0.9); }
+      }
+      @keyframes tuiLiveDimSlowBlink {
+          0%, 100% { opacity: 0.55; transform: scale(0.92); }
+          50% { opacity: 0.22; transform: scale(0.84); }
       }
 
       /* BTOP / TUI DATA ENGINE BOOT & GATE SCREEN */
@@ -134,6 +142,16 @@
           gap: 6px;
           color: #4ade80;
           font-weight: 600;
+          transition: color 0.3s ease;
+      }
+      .tui-live-dot-wrap {
+          position: relative;
+          width: 10px;
+          height: 10px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
       }
       .tui-live-dot {
           width: 7px;
@@ -141,9 +159,32 @@
           border-radius: 50%;
           background: #4ade80;
           display: inline-block;
-          animation: tuiLivePulse 1.6s ease-in-out infinite;
-          box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+          box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
+          animation: tuiLiveNormalBlink 1.5s ease-in-out infinite;
+          transition: background-color 0.35s ease, box-shadow 0.35s ease;
       }
+      .tui-live-dot-wrap::after {
+          content: "";
+          position: absolute;
+          inset: 1px;
+          border-radius: 50%;
+          border: 1.5px solid rgba(74, 222, 128, 0.85);
+          animation: tuiLiveRing 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+          pointer-events: none;
+      }
+      .tui-live-indicator.is-held {
+          color: #347a56;
+      }
+      .tui-live-indicator.is-held .tui-live-dot {
+          background: #2f6f4e;
+          box-shadow: none;
+          animation: tuiLiveDimSlowBlink 3.2s ease-in-out infinite;
+      }
+      .tui-live-indicator.is-held .tui-live-dot-wrap::after {
+          opacity: 0;
+          animation: none;
+      }
+
       .tui-grid {
           display: grid;
           grid-template-columns: 1.48fr 0.88fr;
@@ -405,7 +446,7 @@
             <span style="color: #cbd5e1;">Shopee &amp; TikTok Batch Processor</span>
           </div>
           <div class="tui-live-indicator">
-            <span class="tui-live-dot"></span>
+            <span class="tui-live-dot-wrap"><span class="tui-live-dot"></span></span>
             <span>QUEUE: SYNC_READY</span>
           </div>
         </div>
@@ -426,10 +467,10 @@
           <div class="tui-box">
             <div class="tui-box-title">
               <span>SYSTEM_METER</span>
-              <span class="tui-live-indicator" style="font-size: 10px;">
-                <span class="tui-live-dot"></span>
+              <div id="tui-live-indicator" class="tui-live-indicator" style="font-size: 10px;">
+                <span class="tui-live-dot-wrap"><span class="tui-live-dot"></span></span>
                 <span>LIVE</span>
-              </span>
+              </div>
             </div>
             <div class="tui-monitor-list">
               <div>
@@ -618,15 +659,8 @@
         let bootEventSource = null;
 
         const CLI_SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-        const KEEPALIVE_HINTS = [
-          "Menjaga koneksi antrean cloud...",
-          "Memeriksa antrean sinkronisasi batch...",
-          "Verifikasi buffer node aktif..."
-        ];
         let cliSpinnerIndex = 0;
         let cliSpinnerTimer = null;
-        let keepaliveTickCount = 0;
-        let lastKeepaliveAt = 0;
 
         function renderCliSpinnerSymbol(forcedSymbol, forcedColor) {
           const spinnerEl = document.getElementById("tui-cli-spinner");
@@ -658,15 +692,14 @@
           renderCliSpinnerSymbol(symbol || "•", color || "#64748b");
         }
 
-        function pulseKeepaliveWhileHeld(baseStepText, nowMs) {
-          const bootTextEl = document.getElementById("boot-text");
-          if (!bootTextEl || !baseStepText) return;
-          if (nowMs - lastKeepaliveAt < 4500) return;
-          lastKeepaliveAt = nowMs;
-
-          const hint = KEEPALIVE_HINTS[keepaliveTickCount % KEEPALIVE_HINTS.length];
-          keepaliveTickCount++;
-          bootTextEl.innerText = `${baseStepText} (${hint})`;
+        function syncLiveIndicatorState(held) {
+          const liveInd = document.getElementById("tui-live-indicator");
+          if (!liveInd) return;
+          if (held && isBootRunning) {
+            liveInd.classList.add("is-held");
+          } else {
+            liveInd.classList.remove("is-held");
+          }
         }
 
         function getWeekDifference() {
@@ -843,7 +876,6 @@
           const nextPaused = Boolean(pausedVal);
           if (nextPaused === isBootPaused) return;
           isBootPaused = nextPaused;
-          lastKeepaliveAt = 0;
 
           const bootTextEl = document.getElementById("boot-text");
           const statusLabelEl = document.getElementById("kali-cli-status-label");
@@ -867,6 +899,8 @@
             modeEl.innerText = "EXEC_OK";
             modeEl.style.color = "#38bdf8";
           }
+
+          syncLiveIndicatorState(isBootPaused);
         }
 
         if (bootBroadcastChannel) {
@@ -975,8 +1009,7 @@
 
           isBootPaused = false;
           isBootRunning = true;
-          keepaliveTickCount = 0;
-          lastKeepaliveAt = 0;
+          syncLiveIndicatorState(false);
           startCliSpinnerLoop();
           setBootProgressBar(0);
           if (bootPercentEl) bootPercentEl.innerText = "0%";
@@ -1048,9 +1081,7 @@
               syncLogsUpToStep(activeStepIdx);
             }
 
-            if (isBootPaused) {
-              pulseKeepaliveWhileHeld(activeStepObj.text, now);
-            } else if (bootTextEl && bootTextEl.dataset.baseStepText && bootTextEl.innerText !== bootTextEl.dataset.baseStepText) {
+            if (bootTextEl && bootTextEl.dataset.baseStepText && bootTextEl.innerText !== bootTextEl.dataset.baseStepText) {
               bootTextEl.innerText = bootTextEl.dataset.baseStepText;
             }
 
@@ -1067,6 +1098,7 @@
             if (!isBootPaused && progress >= 100) {
               isFinished = true;
               isBootRunning = false;
+              syncLiveIndicatorState(false);
               stopCliSpinnerLoop("✓", "#4ade80");
               stopBootPauseListeners();
 
@@ -1123,6 +1155,7 @@
           updateClock();
           setWeeklyOperator();
           setBootProgressBar(0);
+          syncLiveIndicatorState(false);
           renderCliSpinnerSymbol("•", "#64748b");
           publishBootState({
             percent: 0,
