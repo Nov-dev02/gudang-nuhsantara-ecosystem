@@ -232,35 +232,69 @@
           box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
           flex-shrink: 0;
       }
-      .tui-meter-wrap {
+
+      /* OPSI 2: 7-STAGE PIPELINE TRACK + PERSENTASE */
+      .tui-stage-meter {
           background: #040912;
-          border: 1px solid rgba(56, 189, 248, 0.18);
+          border: 1px solid rgba(56, 189, 248, 0.2);
           border-radius: 6px;
           padding: 9px 11px;
           margin-bottom: 12px;
       }
-      .tui-meter-meta {
+      .tui-stage-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 8px;
           font-size: 10.5px;
           color: #94a3b8;
-          margin-bottom: 6px;
+          margin-bottom: 8px;
       }
-      .tui-track {
-          width: 100%;
-          height: 10px;
-          background: #091322;
-          border: 1px solid rgba(56, 189, 248, 0.3);
-          border-radius: 4px;
+      .tui-stage-nodes {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+      }
+      .tui-stage-chip {
+          flex: 1;
+          height: 18px;
+          border-radius: 3px;
+          border: 1px solid rgba(100, 116, 139, 0.35);
+          background: #070e1a;
+          color: #64748b;
+          font-size: 9.5px;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s ease;
+          user-select: none;
+      }
+      .tui-stage-chip.done {
+          background: rgba(34, 197, 94, 0.14);
+          border-color: rgba(74, 222, 128, 0.65);
+          color: #4ade80;
+      }
+      .tui-stage-chip.active {
+          background: rgba(56, 189, 248, 0.22);
+          border-color: #38bdf8;
+          color: #e0f2fe;
+          box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+      }
+      .tui-stage-chip.paused {
+          background: rgba(251, 191, 36, 0.16);
+          border-color: #fbbf24;
+          color: #fde68a;
+      }
+      #boot-progress-fill.tui-stage-ghost {
+          position: absolute;
+          width: 0;
+          height: 0;
+          opacity: 0;
+          pointer-events: none;
           overflow: hidden;
       }
-      #boot-progress-fill.tui-fill {
-          height: 100%;
-          background: linear-gradient(90deg, #0284c7 0%, #38bdf8 60%, #4ade80 100%) !important;
-          box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
-          transition: width 0.08s linear;
-      }
+
       .tui-btn,
       #init-btn.tui-btn {
           background: #071626 !important;
@@ -406,14 +440,22 @@
           <span id="boot-step-cursor" class="tui-cursor"></span>
         </div>
 
-        <div class="tui-meter-wrap">
-          <div class="tui-meter-meta">
-            <span id="kali-cli-status-label">BUFFER: STANDBY</span>
+        <!-- OPSI 2: 7 TAHAP PIPELINE + PERSENTASE 0% - 100% -->
+        <div class="tui-stage-meter">
+          <div class="tui-stage-header">
+            <span id="kali-cli-status-label">PIPELINE: STANDBY</span>
             <span id="boot-percent-text" style="color: #38bdf8; font-weight: 700;">0%</span>
           </div>
-          <div class="tui-track">
-            <div id="boot-progress-fill" class="tui-fill" style="width: 0%;"></div>
+          <div id="tui-stage-track" class="tui-stage-nodes" aria-label="7 Tahap Pipeline">
+            <span class="tui-stage-chip" data-stage="0">1</span>
+            <span class="tui-stage-chip" data-stage="1">2</span>
+            <span class="tui-stage-chip" data-stage="2">3</span>
+            <span class="tui-stage-chip" data-stage="3">4</span>
+            <span class="tui-stage-chip" data-stage="4">5</span>
+            <span class="tui-stage-chip" data-stage="5">6</span>
+            <span class="tui-stage-chip" data-stage="6">7</span>
           </div>
+          <div id="boot-progress-fill" class="tui-stage-ghost" data-percent="0"></div>
         </div>
 
         <button id="init-btn" class="tui-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; padding: 11px 16px; font-size: 12px; font-weight: 700; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
@@ -631,6 +673,19 @@
           { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 42858 }
         ];
 
+        function syncStageChips(activeIdx, paused) {
+          const chips = document.querySelectorAll("#tui-stage-track .tui-stage-chip");
+          chips.forEach((chip, idx) => {
+            chip.classList.remove("done", "active", "paused");
+            if (activeIdx < 0) return;
+            if (idx < activeIdx) {
+              chip.classList.add("done");
+            } else if (idx === activeIdx) {
+              chip.classList.add(paused ? "paused" : "active");
+            }
+          });
+        }
+
         function updateTelemetryStage(stepIdx, paused) {
           const modeEl = document.getElementById("kali-telemetry-mode");
           const stageEl = document.getElementById("kali-telemetry-stage");
@@ -649,6 +704,7 @@
               modeEl.style.color = "#38bdf8";
             }
           }
+          syncStageChips(stepIdx, paused);
         }
 
         function appendCliLog(stepObj, stepIdx) {
@@ -683,13 +739,14 @@
 
         function setBootProgressBar(percent) {
           const bootProgressFill = document.getElementById("boot-progress-fill");
-          if (!bootProgressFill) return;
           const clamped = Math.max(0, Math.min(100, percent));
-          bootProgressFill.style.width = clamped + "%";
-          if (clamped > 0) {
-            bootProgressFill.classList.add("running");
-          } else {
-            bootProgressFill.classList.remove("running");
+          if (bootProgressFill) {
+            bootProgressFill.dataset.percent = String(Math.round(clamped));
+            if (clamped > 0) {
+              bootProgressFill.classList.add("running");
+            } else {
+              bootProgressFill.classList.remove("running");
+            }
           }
         }
 
@@ -748,6 +805,7 @@
           const statusLabelEl = document.getElementById("kali-cli-status-label");
           const badgeEl = document.getElementById("kali-cli-mode-badge");
           const modeEl = document.getElementById("kali-telemetry-mode");
+          const stageEl = document.getElementById("kali-telemetry-stage");
 
           if (bootTextEl && bootTextEl.dataset.baseStepText) {
             bootTextEl.innerText = isBootPaused
@@ -756,7 +814,7 @@
           }
 
           if (statusLabelEl) {
-            statusLabelEl.innerText = isBootPaused ? "BUFFER: SIGSTOP (PAUSED)" : "BUFFER: STREAMING";
+            statusLabelEl.innerText = isBootPaused ? "PIPELINE: SIGSTOP (PAUSED)" : "PIPELINE: RUNNING";
             statusLabelEl.style.color = isBootPaused ? "#fbbf24" : "#4ade80";
           }
 
@@ -767,6 +825,11 @@
           if (modeEl) {
             modeEl.innerText = isBootPaused ? "SIGSTOP" : "EXEC_OK";
             modeEl.style.color = isBootPaused ? "#fbbf24" : "#38bdf8";
+          }
+
+          const currentStageNum = stageEl ? parseInt(stageEl.innerText.split("/")[0], 10) - 1 : 0;
+          if (currentStageNum >= 0) {
+            syncStageChips(currentStageNum, isBootPaused);
           }
         }
 
@@ -852,7 +915,7 @@
             initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
           }
           if (statusLabelEl) {
-            statusLabelEl.innerText = "BUFFER: STREAMING";
+            statusLabelEl.innerText = "PIPELINE: RUNNING";
             statusLabelEl.style.color = "#4ade80";
           }
           if ('speechSynthesis' in window) {
