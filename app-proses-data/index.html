@@ -185,7 +185,7 @@
           animation: none;
       }
 
-      /* PORTAL RINGKAS + TOPENG ANONYMOUS SIMBOL ACAK */
+      /* PORTAL RINGKAS + TOPENG ANONYMOUS BINARY BLOCK */
       .kali-anon-stage {
           background: #03070e;
           border: 1px solid rgba(56, 189, 248, 0.2);
@@ -197,9 +197,9 @@
       .kali-anon-art {
           margin: 0 auto;
           font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
-          font-size: 9.2px;
-          line-height: 1.15;
-          letter-spacing: 0.4px;
+          font-size: 8.8px;
+          line-height: 1.12;
+          letter-spacing: 0.3px;
           color: #94a3b8;
           white-space: pre;
           overflow-x: auto;
@@ -207,7 +207,7 @@
       }
       @media (max-width: 420px) {
           .kali-anon-art {
-              font-size: 7.8px;
+              font-size: 7.4px;
           }
       }
       .kali-anon-glyph-glitch {
@@ -459,7 +459,7 @@
     </div>
   </div>
 
-  <!-- PORTAL RINGKAS KALI LINUX ROOT / SUDO + TOPENG ANONYMOUS -->
+  <!-- PORTAL RINGKAS KALI LINUX ROOT / SUDO + TOPENG ANONYMOUS BINARY -->
   <div id="tap-to-enter-gate" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.5s ease;">
     <div class="tui-frame" style="max-width: 450px;">
       <div class="tui-header">
@@ -752,43 +752,58 @@
         let activePausePollTimer = null;
         let bootEventSource = null;
 
-        /* TOPENG ANONYMOUS ASCII DENGAN SIMBOL ACAK */
-        const ANON_MASK_LINES = [
-          "      .-----------------.",
-          "     /  .-.         .-.  \\",
-          "    |  /   \\       /   \\  |",
-          "    |  \\___/       \\___/  |",
-          "    |           ^           |",
-          "    |         /   \\         |",
-          "     \\       (_____)       /",
-          "      \\    .---------.    /",
-          "       '---'           '---'"
+        /* TOPENG ANONYMOUS TERSUSUN DARI BLOK ANGKA BINER (1 & 0) */
+        const ANON_BINARY_TEMPLATE = [
+          "          10101010101010101010          ",
+          "       10101010101010101010101010       ",
+          "     101010101010101010101010101010     ",
+          "    10101010101010101010101010101010    ",
+          "   101010101    10101010    10101010   ",
+          "   10101010      101010      10101010   ",
+          "   101010101    10101010    101010101   ",
+          "    10101010101010101010101010101010    ",
+          "    10101010101010101010101010101010    ",
+          "    10101010101010101010101010101010    ",
+          "     1010101010101 1010 101010101010     ",
+          "      101010101010 1010 101010101010      ",
+          "       1010101010101010101010101010       ",
+          "        10101010101010101010101010        ",
+          "          10101010101010101010          ",
+          "            1010101010101010            ",
+          "              101010101010              ",
+          "                 10101010                 ",
+          "                    1010                  "
         ];
-        const ANON_RANDOM_POOL = ["0", "1", "#", "*", "%", "?", "+", "=", "/", "\\", "~", "@", "&", "X"];
+        const ANON_BINARY_DIGITS = ["0", "1"];
         let anonMaskTimer = null;
 
         function renderAnonymousRandomMask() {
           const el = document.getElementById("kaliAnonMaskArt");
           if (!el) return;
 
-          const glitchCols = new Set();
-          for (let k = 0; k < 6; k++) {
-            glitchCols.add(Math.floor(Math.random() * 28));
-          }
+          const scanRow = Math.floor(Math.random() * ANON_BINARY_TEMPLATE.length);
 
-          const htmlRows = ANON_MASK_LINES.map((row) => {
+          const htmlRows = ANON_BINARY_TEMPLATE.map((row, rIdx) => {
             let out = "";
-            for (let i = 0; i < row.length; i++) {
-              const ch = row[i];
+            for (let cIdx = 0; cIdx < row.length; cIdx++) {
+              const ch = row[cIdx];
               if (ch === " ") {
                 out += " ";
-              } else if (glitchCols.has(i) && Math.random() < 0.42) {
-                const sym = ANON_RANDOM_POOL[Math.floor(Math.random() * ANON_RANDOM_POOL.length)];
-                out += `<span class="kali-anon-glyph-glitch">${sym}</span>`;
-              } else if (ch === "^" || ch === "(" || ch === ")" || ch === "_") {
-                out += `<span class="kali-anon-glyph-accent">${ch}</span>`;
               } else {
-                out += ch;
+                const digit = (rIdx + cIdx + Math.floor(Math.random() * 2)) % 2 === 0
+                  ? ANON_BINARY_DIGITS[0]
+                  : ANON_BINARY_DIGITS[1];
+
+                const isEyeArea = (rIdx === 5 || rIdx === 6) && ((cIdx >= 11 && cIdx <= 14) || (cIdx >= 23 && cIdx <= 26));
+                const isNoseArea = (rIdx === 10 || rIdx === 11) && (cIdx >= 18 && cIdx <= 21);
+
+                if (isEyeArea || isNoseArea) {
+                  out += `<span class="kali-anon-glyph-glitch">${digit}</span>`;
+                } else if (rIdx === scanRow && Math.random() < 0.45) {
+                  out += `<span class="kali-anon-glyph-accent">${digit}</span>`;
+                } else {
+                  out += digit;
+                }
               }
             }
             return out;
