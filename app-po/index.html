@@ -19,6 +19,96 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="../nx-guard.js"></script>
 
+    <!-- Nuansa Kali Linux Root yang Halus di Splash Screen -->
+    <style>
+        .splash-screen.root-splash {
+            background:
+                radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.14), transparent 55%),
+                linear-gradient(180deg, #070b14 0%, #0b1120 100%);
+            color: #e2e8f0;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .root-splash .root-splash-card {
+            width: min(92vw, 390px);
+            padding: 22px 20px 24px;
+            border-radius: 18px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .root-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .root-dots {
+            display: inline-flex;
+            gap: 6px;
+        }
+
+        .root-dots i {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .root-dots .dot-r { background: #ef4444; }
+        .root-dots .dot-y { background: #f59e0b; }
+        .root-dots .dot-g { background: #22c55e; }
+
+        .root-logo-ring {
+            padding: 8px;
+            border-radius: 20px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+        }
+
+        .root-cmd-box {
+            margin: 10px auto 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #020617;
+            border: 1px solid rgba(51, 65, 85, 0.85);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            text-align: left;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .root-prompt { color: #38bdf8; font-weight: 700; }
+        .root-colon  { color: #94a3b8; }
+        .root-path   { color: #60a5fa; font-weight: 600; }
+        .root-hash   { color: #f8fafc; margin-right: 6px; }
+        .root-cmd    { color: #f1f5f9; }
+
+        .root-status-line {
+            font-size: 12.5px;
+            color: #cbd5e1;
+        }
+
+        .root-ok {
+            color: #22c55e;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .root-spinner {
+            border-top-color: #38bdf8;
+        }
+    </style>
+
     <!-- Terapkan Tema & Nama Karakter sejak awal sebelum halaman dirender -->
     <script>
         (function() {
@@ -156,17 +246,49 @@
 </head>
 <body class="po-skeleton-active">
 
-    <!-- Splash Screen -->
-    <div id="appSplashScreen" class="splash-screen">
-        <div class="splash-content">
-            <div class="splash-logo-container">
+    <!-- Splash Screen (Nuansa Root Subtle + Identitas Gudang Nuhsantara) -->
+    <div id="appSplashScreen" class="splash-screen root-splash">
+        <div class="splash-content root-splash-card">
+            <div class="root-topbar">
+                <span class="root-dots" aria-hidden="true">
+                    <i class="dot-r"></i>
+                    <i class="dot-y"></i>
+                    <i class="dot-g"></i>
+                </span>
+                <span class="root-tty">tty1 • root@nuhsantara</span>
+            </div>
+
+            <div class="splash-logo-container root-logo-ring">
                 <img src="Favicon/Logo.png" alt="Logo" class="splash-logo-img">
             </div>
+
             <h2 class="splash-title">Gudang Nuhsantara</h2>
-            <p class="splash-subtitle">Memuat sistem inventaris...</p>
-            <div class="native-spinner"></div>
+
+            <div class="root-cmd-box">
+                <span class="root-prompt">root@kali</span><span class="root-colon">:</span><span class="root-path">~/po-engine</span><span class="root-hash">#</span>
+                <span class="root-cmd">boot --inventory-sync</span>
+            </div>
+
+            <p class="splash-subtitle root-status-line">
+                <span class="root-ok">[ OK ]</span> Memuat sistem inventaris &amp; modul PO...
+            </p>
+
+            <div class="native-spinner root-spinner"></div>
         </div>
     </div>
+
+    <script>
+        (function() {
+            const cmdEl = document.querySelector("#appSplashScreen .root-cmd");
+            const statusEl = document.querySelector("#appSplashScreen .root-status-line");
+            if (!cmdEl || !statusEl) return;
+
+            setTimeout(() => {
+                cmdEl.textContent = "mount --session po-gudang";
+                statusEl.innerHTML = '<span class="root-ok">[ OK ]</span> Menyiapkan antarmuka kerja...';
+            }, 450);
+        })();
+    </script>
 
     <div class="container">
         <!-- Login & Register Section -->
