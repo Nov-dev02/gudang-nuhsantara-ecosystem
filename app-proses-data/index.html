@@ -185,6 +185,47 @@
           animation: none;
       }
 
+      /* PORTAL RINGKAS + TOPENG ANONYMOUS SIMBOL ACAK */
+      .kali-anon-stage {
+          background: #03070e;
+          border: 1px solid rgba(56, 189, 248, 0.2);
+          border-radius: 6px;
+          padding: 10px 10px 8px 10px;
+          margin-bottom: 12px;
+          text-align: center;
+      }
+      .kali-anon-art {
+          margin: 0 auto;
+          font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+          font-size: 9.2px;
+          line-height: 1.15;
+          letter-spacing: 0.4px;
+          color: #94a3b8;
+          white-space: pre;
+          overflow-x: auto;
+          user-select: none;
+      }
+      @media (max-width: 420px) {
+          .kali-anon-art {
+              font-size: 7.8px;
+          }
+      }
+      .kali-anon-glyph-glitch {
+          color: #38bdf8;
+          font-weight: 700;
+          text-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      }
+      .kali-anon-glyph-accent {
+          color: #4ade80;
+          font-weight: 700;
+      }
+      .kali-anon-caption {
+          margin-top: 6px;
+          font-size: 10px;
+          color: #64748b;
+          letter-spacing: 0.6px;
+      }
+
       .tui-grid {
           display: grid;
           grid-template-columns: 1.48fr 0.88fr;
@@ -274,10 +315,6 @@
           color: #fbbf24;
           font-weight: 700;
       }
-      .tui-err {
-          color: #f87171;
-          font-weight: 700;
-      }
       .tui-active-bar {
           display: flex;
           align-items: center;
@@ -298,7 +335,7 @@
           background: #02060d;
           border: 1px solid rgba(56, 189, 248, 0.36);
           border-radius: 6px;
-          padding: 8px 11px;
+          padding: 9px 11px;
           margin-bottom: 10px;
           box-sizing: border-box;
       }
@@ -321,28 +358,6 @@
       .tui-portal-input::placeholder {
           color: #475569;
           font-weight: 400;
-      }
-      .tui-portal-actions {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-      }
-      .tui-mini-btn {
-          background: #050c18;
-          color: #94a3b8;
-          border: 1px solid rgba(148, 163, 184, 0.28);
-          border-radius: 6px;
-          padding: 7px 11px;
-          font-family: inherit;
-          font-size: 10.5px;
-          font-weight: 700;
-          cursor: pointer;
-          transition: all 0.2s;
-      }
-      .tui-mini-btn:hover {
-          color: #e2e8f0;
-          border-color: #38bdf8;
-          background: #091629;
       }
       .tui-cursor {
           display: inline-block;
@@ -444,9 +459,9 @@
     </div>
   </div>
 
-  <!-- PORTAL AWAL CLI (KALI LINUX ROOT / SUDO ACCESS) -->
+  <!-- PORTAL RINGKAS KALI LINUX ROOT / SUDO + TOPENG ANONYMOUS -->
   <div id="tap-to-enter-gate" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.5s ease;">
-    <div class="tui-frame" style="max-width: 540px;">
+    <div class="tui-frame" style="max-width: 450px;">
       <div class="tui-header">
         <div class="tui-header-left">
           <span class="tui-led-group">
@@ -454,16 +469,15 @@
             <span class="tui-led" style="background: #eab308;"></span>
             <span class="tui-led" style="background: #22c55e;"></span>
           </span>
-          <span class="tui-title">┌─[ KALI_ROOT_PORTAL // PROSES_DATA ]─┐</span>
+          <span class="tui-title">┌─[ KALI_ROOT_PORTAL ]─┐</span>
         </div>
-        <span class="tui-badge">SUDO // READY</span>
+        <span class="tui-badge">SUDO</span>
       </div>
 
       <div class="tui-body" style="text-align: left;">
         <div class="tui-top-banner">
           <div>
-            <span class="tui-root-prompt">root@kali-gn</span><span style="color: #64748b;">:</span><span class="tui-path">~/portal</span><span class="tui-root-prompt">#</span>
-            <span style="color: #cbd5e1;">Gudang NM Access Portal</span>
+            <span class="tui-root-prompt">root@kali-gn</span><span style="color: #64748b;">:</span><span class="tui-path">~</span><span class="tui-root-prompt">#</span>
           </div>
           <div class="tui-live-indicator">
             <span class="tui-live-dot-wrap"><span class="tui-live-dot"></span></span>
@@ -471,21 +485,9 @@
           </div>
         </div>
 
-        <div class="tui-box" style="margin-bottom: 12px;">
-          <div class="tui-box-title">
-            <span>ROOT_SESSION_LOG</span>
-            <span style="color: #4ade80;">TTY1</span>
-          </div>
-          <div id="kali-portal-console" class="tui-console" style="min-height: 86px; max-height: 112px;">
-            <div class="tui-line"><span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># id && sudo -v</div>
-            <div class="tui-line" style="color: #64748b;">uid=0(root) gid=0(root) groups=0(root),27(sudo)</div>
-            <div class="tui-line"><span class="tui-ok">[ OK ]</span> Portal gateway aktif. Masukkan identitas operator untuk eskalasi sesi.</div>
-          </div>
-        </div>
-
-        <div style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #94a3b8;">
-          <span><span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># set --operator</span>
-          <span id="portal-status-hint" style="color: #7dd3fc;">Wajib diisi</span>
+        <div class="kali-anon-stage" aria-hidden="true">
+          <pre id="kaliAnonMaskArt" class="kali-anon-art"></pre>
+          <div id="portal-status-hint" class="kali-anon-caption">IDENTITAS OPERATOR DIPERLUKAN</div>
         </div>
 
         <div class="tui-portal-input-wrap">
@@ -494,7 +496,7 @@
             type="text"
             id="portalOperatorNameInput"
             class="tui-portal-input"
-            placeholder="Ketik nama operator / staf..."
+            placeholder="Ketik nama operator..."
             autocomplete="off"
           />
           <span class="tui-cursor"></span>
@@ -505,15 +507,10 @@
           id="btnPortalEnterSudo"
           class="tui-btn"
           onclick="submitKaliRootPortal()"
-          style="padding: 11px 16px; font-size: 12px; font-weight: 700; width: 100%; letter-spacing: 0.4px; cursor: pointer; transition: all 0.2s; margin-bottom: 10px;"
+          style="padding: 11px 16px; font-size: 12px; font-weight: 700; width: 100%; letter-spacing: 0.4px; cursor: pointer; transition: all 0.2s;"
         >
           <span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~</span># sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
         </button>
-
-        <div class="tui-portal-actions">
-          <button type="button" class="tui-mini-btn" onclick="runPortalSudoCheck()">$ sudo -l / check</button>
-          <button type="button" class="tui-mini-btn" onclick="clearPortalConsole()">$ clear</button>
-        </div>
       </div>
     </div>
   </div>
@@ -755,29 +752,59 @@
         let activePausePollTimer = null;
         let bootEventSource = null;
 
-        function appendPortalConsole(htmlLine) {
-          const consoleEl = document.getElementById("kali-portal-console");
-          if (!consoleEl) return;
-          const line = document.createElement("div");
-          line.className = "tui-line";
-          line.innerHTML = htmlLine;
-          consoleEl.appendChild(line);
-          consoleEl.scrollTop = consoleEl.scrollHeight;
+        /* TOPENG ANONYMOUS ASCII DENGAN SIMBOL ACAK */
+        const ANON_MASK_LINES = [
+          "      .-----------------.",
+          "     /  .-.         .-.  \\",
+          "    |  /   \\       /   \\  |",
+          "    |  \\___/       \\___/  |",
+          "    |           ^           |",
+          "    |         /   \\         |",
+          "     \\       (_____)       /",
+          "      \\    .---------.    /",
+          "       '---'           '---'"
+        ];
+        const ANON_RANDOM_POOL = ["0", "1", "#", "*", "%", "?", "+", "=", "/", "\\", "~", "@", "&", "X"];
+        let anonMaskTimer = null;
+
+        function renderAnonymousRandomMask() {
+          const el = document.getElementById("kaliAnonMaskArt");
+          if (!el) return;
+
+          const glitchCols = new Set();
+          for (let k = 0; k < 6; k++) {
+            glitchCols.add(Math.floor(Math.random() * 28));
+          }
+
+          const htmlRows = ANON_MASK_LINES.map((row) => {
+            let out = "";
+            for (let i = 0; i < row.length; i++) {
+              const ch = row[i];
+              if (ch === " ") {
+                out += " ";
+              } else if (glitchCols.has(i) && Math.random() < 0.42) {
+                const sym = ANON_RANDOM_POOL[Math.floor(Math.random() * ANON_RANDOM_POOL.length)];
+                out += `<span class="kali-anon-glyph-glitch">${sym}</span>`;
+              } else if (ch === "^" || ch === "(" || ch === ")" || ch === "_") {
+                out += `<span class="kali-anon-glyph-accent">${ch}</span>`;
+              } else {
+                out += ch;
+              }
+            }
+            return out;
+          });
+
+          el.innerHTML = htmlRows.join("\n");
         }
 
-        function clearPortalConsole() {
-          const consoleEl = document.getElementById("kali-portal-console");
-          if (!consoleEl) return;
-          consoleEl.innerHTML = `
-            <div class="tui-line"><span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># clear</div>
-            <div class="tui-line" style="color: #64748b;">Terminal buffer cleared. Ready for operator input.</div>
-          `;
-        }
-
-        function runPortalSudoCheck() {
-          const activeShiftOp = typeof getActiveOperator === "function" ? getActiveOperator() : "-";
-          appendPortalConsole(`<span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># sudo -l --shift`);
-          appendPortalConsole(`<span class="tui-run">[ INFO ]</span> Shift aktif: <strong>${activeShiftOp}</strong> • Guard: <strong>ACTIVE</strong> • Sync: <strong>${navigator.onLine ? "ONLINE" : "OFFLINE"}</strong>`);
+        function startAnonymousMaskLoop() {
+          if (anonMaskTimer) clearInterval(anonMaskTimer);
+          renderAnonymousRandomMask();
+          anonMaskTimer = setInterval(() => {
+            const gateEl = document.getElementById("tap-to-enter-gate");
+            if (!gateEl || gateEl.style.display === "none") return;
+            renderAnonymousRandomMask();
+          }, 170);
         }
 
         function submitKaliRootPortal() {
@@ -788,16 +815,15 @@
 
           if (!rawName) {
             if (hintEl) {
-              hintEl.textContent = "Nama tidak boleh kosong";
+              hintEl.textContent = "ERR: NAMA WAJIB DIISI";
               hintEl.style.color = "#f87171";
             }
-            appendPortalConsole(`<span class="tui-err">[ ERR ]</span> sudo: operator_name missing. Isi nama terlebih dahulu.`);
             if (inputEl) inputEl.focus();
             return;
           }
 
           if (hintEl) {
-            hintEl.textContent = `User: ${rawName}`;
+            hintEl.textContent = `ROOT GRANT // ${rawName.toUpperCase()}`;
             hintEl.style.color = "#4ade80";
           }
 
@@ -814,8 +840,10 @@
             try { window.syncProsesDataPresence(rawName); } catch (e) {}
           }
 
-          appendPortalConsole(`<span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~</span># sudo ./enter_portal.sh --user="${rawName}"`);
-          appendPortalConsole(`<span class="tui-ok">[ OK ]</span> Sesi diverifikasi untuk <strong>${rawName}</strong>. Membuka pipeline...`);
+          if (anonMaskTimer) {
+            clearInterval(anonMaskTimer);
+            anonMaskTimer = null;
+          }
 
           if (gateEl) {
             gateEl.style.pointerEvents = "none";
@@ -1322,6 +1350,7 @@
         window.addEventListener("load", () => {
           updateClock();
           setWeeklyOperator();
+          startAnonymousMaskLoop();
           setBootProgressBar(0);
           syncLiveIndicatorState(false);
           renderCliSpinnerSymbol("•", "#64748b");
