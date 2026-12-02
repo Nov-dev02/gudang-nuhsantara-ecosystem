@@ -39,7 +39,7 @@
           50% { opacity: 0.22; transform: scale(0.84); }
       }
 
-      /* BTOP / TUI DATA ENGINE BOOT & GATE SCREEN */
+      /* BTOP / TUI DATA ENGINE BOOT & PORTAL SCREEN */
       .tui-engine-boot {
           background:
               radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
@@ -255,6 +255,10 @@
           color: #38bdf8;
           font-weight: 700;
       }
+      .tui-root-prompt {
+          color: #f43f5e;
+          font-weight: 700;
+      }
       .tui-path {
           color: #4ade80;
       }
@@ -270,6 +274,10 @@
           color: #fbbf24;
           font-weight: 700;
       }
+      .tui-err {
+          color: #f87171;
+          font-weight: 700;
+      }
       .tui-active-bar {
           display: flex;
           align-items: center;
@@ -282,6 +290,59 @@
           color: #f1f5f9;
           margin-bottom: 12px;
           min-height: 20px;
+      }
+      .tui-portal-input-wrap {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          background: #02060d;
+          border: 1px solid rgba(56, 189, 248, 0.36);
+          border-radius: 6px;
+          padding: 8px 11px;
+          margin-bottom: 10px;
+          box-sizing: border-box;
+      }
+      .tui-portal-input-wrap:focus-within {
+          border-color: #4ade80;
+          box-shadow: 0 0 14px rgba(74, 222, 128, 0.16);
+      }
+      .tui-portal-input {
+          flex: 1;
+          min-width: 0;
+          background: transparent;
+          border: none;
+          outline: none;
+          color: #f8fafc;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 600;
+          letter-spacing: 0.3px;
+      }
+      .tui-portal-input::placeholder {
+          color: #475569;
+          font-weight: 400;
+      }
+      .tui-portal-actions {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+      }
+      .tui-mini-btn {
+          background: #050c18;
+          color: #94a3b8;
+          border: 1px solid rgba(148, 163, 184, 0.28);
+          border-radius: 6px;
+          padding: 7px 11px;
+          font-family: inherit;
+          font-size: 10.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s;
+      }
+      .tui-mini-btn:hover {
+          color: #e2e8f0;
+          border-color: #38bdf8;
+          background: #091629;
       }
       .tui-cursor {
           display: inline-block;
@@ -383,9 +444,9 @@
     </div>
   </div>
 
-  <!-- LAYAR TAP TO ENTER (BTOP / TUI SESSION GATE) -->
-  <div id="tap-to-enter-gate" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.5s ease; cursor: pointer;">
-    <div class="tui-frame" style="max-width: 490px;">
+  <!-- PORTAL AWAL CLI (KALI LINUX ROOT / SUDO ACCESS) -->
+  <div id="tap-to-enter-gate" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.5s ease;">
+    <div class="tui-frame" style="max-width: 540px;">
       <div class="tui-header">
         <div class="tui-header-left">
           <span class="tui-led-group">
@@ -393,29 +454,65 @@
             <span class="tui-led" style="background: #eab308;"></span>
             <span class="tui-led" style="background: #22c55e;"></span>
           </span>
-          <span class="tui-title">┌─[ SESSION_GATE // PROSES_DATA ]─┐</span>
+          <span class="tui-title">┌─[ KALI_ROOT_PORTAL // PROSES_DATA ]─┐</span>
         </div>
-        <span class="tui-badge">LOCKED</span>
+        <span class="tui-badge">SUDO // READY</span>
       </div>
+
       <div class="tui-body" style="text-align: left;">
+        <div class="tui-top-banner">
+          <div>
+            <span class="tui-root-prompt">root@kali-gn</span><span style="color: #64748b;">:</span><span class="tui-path">~/portal</span><span class="tui-root-prompt">#</span>
+            <span style="color: #cbd5e1;">Gudang NM Access Portal</span>
+          </div>
+          <div class="tui-live-indicator">
+            <span class="tui-live-dot-wrap"><span class="tui-live-dot"></span></span>
+            <span>AUTH: SHELL_READY</span>
+          </div>
+        </div>
+
         <div class="tui-box" style="margin-bottom: 12px;">
           <div class="tui-box-title">
-            <span>GATE_DAEMON</span>
-            <span style="color: #4ade80;">READY</span>
+            <span>ROOT_SESSION_LOG</span>
+            <span style="color: #4ade80;">TTY1</span>
           </div>
-          <div class="tui-console" style="min-height: 76px; max-height: 100px;">
-            <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ./gate_check.sh --mode=tui</div>
-            <div class="tui-line"><span class="tui-ok">[ OK ]</span> Workspace channel siap. Menunggu pemicu layar.</div>
-            <div class="tui-line" style="color: #64748b;">Klik atau tap area mana pun untuk membuka konsol boot.</div>
+          <div id="kali-portal-console" class="tui-console" style="min-height: 86px; max-height: 112px;">
+            <div class="tui-line"><span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># id && sudo -v</div>
+            <div class="tui-line" style="color: #64748b;">uid=0(root) gid=0(root) groups=0(root),27(sudo)</div>
+            <div class="tui-line"><span class="tui-ok">[ OK ]</span> Portal gateway aktif. Masukkan identitas operator untuk eskalasi sesi.</div>
           </div>
         </div>
-        <div class="tui-active-bar">
-          <span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~</span>$
-          <span>Menunggu tap / klik operator...</span>
+
+        <div style="margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #94a3b8;">
+          <span><span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># set --operator</span>
+          <span id="portal-status-hint" style="color: #7dd3fc;">Wajib diisi</span>
+        </div>
+
+        <div class="tui-portal-input-wrap">
+          <span class="tui-root-prompt">name&gt;</span>
+          <input
+            type="text"
+            id="portalOperatorNameInput"
+            class="tui-portal-input"
+            placeholder="Ketik nama operator / staf..."
+            autocomplete="off"
+          />
           <span class="tui-cursor"></span>
         </div>
-        <div class="tui-btn" style="padding: 11px 16px; font-size: 12px; font-weight: 700; width: 100%; letter-spacing: 0.4px; text-align: center; box-sizing: border-box;">
-          [ ENTER ] BUKA KONSOL PIPELINE
+
+        <button
+          type="button"
+          id="btnPortalEnterSudo"
+          class="tui-btn"
+          onclick="submitKaliRootPortal()"
+          style="padding: 11px 16px; font-size: 12px; font-weight: 700; width: 100%; letter-spacing: 0.4px; cursor: pointer; transition: all 0.2s; margin-bottom: 10px;"
+        >
+          <span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~</span># sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
+        </button>
+
+        <div class="tui-portal-actions">
+          <button type="button" class="tui-mini-btn" onclick="runPortalSudoCheck()">$ sudo -l / check</button>
+          <button type="button" class="tui-mini-btn" onclick="clearPortalConsole()">$ clear</button>
         </div>
       </div>
     </div>
@@ -657,6 +754,77 @@
         let pendingBootSyncPayload = null;
         let activePausePollTimer = null;
         let bootEventSource = null;
+
+        function appendPortalConsole(htmlLine) {
+          const consoleEl = document.getElementById("kali-portal-console");
+          if (!consoleEl) return;
+          const line = document.createElement("div");
+          line.className = "tui-line";
+          line.innerHTML = htmlLine;
+          consoleEl.appendChild(line);
+          consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function clearPortalConsole() {
+          const consoleEl = document.getElementById("kali-portal-console");
+          if (!consoleEl) return;
+          consoleEl.innerHTML = `
+            <div class="tui-line"><span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># clear</div>
+            <div class="tui-line" style="color: #64748b;">Terminal buffer cleared. Ready for operator input.</div>
+          `;
+        }
+
+        function runPortalSudoCheck() {
+          const activeShiftOp = typeof getActiveOperator === "function" ? getActiveOperator() : "-";
+          appendPortalConsole(`<span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~/portal</span># sudo -l --shift`);
+          appendPortalConsole(`<span class="tui-run">[ INFO ]</span> Shift aktif: <strong>${activeShiftOp}</strong> • Guard: <strong>ACTIVE</strong> • Sync: <strong>${navigator.onLine ? "ONLINE" : "OFFLINE"}</strong>`);
+        }
+
+        function submitKaliRootPortal() {
+          const inputEl = document.getElementById("portalOperatorNameInput");
+          const hintEl = document.getElementById("portal-status-hint");
+          const gateEl = document.getElementById("tap-to-enter-gate");
+          const rawName = (inputEl?.value || "").trim().replace(/\s+/g, " ");
+
+          if (!rawName) {
+            if (hintEl) {
+              hintEl.textContent = "Nama tidak boleh kosong";
+              hintEl.style.color = "#f87171";
+            }
+            appendPortalConsole(`<span class="tui-err">[ ERR ]</span> sudo: operator_name missing. Isi nama terlebih dahulu.`);
+            if (inputEl) inputEl.focus();
+            return;
+          }
+
+          if (hintEl) {
+            hintEl.textContent = `User: ${rawName}`;
+            hintEl.style.color = "#4ade80";
+          }
+
+          try {
+            localStorage.setItem("gudang_staff_name", rawName);
+          } catch (e) {}
+
+          const opInputEl = document.getElementById("inputOperatorKey");
+          if (opInputEl && !opInputEl.value.trim()) {
+            opInputEl.value = rawName;
+          }
+
+          if (typeof window.syncProsesDataPresence === "function") {
+            try { window.syncProsesDataPresence(rawName); } catch (e) {}
+          }
+
+          appendPortalConsole(`<span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~</span># sudo ./enter_portal.sh --user="${rawName}"`);
+          appendPortalConsole(`<span class="tui-ok">[ OK ]</span> Sesi diverifikasi untuk <strong>${rawName}</strong>. Membuka pipeline...`);
+
+          if (gateEl) {
+            gateEl.style.pointerEvents = "none";
+            gateEl.style.opacity = "0";
+            setTimeout(() => {
+              gateEl.style.display = "none";
+            }, 450);
+          }
+        }
 
         const CLI_SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
         let cliSpinnerIndex = 0;
@@ -1163,6 +1331,16 @@
             paused: false,
             active: false
           }, true);
+
+          const portalInput = document.getElementById("portalOperatorNameInput");
+          if (portalInput) {
+            portalInput.addEventListener("keydown", function(e) {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                submitKaliRootPortal();
+              }
+            });
+          }
         });
       </script>
 
