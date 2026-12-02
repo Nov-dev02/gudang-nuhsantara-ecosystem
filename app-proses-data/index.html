@@ -9,6 +9,9 @@
   <script src="../nx-guard.js"></script>
 
   <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="icon" type="image/png" sizes="512x512" href="eco-proses-data-512.png">
@@ -45,9 +48,15 @@
               radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
               radial-gradient(circle at 85% 88%, rgba(34, 197, 94, 0.07) 0%, transparent 50%),
               linear-gradient(180deg, #050a12 0%, #03060c 100%) !important;
-          font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace !important;
+          font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace !important;
+          font-variant-ligatures: none;
           color: #cbd5e1;
           overflow: hidden;
+      }
+      .tui-engine-boot *,
+      .tui-engine-boot *::before,
+      .tui-engine-boot *::after {
+          font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace !important;
       }
       .tui-frame {
           width: 100%;
@@ -877,11 +886,11 @@
             if (charIdx < currentItem.text.length) {
               activeTextSpan.textContent += currentItem.text.charAt(charIdx);
               charIdx++;
-              setTimeout(typeNextChar, 22);
+              setTimeout(typeNextChar, 45);
             } else {
               lineIdx++;
               charIdx = 0;
-              setTimeout(typeNextChar, 180);
+              setTimeout(typeNextChar, 380);
             }
           }
 
@@ -1040,6 +1049,47 @@
           { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 200000 }
         ];
 
+        let bootStepWriterTimer = null;
+        let currentTypedStepIdx = -1;
+
+        function stopBootStepTypewriter() {
+          if (bootStepWriterTimer) {
+            clearTimeout(bootStepWriterTimer);
+            bootStepWriterTimer = null;
+          }
+        }
+
+        function typeBootStepText(stepIdx, onComplete) {
+          stopBootStepTypewriter();
+          const bootTextEl = document.getElementById("boot-text");
+          const stepObj = bootSteps[stepIdx];
+          if (!bootTextEl || !stepObj) {
+            if (typeof onComplete === "function") onComplete();
+            return;
+          }
+
+          currentTypedStepIdx = stepIdx;
+          const fullText = stepObj.text;
+          bootTextEl.dataset.baseStepText = fullText;
+          bootTextEl.style.opacity = "1";
+          bootTextEl.innerText = "";
+
+          let charIdx = 0;
+          function stepChar() {
+            if (!isBootRunning || currentTypedStepIdx !== stepIdx) return;
+            if (charIdx < fullText.length) {
+              bootTextEl.innerText += fullText.charAt(charIdx);
+              charIdx++;
+              bootStepWriterTimer = setTimeout(stepChar, 26);
+            } else {
+              bootStepWriterTimer = null;
+              if (typeof onComplete === "function") onComplete();
+            }
+          }
+
+          stepChar();
+        }
+
         function updateTelemetryStage(stepIdx, _pausedIgnored) {
           const modeEl = document.getElementById("kali-telemetry-mode");
           const stageEl = document.getElementById("kali-telemetry-stage");
@@ -1078,6 +1128,8 @@
         }
 
         function resetCliConsole() {
+          stopBootStepTypewriter();
+          currentTypedStepIdx = -1;
           const consoleEl = document.getElementById("kali-cli-console");
           if (!consoleEl) return;
           consoleEl.innerHTML = `
@@ -1156,7 +1208,7 @@
           const badgeEl = document.getElementById("kali-cli-mode-badge");
           const modeEl = document.getElementById("kali-telemetry-mode");
 
-          if (bootTextEl && bootTextEl.dataset.baseStepText) {
+          if (bootTextEl && bootTextEl.dataset.baseStepText && currentTypedStepIdx < 0) {
             bootTextEl.innerText = bootTextEl.dataset.baseStepText;
           }
 
@@ -1293,7 +1345,7 @@
           if (bootTextEl) {
             bootTextEl.dataset.baseStepText = initialStepText;
             bootTextEl.style.opacity = "1";
-            bootTextEl.innerText = initialStepText;
+            bootTextEl.innerText = "";
           }
 
           publishBootState({
@@ -1310,6 +1362,7 @@
           let isFinished = false;
 
           startBootPauseStream();
+          typeBootStepText(0);
 
           function getStepIndexFromElapsed(elapsedMs) {
             let acc = 0;
@@ -1327,11 +1380,8 @@
             lastStepIndex = targetIdx;
             updateTelemetryStage(targetIdx, isBootPaused);
 
-            const activeStepObj = bootSteps[targetIdx] || firstStep;
-            if (bootTextEl && activeStepObj) {
-              bootTextEl.dataset.baseStepText = activeStepObj.text;
-              bootTextEl.style.opacity = "1";
-              bootTextEl.innerText = activeStepObj.text;
+            if (currentTypedStepIdx !== targetIdx) {
+              typeBootStepText(targetIdx);
             }
           }
 
@@ -1355,10 +1405,6 @@
               syncLogsUpToStep(activeStepIdx);
             }
 
-            if (bootTextEl && bootTextEl.dataset.baseStepText && bootTextEl.innerText !== bootTextEl.dataset.baseStepText) {
-              bootTextEl.innerText = bootTextEl.dataset.baseStepText;
-            }
-
             setBootProgressBar(progress);
             if (bootPercentEl) bootPercentEl.innerText = currentPercentRounded + "%";
 
@@ -1372,6 +1418,7 @@
             if (!isBootPaused && progress >= 100) {
               isFinished = true;
               isBootRunning = false;
+              stopBootStepTypewriter();
               syncLiveIndicatorState(false);
               stopCliSpinnerLoop("✓", "#4ade80");
               stopBootPauseListeners();
