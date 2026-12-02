@@ -891,21 +891,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// Event Listener Tap-To-Enter Gate tanpa pointer-events bug
+// Putar audio Welcome hanya saat portal berhasil disubmit lewat tombol sudo / Enter
 document.addEventListener('DOMContentLoaded', () => {
-  const gate = document.getElementById('tap-to-enter-gate');
-
-  if (gate) {
-    gate.addEventListener('click', () => {
-      const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/Welcome.mp3?v=${new Date().getTime()}`);
-      welcomeAudio.volume = 0.9;
-      welcomeAudio.play().catch(err => console.log("Audio welcome error:", err));
-
-      gate.style.opacity = '0';
-      setTimeout(() => {
-        gate.style.display = 'none';
-      }, 500);
-    }, { once: true });
+  const origSubmitKaliRootPortal = window.submitKaliRootPortal;
+  if (typeof origSubmitKaliRootPortal === 'function') {
+    window.submitKaliRootPortal = function() {
+      const inputEl = document.getElementById('portalOperatorNameInput');
+      const rawName = (inputEl && inputEl.value ? inputEl.value : '').trim();
+      if (rawName) {
+        const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/Welcome.mp3?v=${new Date().getTime()}`);
+        welcomeAudio.volume = 0.9;
+        welcomeAudio.play().catch(err => console.log("Audio welcome error:", err));
+      }
+      return origSubmitKaliRootPortal.apply(this, arguments);
+    };
   }
 });
 
