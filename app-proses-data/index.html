@@ -513,7 +513,7 @@
           <div id="kaliSysWriterLines" class="kali-sys-writer-lines"></div>
           <div class="kali-sys-writer-footer">
             <span id="portal-status-hint">TTY1 :: LOCKED_UNTIL_EOF</span>
-            <span id="portal-step-counter">0 / 6</span>
+            <span id="portal-step-counter">0 / 7</span>
           </div>
         </div>
 
@@ -784,6 +784,7 @@
         /* TYPEWRITER SYSTEM LOG PORTAL (TERKUNCI HINGGA BARIS TERAKHIR SELESAI) */
         const PORTAL_SYS_LINES = [
           { tag: "[BOOT]", cls: "kali-sys-tag-boot", text: "init tty1 on /dev/pts/0" },
+          { tag: "[PROJ]", cls: "kali-sys-tag-net",  text: "loading Gudang Nuhsantara // modul proses-data (SPX & TTS)" },
           { tag: "[AUTH]", cls: "kali-sys-tag-auth", text: "pam_unix(sudo:auth): waiting for operator_id" },
           { tag: "[NET ]", cls: "kali-sys-tag-net",  text: "link eth0: up 1000Mb/s full duplex" },
           { tag: "[SEC ]", cls: "kali-sys-tag-sec",  text: "guard_daemon: token signature verified" },
@@ -1040,14 +1041,14 @@
         }
 
         const bootSteps = [
-  { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },          // 50 detik
-  { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 50000 },       // 50 detik
-  { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 50000 },      // 50 detik
-  { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 50000 },  // 50 detik
-  { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 50000 },         // 50 detik
-  { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 40000 },               // 40 detik
-  { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 10000 }                                      // 10 detik
-];
+          { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },          // 50 detik
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 50000 },       // 50 detik
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 50000 },      // 50 detik
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 50000 },  // 50 detik
+          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 50000 },         // 50 detik
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 40000 },               // 40 detik
+          { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 10000 }                                      // 10 detik
+        ];
 
         let bootStepWriterTimer = null;
         let currentTypedStepIdx = -1;
