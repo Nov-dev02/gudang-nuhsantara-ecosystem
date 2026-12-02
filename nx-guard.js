@@ -24,97 +24,508 @@ function escapeGuardHtml(text) {
     .replace(/'/g, "&#39;");
 }
 
-// --- HELPER STYLE ANIMASI MAINTENANCE (MENGAMBANG + ICON BERGERAK HIDUP - TEMA MERAH) ---
-function injectMaintenanceAnimationStyle() {
-  if (document.getElementById("nx-maintenance-anim-style")) {
-    document.getElementById("nx-maintenance-anim-style").remove();
+// --- HELPER STYLE KALI LINUX ROOT / SUDO (LOCK SCREEN + LIVE CHAT CS) ---
+function injectKaliGuardStyle() {
+  if (document.getElementById("nx-kali-guard-style")) {
+    document.getElementById("nx-kali-guard-style").remove();
   }
 
   const style = document.createElement("style");
-  style.id = "nx-maintenance-anim-style";
+  style.id = "nx-kali-guard-style";
   style.textContent = `
-    @keyframes nxFloatPulse {
-      0%, 100% {
-        transform: translateY(0px) scale(1);
-        box-shadow: 0 24px 55px rgba(0, 0, 0, 0.85), 0 0 24px rgba(239, 68, 68, 0.22);
-      }
-      50% {
-        transform: translateY(-7px) scale(1.012);
-        box-shadow: 0 30px 65px rgba(0, 0, 0, 0.92), 0 0 38px rgba(239, 68, 68, 0.36);
-      }
+    @keyframes nxKaliCursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
     }
 
-    @keyframes nxWrenchWork {
-      0% {
-        transform: rotate(0deg) scale(1);
-      }
-      12% {
-        transform: rotate(-22deg) scale(1.08);
-      }
-      24% {
-        transform: rotate(18deg) scale(1.08);
-      }
-      36% {
-        transform: rotate(-16deg) scale(1.05);
-      }
-      48% {
-        transform: rotate(0deg) scale(1);
-      }
-      100% {
-        transform: rotate(0deg) scale(1);
-      }
+    @keyframes nxKaliWrenchWork {
+      0% { transform: rotate(0deg) scale(1); }
+      14% { transform: rotate(-20deg) scale(1.06); }
+      28% { transform: rotate(16deg) scale(1.06); }
+      42% { transform: rotate(-12deg) scale(1.03); }
+      56%, 100% { transform: rotate(0deg) scale(1); }
     }
 
-    @keyframes nxRingRadar {
-      0% {
-        transform: scale(0.95);
-        opacity: 0.75;
-      }
-      70% {
-        transform: scale(1.28);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(1.28);
-        opacity: 0;
-      }
+    @keyframes nxKaliPulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
     }
 
-    .nx-maintenance-icon-wrap {
-      position: relative;
-      width: 58px;
-      height: 58px;
-      background: rgba(239, 68, 68, 0.16);
-      border: 1.5px solid rgba(239, 68, 68, 0.55);
-      border-radius: 50%;
+    .nx-kali-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06) 0%, transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.06) 0%, transparent 45%),
+        linear-gradient(180deg, #040811 0%, #020409 100%);
+      backdrop-filter: blur(18px);
+      z-index: 2147483640;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', Consolas, monospace;
+      color: #cbd5e1;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-window {
+      width: 100%;
+      max-width: 470px;
+      background: #060b14;
+      border-radius: 8px;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94);
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-win--temp {
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94), 0 0 26px rgba(56, 189, 248, 0.12);
+    }
+
+    .nx-kali-win--mnt {
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94), 0 0 26px rgba(251, 191, 36, 0.12);
+    }
+
+    .nx-kali-win--perm {
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94), 0 0 28px rgba(244, 63, 94, 0.16);
+    }
+
+    .nx-kali-titlebar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      margin: 0 auto 14px auto;
-      font-size: 24px;
-      color: #ef4444;
-      box-shadow: 0 0 22px rgba(239, 68, 68, 0.25);
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 13px;
+      background: #091221;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 11px;
     }
 
-    .nx-maintenance-icon-wrap::after {
-      content: "";
-      position: absolute;
-      inset: -2px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(248, 113, 113, 0.7);
-      animation: nxRingRadar 2.4s ease-out infinite;
-      pointer-events: none;
+    .nx-kali-title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
-    .nx-maintenance-tool-anim {
-      animation: nxWrenchWork 2.4s ease-in-out infinite;
-      transform-origin: center center;
+    .nx-kali-leds {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .nx-kali-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
       display: inline-block;
     }
 
-    .nx-maintenance-float-pulse {
-      animation: nxFloatPulse 3.6s ease-in-out infinite;
-      will-change: transform, box-shadow;
+    .nx-kali-win-title {
+      color: #e2e8f0;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nx-kali-badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      flex-shrink: 0;
+    }
+
+    .nx-kali-badge--temp {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .nx-kali-badge--mnt {
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+    }
+
+    .nx-kali-badge--perm {
+      color: #f43f5e;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.42);
+    }
+
+    .nx-kali-body {
+      padding: 15px 16px 16px 16px;
+      text-align: left;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-prompt-line {
+      font-size: 11px;
+      margin-bottom: 8px;
+      word-break: break-word;
+    }
+
+    .nx-kali-root {
+      color: #f43f5e;
+      font-weight: 700;
+    }
+
+    .nx-kali-path {
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .nx-kali-cmd {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .nx-kali-logbox {
+      background: #03060c;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 6px;
+      padding: 11px 12px;
+      margin-bottom: 13px;
+      font-size: 11px;
+      line-height: 1.58;
+      color: #cbd5e1;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-log-row {
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+
+    .nx-kali-log-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .nx-kali-input-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: #02050a;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-input-row:focus-within {
+      border-color: #4ade80;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.14);
+    }
+
+    .nx-kali-token-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #38bdf8;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .nx-kali-token-input::placeholder {
+      color: #475569;
+      font-weight: 400;
+    }
+
+    .nx-kali-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 12px;
+      background: #38bdf8;
+      vertical-align: middle;
+      animation: nxKaliCursorBlink 0.85s steps(1, end) infinite;
+      flex-shrink: 0;
+    }
+
+    .nx-kali-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-btn--sky {
+      background: #071829;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e2e8f0;
+    }
+
+    .nx-kali-btn--sky:hover:not(:disabled) {
+      background: #0b243d;
+      border-color: #4ade80;
+    }
+
+    .nx-kali-btn--amber {
+      background: #1a1305;
+      border: 1px solid rgba(251, 191, 36, 0.52);
+      color: #fde68a;
+    }
+
+    .nx-kali-btn--amber:hover:not(:disabled) {
+      background: #271c07;
+      border-color: #fbbf24;
+    }
+
+    .nx-kali-footer {
+      margin-top: 12px;
+      padding-top: 9px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    .nx-kali-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      animation: nxKaliPulseDot 1.5s ease-in-out infinite;
+    }
+
+    .nx-kali-wrench {
+      display: inline-block;
+      animation: nxKaliWrenchWork 2.4s ease-in-out infinite;
+      transform-origin: center center;
+    }
+
+    /* KALI ROOT / SUDO LIVE CHAT CS WIDGET */
+    .nx-kali-chat-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 2147483642;
+      font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', Consolas, monospace;
+    }
+
+    .nx-kali-chat-drawer {
+      display: none;
+      width: 344px;
+      max-width: calc(100vw - 32px);
+      height: 446px;
+      background: #060b14;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94), 0 0 26px rgba(56, 189, 248, 0.14);
+      flex-direction: column;
+      overflow: hidden;
+      margin-bottom: 10px;
+      color: #cbd5e1;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-chat-header {
+      background: #091221;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+      font-size: 10.5px;
+    }
+
+    .nx-kali-chat-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .nx-kali-chat-title {
+      color: #e2e8f0;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nx-kali-chat-subbar {
+      background: #040811;
+      padding: 5px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+      font-size: 9.5px;
+      color: #64748b;
+    }
+
+    .nx-kali-chat-btn-token {
+      background: #071829;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 9.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nx-kali-chat-btn-token:hover {
+      background: #0b243d;
+      border-color: #4ade80;
+      color: #e2e8f0;
+    }
+
+    .nx-kali-chat-messages {
+      flex: 1;
+      padding: 11px 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 10.8px;
+      line-height: 1.5;
+      background: #03060c;
+    }
+
+    .nx-kali-msg-staff {
+      background: #091d33;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #e0f2fe;
+      padding: 8px 10px;
+      border-radius: 6px;
+      align-self: flex-end;
+      max-width: 86%;
+      position: relative;
+      padding-right: 24px;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-msg-bot {
+      background: #061322;
+      border: 1px solid rgba(74, 222, 128, 0.34);
+      color: #cbd5e1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      align-self: flex-start;
+      max-width: 90%;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-msg-system {
+      background: #09101d;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e2e8f0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      align-self: flex-start;
+      max-width: 88%;
+      word-break: break-word;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-chat-footer {
+      padding: 8px 10px;
+      background: #091221;
+      border-top: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-chat-input-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #02050a;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 5px;
+      padding: 6px 8px;
+      box-sizing: border-box;
+    }
+
+    .nx-kali-chat-input-wrap:focus-within {
+      border-color: #4ade80;
+    }
+
+    .nx-kali-chat-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 10.8px;
+    }
+
+    .nx-kali-chat-input::placeholder {
+      color: #475569;
+    }
+
+    .nx-kali-chat-send {
+      background: #071829;
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      color: #4ade80;
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .nx-kali-chat-send:hover {
+      background: #0c261c;
+    }
+
+    .nx-kali-fab-btn {
+      background: #071829;
+      color: #e2e8f0;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      padding: 10px 15px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 18px rgba(56, 189, 248, 0.2);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nx-kali-fab-btn:hover {
+      background: #0b243d;
+      border-color: #4ade80;
     }
   `;
 
@@ -402,7 +813,7 @@ async function cekStatusCloud() {
 }
 
 // =========================================================================
-// 💬 PRO LIVE CHAT WIDGET (SETARA APP PO - DENGAN FITUR LENGKAP)
+// 💬 PRO LIVE CHAT WIDGET (KALI ROOT / SUDO TERMINAL THEME)
 // =========================================================================
 function getSafeStaffKeyForChat() {
   let name = localStorage.getItem('gudang_staff_name') || "Staf_General";
@@ -437,43 +848,56 @@ async function inisialisasiUniversalChatData() {
 }
 
 function renderProLiveChatWidget() {
+  injectKaliGuardStyle();
+
   const existing = document.getElementById('nx-pro-live-chat-wrapper');
   if (existing) existing.remove();
 
   const wrapper = document.createElement('div');
   wrapper.id = 'nx-pro-live-chat-wrapper';
-  wrapper.style.cssText = `
-    position: fixed; bottom: 20px; right: 20px; z-index: 2147483640; font-family: monospace;
-  `;
+  wrapper.className = 'nx-kali-chat-wrap';
 
   wrapper.innerHTML = `
-    <div id="nxProChatDrawer" style="display: none; width: 325px; height: 440px; background: #0f172a; border: 1.5px solid #38bdf8; border-radius: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.9); flex-direction: column; overflow: hidden; margin-bottom: 12px; color: #f8fafc;">
-      <div style="background: #1e293b; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08);">
-        <div>
-          <b style="color: #38bdf8; font-size: 12px; display: block;">💬 LIVE CHAT BANTUAN CS</b>
-          <span id="nxTypingIndicatorStaff" style="color: #fbbf24; font-size: 9.5px; display: none;">Admin mengetik...</span>
+    <div id="nxProChatDrawer" class="nx-kali-chat-drawer">
+      <div class="nx-kali-chat-header">
+        <div class="nx-kali-chat-title-row">
+          <span class="nx-kali-leds">
+            <span class="nx-kali-led" style="background: #ef4444;"></span>
+            <span class="nx-kali-led" style="background: #eab308;"></span>
+            <span class="nx-kali-led" style="background: #22c55e;"></span>
+          </span>
+          <span class="nx-kali-chat-title">┌─[ KALI_CS // LIVE_SHELL ]─┐</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <button type="button" onclick="mintaPerpanjanganTokenStaff()" title="Minta Perpanjangan Masa Aktif" style="background: rgba(56,189,248,0.18); border: 1px solid #38bdf8; color: #7dd3fc; padding: 4px 8px; border-radius: 6px; font-size: 9.5px; font-weight: bold; cursor: pointer;">🔑 Minta Token</button>
-          <button type="button" onclick="hapusRiwayatChatStaff()" title="Hapus Riwayat Chat" style="background: none; border: none; color: #ef4444; font-size: 13px; cursor: pointer;"><i class="fa-solid fa-trash-can"></i></button>
-          <button type="button" onclick="toggleProChatDrawer()" style="background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer;">&times;</button>
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <button type="button" class="nx-kali-chat-btn-token" onclick="mintaPerpanjanganTokenStaff()" title="Minta Perpanjangan Masa Aktif">🔑 Minta Token</button>
+          <button type="button" onclick="hapusRiwayatChatStaff()" title="Hapus Riwayat Chat" style="background: none; border: none; color: #f43f5e; font-size: 12px; cursor: pointer; padding: 2px;"><i class="fa-solid fa-trash-can"></i></button>
+          <button type="button" onclick="toggleProChatDrawer()" title="Tutup" style="background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; line-height: 1; padding: 0 2px;">&times;</button>
         </div>
       </div>
 
-      <div id="nxProChatMessagesContainer" style="flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 11px;">
+      <div class="nx-kali-chat-subbar">
+        <span><span class="nx-kali-root">root@kali-cs</span>:<span class="nx-kali-path">~/support</span>#</span>
+        <span id="nxTypingIndicatorStaff" style="color: #fbbf24; font-weight: 700; display: none;">[TYPING: ADMIN...]</span>
+      </div>
+
+      <div id="nxProChatMessagesContainer" class="nx-kali-chat-messages">
         <div style="color: #64748b; text-align: center; margin: auto;">Memuat riwayat percakapan...</div>
       </div>
 
-      <div style="padding: 10px; background: #1e293b; border-top: 1px solid rgba(255,255,255,0.08); display: flex; gap: 6px;">
-        <input type="text" id="nxInputStaffChat" placeholder="Ketik pesan bantuan..." oninput="handleStaffTypingIndicator()" onkeypress="if(event.key==='Enter') kirimPesanStaffPro()" style="flex: 1; padding: 8px 10px; background: #020617; border: 1px solid #334155; color: #fff; border-radius: 8px; font-size: 11px; outline: none; font-family: monospace;" />
-        <button type="button" onclick="kirimPesanStaffPro()" style="background: #38bdf8; border: none; color: #020617; padding: 0 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11px;">Kirim</button>
+      <div class="nx-kali-chat-footer">
+        <div class="nx-kali-chat-input-wrap">
+          <span class="nx-kali-root">cs&gt;</span>
+          <input type="text" id="nxInputStaffChat" class="nx-kali-chat-input" placeholder="Ketik pesan bantuan..." oninput="handleStaffTypingIndicator()" onkeypress="if(event.key==='Enter') kirimPesanStaffPro()" />
+          <span class="nx-kali-cursor" style="width: 6px; height: 11px;"></span>
+        </div>
+        <button type="button" class="nx-kali-chat-send" onclick="kirimPesanStaffPro()">SEND</button>
       </div>
     </div>
 
     <div style="display: flex; justify-content: flex-end;">
-      <button type="button" id="nxFabChatBtn" onclick="toggleProChatDrawer()" style="background: #38bdf8; color: #020617; border: none; padding: 12px 18px; border-radius: 999px; font-weight: bold; font-family: monospace; font-size: 12px; cursor: pointer; box-shadow: 0 10px 25px rgba(56, 189, 248, 0.4); display: flex; align-items: center; gap: 8px;">
-        <i class="fa-solid fa-headset"></i> Chat CS
-        <span id="nxChatUnreadBadge" style="background: #ef4444; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 10px; display: none;">0</span>
+      <button type="button" id="nxFabChatBtn" class="nx-kali-fab-btn" onclick="toggleProChatDrawer()">
+        <span class="nx-kali-root">cs@root</span>:<span class="nx-kali-path">~</span>$ <i class="fa-solid fa-terminal" style="color: #38bdf8;"></i> Chat CS
+        <span id="nxChatUnreadBadge" style="background: #f43f5e; color: #fff; font-size: 9.5px; padding: 1px 6px; border-radius: 4px; display: none;">0</span>
       </button>
     </div>
   `;
@@ -687,7 +1111,7 @@ async function sinkronisasiChatStaffRealtime() {
     if (!room) return;
 
     const typingOwnerEl = document.getElementById('nxTypingIndicatorStaff');
-    if (typingOwnerEl) typingOwnerEl.style.display = room.typing_owner ? 'block' : 'none';
+    if (typingOwnerEl) typingOwnerEl.style.display = room.typing_owner ? 'inline-block' : 'none';
 
     const drawerEl = document.getElementById('nxProChatDrawer');
     const isDrawerOpen = drawerEl && drawerEl.style.display === 'flex';
@@ -713,22 +1137,25 @@ async function sinkronisasiChatStaffRealtime() {
       const payloadB64 = encodeBase64Utf8(rawText);
       const formattedText = formatChatTextHtml(rawText).replace(/\n/g, "<br>");
       const hasToken = Boolean(extractPureToken(rawText));
+      const senderLabel = escapeGuardHtml(m.senderName || 'STAFF');
 
       if (m.sender === 'staff') {
         html += `
-          <div style="background: #2563eb; color: #fff; padding: 8px 11px; border-radius: 12px 12px 2px 12px; align-self: flex-end; max-width: 82%; position: relative; padding-right: 26px; word-break: break-word;">
+          <div class="nx-kali-msg-staff">
+            <div style="font-size: 9px; color: #38bdf8; font-weight: 700; margin-bottom: 2px;">[${senderLabel}@TTY]</div>
             <div>${formattedText}</div>
-            <button type="button" onclick="tarikPesanStaff('${escapeGuardHtml(msgKey)}')" title="Tarik Pesan" style="position: absolute; top: 6px; right: 6px; background: none; border: none; color: #fecaca; cursor: pointer; font-size: 10px;"><i class="fa-solid fa-trash"></i></button>
-            <div style="font-size: 8.5px; opacity: 0.8; margin-top: 3px; text-align: right;">${escapeGuardHtml(m.senderName || 'Staf')} • ${escapeGuardHtml(timeStr)}</div>
+            <button type="button" onclick="tarikPesanStaff('${escapeGuardHtml(msgKey)}')" title="Tarik Pesan" style="position: absolute; top: 6px; right: 6px; background: none; border: none; color: #fda4af; cursor: pointer; font-size: 9.5px;"><i class="fa-solid fa-trash"></i></button>
+            <div style="font-size: 8.5px; color: #64748b; margin-top: 4px; text-align: right;">${escapeGuardHtml(timeStr)}</div>
           </div>
         `;
       } else if (m.sender === 'bot') {
         html += `
-          <div style="background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.4); color: #7dd3fc; padding: 8px 11px; border-radius: 12px 12px 12px 2px; align-self: flex-start; max-width: 86%; word-break: break-word;">
+          <div class="nx-kali-msg-bot">
+            <div style="font-size: 9px; color: #4ade80; font-weight: 700; margin-bottom: 2px;">[AUTO-PILOT@DAEMON]</div>
             <div>${formattedText}</div>
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px;">
-              <span style="font-size: 8.5px; opacity: 0.75;">Auto-Pilot • ${escapeGuardHtml(timeStr)}</span>
-              <button type="button" data-payload-b64="${escapeGuardHtml(payloadB64)}" onclick="salinTokenDariChat(this)" style="background: ${hasToken ? "#22c55e" : "rgba(56,189,248,0.22)"}; border: 1px solid ${hasToken ? "#4ade80" : "#38bdf8"}; color: ${hasToken ? "#052e16" : "#7dd3fc"}; padding: 3px 7px; border-radius: 5px; font-size: 9px; font-weight: bold; cursor: pointer; font-family: monospace;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(148, 163, 184, 0.14);">
+              <span style="font-size: 8.5px; color: #64748b;">${escapeGuardHtml(timeStr)}</span>
+              <button type="button" data-payload-b64="${escapeGuardHtml(payloadB64)}" onclick="salinTokenDariChat(this)" style="background: ${hasToken ? "#072617" : "#071829"}; border: 1px solid ${hasToken ? "#4ade80" : "#38bdf8"}; color: ${hasToken ? "#4ade80" : "#7dd3fc"}; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; font-family: inherit;">
                 <i class="fa-solid fa-copy"></i> ${hasToken ? "Salin Token" : "Salin"}
               </button>
             </div>
@@ -736,11 +1163,12 @@ async function sinkronisasiChatStaffRealtime() {
         `;
       } else {
         html += `
-          <div style="background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 8px 11px; border-radius: 12px 12px 12px 2px; align-self: flex-start; max-width: 84%; word-break: break-word;">
+          <div class="nx-kali-msg-system">
+            <div style="font-size: 9px; color: #fbbf24; font-weight: 700; margin-bottom: 2px;">[ROOT@ADMIN_NODE]</div>
             <div>${formattedText}</div>
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">System • ${escapeGuardHtml(timeStr)}</span>
-              ${hasToken ? `<button type="button" data-payload-b64="${escapeGuardHtml(payloadB64)}" onclick="salinTokenDariChat(this)" style="background: #22c55e; border: 1px solid #4ade80; color: #052e16; padding: 3px 7px; border-radius: 5px; font-size: 9px; font-weight: bold; cursor: pointer; font-family: monospace;"><i class="fa-solid fa-copy"></i> Salin Token</button>` : ""}
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; padding-top: 4px; border-top: 1px dashed rgba(148, 163, 184, 0.14);">
+              <span style="font-size: 8.5px; color: #64748b;">${escapeGuardHtml(timeStr)}</span>
+              ${hasToken ? `<button type="button" data-payload-b64="${escapeGuardHtml(payloadB64)}" onclick="salinTokenDariChat(this)" style="background: #072617; border: 1px solid #4ade80; color: #4ade80; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; cursor: pointer; font-family: inherit;"><i class="fa-solid fa-copy"></i> Salin Token</button>` : ""}
             </div>
           </div>
         `;
@@ -761,7 +1189,7 @@ async function sinkronisasiChatStaffRealtime() {
     const msgContainer = document.getElementById('nxProChatMessagesContainer');
     if (msgContainer) {
       const wasAtBottom = msgContainer.scrollHeight - msgContainer.scrollTop <= msgContainer.clientHeight + 50;
-      msgContainer.innerHTML = html || `<div style="color: #64748b; text-align: center; margin: auto;">Belum ada pesan.</div>`;
+      msgContainer.innerHTML = html || `<div style="color: #64748b; text-align: center; margin: auto;">[EOF] Belum ada pesan di buffer.</div>`;
       if (wasAtBottom) msgContainer.scrollTop = msgContainer.scrollHeight;
     }
 
@@ -779,36 +1207,66 @@ async function sinkronisasiChatStaffRealtime() {
 }
 
 // =========================================================================
-// 🔒 LAYAR KUNCI MANDIRI & MAINTENANCE SYSTEM
+// 🔒 KALI LINUX ROOT / SUDO LOCK SCREENS (TEMP / MAINTENANCE / PERM)
 // =========================================================================
 function tampilkanLayarKunciMandiri() {
-  if (document.getElementById('nx-global-lock-screen')) return;
+  injectKaliGuardStyle();
+
+  const existing = document.getElementById('nx-global-lock-screen');
+  if (existing) {
+    if (existing.dataset.lockMode === 'TEMP') return;
+    existing.remove();
+  }
 
   const lockScreen = document.createElement('div');
   lockScreen.id = 'nx-global-lock-screen';
-  lockScreen.style.cssText = `
-    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(15, 23, 42, 0.99); backdrop-filter: blur(18px);
-    z-index: 2147483640; display: flex; justify-content: center; align-items: center;
-    padding: 20px; font-family: monospace; color: #f8fafc;
-  `;
+  lockScreen.dataset.lockMode = 'TEMP';
+  lockScreen.className = 'nx-kali-overlay';
 
   lockScreen.innerHTML = `
-    <div style="max-width: 400px; width: 100%; background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 16px; padding: 26px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.8);">
-      <div style="width: 50px; height: 50px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; font-size: 20px; color: #ef4444;">
-        <i class="fa-solid fa-lock"></i>
+    <div class="nx-kali-window nx-kali-win--temp">
+      <div class="nx-kali-titlebar">
+        <div class="nx-kali-title-left">
+          <span class="nx-kali-leds">
+            <span class="nx-kali-led" style="background: #ef4444;"></span>
+            <span class="nx-kali-led" style="background: #eab308;"></span>
+            <span class="nx-kali-led" style="background: #22c55e;"></span>
+          </span>
+          <span class="nx-kali-win-title">┌─[ KALI_GUARD // LICENSE_EXPIRED ]─┐</span>
+        </div>
+        <span class="nx-kali-badge nx-kali-badge--temp">SUDO // TEMP</span>
       </div>
-      <h2 style="margin: 0 0 6px 0; font-size: 16px; color: #fff;">MASA AKTIF BERAKHIR</h2>
-      <p style="font-size: 11px; color: #94a3b8; margin-bottom: 18px; line-height: 1.5;">
-        Masukkan Token NX baru atau ajukan perpanjangan masa aktif otomatis (maksimal 1 minggu) melalui tombol <b>🔑 Minta Token</b> di widget Chat CS.
-      </p>
 
-      <input type="text" id="nxNewTokenInput" placeholder="Tempel Token NX Baru di sini..." style="width: 100%; padding: 11px; background: #020617; border: 1px solid #334155; border-radius: 8px; color: #38bdf8; font-size: 12px; outline: none; margin-bottom: 10px; text-align: center; box-sizing: border-box;" />
-      <div id="nxLockErrorMsg" style="color: #ef4444; font-size: 10.5px; margin-bottom: 10px; display: none;"></div>
+      <div class="nx-kali-body">
+        <div class="nx-kali-prompt-line">
+          <span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">~/license</span># <span class="nx-kali-cmd">nx-auth --verify --strict</span>
+        </div>
 
-      <button type="button" id="btnActivateNxToken" onclick="prosesAktivasiTokenMandiri()" style="width: 100%; background: #38bdf8; color: #020617; border: none; padding: 11px; border-radius: 8px; font-weight: bold; font-family: monospace; font-size: 12px; cursor: pointer;">
-        Aktivasi Lisensi Sekarang
-      </button>
+        <div class="nx-kali-logbox">
+          <div class="nx-kali-log-row"><span style="color:#f87171;font-weight:700;">[LOCK]</span> Session lease expired // masa aktif berakhir.</div>
+          <div class="nx-kali-log-row"><span style="color:#38bdf8;font-weight:700;">[INFO]</span> Tempel <span style="color:#7dd3fc;">NX_TOKEN</span> baru di prompt bawah atau klik <span style="color:#fbbf24;">🔑 Minta Token</span> pada widget <b>Chat CS</b> (maks. 1 minggu).</div>
+        </div>
+
+        <div class="nx-kali-input-row">
+          <span class="nx-kali-root">token&gt;</span>
+          <input type="text" id="nxNewTokenInput" class="nx-kali-token-input" placeholder="Tempel Token NX Baru di sini..." autocomplete="off" />
+          <span class="nx-kali-cursor"></span>
+        </div>
+
+        <div id="nxLockErrorMsg" style="color: #f87171; font-size: 10.5px; margin-bottom: 10px; display: none; line-height: 1.4;"></div>
+
+        <button type="button" id="btnActivateNxToken" class="nx-kali-btn nx-kali-btn--sky" onclick="prosesAktivasiTokenMandiri()">
+          <span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">~/license</span># sudo ./activate_nx.sh <span class="nx-kali-cmd">--apply</span>
+        </button>
+
+        <div class="nx-kali-footer">
+          <span style="display:inline-flex;align-items:center;gap:6px;color:#38bdf8;">
+            <span class="nx-kali-live-dot" style="background:#38bdf8;"></span>
+            TTY_LOCK :: AWAITING_TOKEN
+          </span>
+          <span>ID: <span style="color:#94a3b8;">GN-TEMP-LOCKED</span></span>
+        </div>
+      </div>
     </div>
   `;
 
@@ -825,27 +1283,27 @@ async function prosesAktivasiTokenMandiri() {
   const rawVal = inputEl ? inputEl.value : "";
   const token = extractPureToken(rawVal) || String(rawVal || "").trim();
   if (!token) {
-    errEl.innerText = "Silakan masukkan Token NX terlebih dahulu!";
+    errEl.innerText = "[ERR] Silakan masukkan Token NX terlebih dahulu!";
     errEl.style.display = "block";
     return;
   }
 
   const decodedDate = decodeTokenToDate(token);
   if (!decodedDate) {
-    errEl.innerText = "Format Token NX tidak valid! Pastikan token disalin dengan utuh.";
+    errEl.innerText = "[ERR] Format Token NX tidak valid! Pastikan token disalin dengan utuh.";
     errEl.style.display = "block";
     return;
   }
 
   const now = new Date();
   if (now > decodedDate) {
-    errEl.innerText = "Token ini sudah kedaluwarsa!";
+    errEl.innerText = "[ERR] Token ini sudah kedaluwarsa!";
     errEl.style.display = "block";
     return;
   }
 
   btnEl.disabled = true;
-  btnEl.innerText = "Menyimpan ke Cloud...";
+  btnEl.innerHTML = `<span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">~/license</span># <span style="color:#fbbf24;">[SYNCING TO FIREBASE CLOUD...]</span>`;
   errEl.style.display = "none";
 
   try {
@@ -868,15 +1326,15 @@ async function prosesAktivasiTokenMandiri() {
     tampilkanGuardToast("Lisensi NX berhasil diaktifkan!", "success");
     setTimeout(() => location.reload(), 600);
   } catch (e) {
-    errEl.innerText = "Gagal menyinkronkan ke server cloud!";
+    errEl.innerText = "[ERR] Gagal menyinkronkan ke server cloud!";
     errEl.style.display = "block";
     btnEl.disabled = false;
-    btnEl.innerText = "Aktivasi Lisensi Sekarang";
+    btnEl.innerHTML = `<span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">~/license</span># sudo ./activate_nx.sh <span class="nx-kali-cmd">--apply</span>`;
   }
 }
 
 function tampilkanSystemMaintenance(keterangan = "", kodeError = "ERR_SYSTEM_MAINTENANCE [ID: 503-MNT]") {
-  injectMaintenanceAnimationStyle();
+  injectKaliGuardStyle();
 
   const existing = document.getElementById('nx-global-lock-screen');
   const safeKet = keterangan && String(keterangan).trim()
@@ -886,41 +1344,62 @@ function tampilkanSystemMaintenance(keterangan = "", kodeError = "ERR_SYSTEM_MAI
     ? String(kodeError).trim()
     : "ERR_SYSTEM_MAINTENANCE [ID: 503-MNT]";
 
-  if (existing) {
+  if (existing && existing.dataset.lockMode === 'MAINTENANCE') {
     const ketEl = existing.querySelector('#nxMaintenanceReasonText');
     const codeEl = existing.querySelector('#nxMaintenanceCodeText');
     if (ketEl) ketEl.textContent = safeKet;
     if (codeEl) codeEl.textContent = safeCode;
     return;
   }
+  if (existing) existing.remove();
 
   const lockScreen = document.createElement('div');
   lockScreen.id = 'nx-global-lock-screen';
-  lockScreen.style.cssText = `
-    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(14, 7, 10, 0.99); backdrop-filter: blur(18px);
-    z-index: 2147483640; display: flex; justify-content: center; align-items: center;
-    padding: 20px; font-family: monospace; color: #f8fafc;
-  `;
+  lockScreen.dataset.lockMode = 'MAINTENANCE';
+  lockScreen.className = 'nx-kali-overlay';
 
   lockScreen.innerHTML = `
-    <div class="nx-maintenance-float-pulse" style="max-width: 420px; width: 100%; background: rgba(30, 17, 23, 0.96); border: 1.5px solid rgba(239, 68, 68, 0.65); border-radius: 18px; padding: 28px 24px; text-align: center;">
-      <div class="nx-maintenance-icon-wrap">
-        <i class="fa-solid fa-screwdriver-wrench nx-maintenance-tool-anim"></i>
+    <div class="nx-kali-window nx-kali-win--mnt">
+      <div class="nx-kali-titlebar">
+        <div class="nx-kali-title-left">
+          <span class="nx-kali-leds">
+            <span class="nx-kali-led" style="background: #ef4444;"></span>
+            <span class="nx-kali-led" style="background: #eab308;"></span>
+            <span class="nx-kali-led" style="background: #22c55e;"></span>
+          </span>
+          <span class="nx-kali-win-title">┌─[ KALI_SYS // MAINTENANCE_MODE ]─┐</span>
+        </div>
+        <span class="nx-kali-badge nx-kali-badge--mnt">SUDO // MNT</span>
       </div>
-      <div style="display: inline-block; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.5); color: #f87171; font-size: 10px; font-weight: bold; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; letter-spacing: 0.6px;">
-        SYSTEM MAINTENANCE
+
+      <div class="nx-kali-body">
+        <div class="nx-kali-prompt-line">
+          <span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">/var/log/nx</span># <span style="color:#fbbf24;font-weight:600;">systemctl status gudang-nx.service</span>
+          <span class="nx-kali-wrench" style="color:#fbbf24;margin-left:4px;"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+        </div>
+
+        <div class="nx-kali-logbox" style="border-color: rgba(251, 191, 36, 0.25);">
+          <div class="nx-kali-log-row">
+            <span style="color:#fbbf24;font-weight:700;">[MNT ]</span>
+            <span id="nxMaintenanceCodeText" style="color:#fde68a;font-weight:700;">${escapeGuardHtml(safeCode)}</span>
+          </div>
+          <div class="nx-kali-log-row" id="nxMaintenanceReasonText" style="color:#e2e8f0;margin-top:4px;">
+            ${escapeGuardHtml(safeKet)}
+          </div>
+        </div>
+
+        <button type="button" class="nx-kali-btn nx-kali-btn--amber" onclick="location.reload()">
+          <span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">/var/log/nx</span># sudo ./check_service.sh <span style="color:#fbbf24;">--recheck</span>
+        </button>
+
+        <div class="nx-kali-footer">
+          <span style="display:inline-flex;align-items:center;gap:6px;color:#fbbf24;">
+            <span class="nx-kali-live-dot" style="background:#fbbf24;"></span>
+            DAEMON :: MAINTENANCE_HOLD
+          </span>
+          <span>ID: <span style="color:#fde68a;">GN-MNT-503</span></span>
+        </div>
       </div>
-      <h2 style="margin: 0 0 8px 0; font-size: 16.5px; color: #fff;">SISTEM SEDANG DALAM PERBAIKAN</h2>
-      <div id="nxMaintenanceCodeText" style="display: inline-block; background: rgba(220, 38, 38, 0.22); border: 1px solid rgba(248, 113, 113, 0.55); color: #fca5a5; font-size: 10px; font-weight: bold; padding: 3px 9px; border-radius: 6px; margin-bottom: 12px; letter-spacing: 0.4px;">
-        ${escapeGuardHtml(safeCode)}
-      </div>
-      <p id="nxMaintenanceReasonText" style="font-size: 11.5px; color: #e2e8f0; margin: 0 0 18px 0; line-height: 1.6; background: rgba(15, 6, 10, 0.72); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 10px; padding: 11px 12px; text-align: left;">
-        ${escapeGuardHtml(safeKet)}
-      </p>
-      <button type="button" onclick="location.reload()" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(248, 113, 113, 0.6); color: #fca5a5; padding: 9px 16px; border-radius: 8px; font-family: monospace; font-size: 11px; font-weight: bold; cursor: pointer;">
-        <i class="fa-solid fa-rotate-right"></i> Cek Status Sekarang
-      </button>
     </div>
   `;
 
@@ -929,27 +1408,56 @@ function tampilkanSystemMaintenance(keterangan = "", kodeError = "ERR_SYSTEM_MAI
 }
 
 function tampilkanLayarKunciPermanen() {
-  if (document.getElementById('nx-global-lock-screen')) return;
+  injectKaliGuardStyle();
+
+  const existing = document.getElementById('nx-global-lock-screen');
+  if (existing) {
+    if (existing.dataset.lockMode === 'PERM') return;
+    existing.remove();
+  }
 
   const lockScreen = document.createElement('div');
   lockScreen.id = 'nx-global-lock-screen';
-  lockScreen.style.cssText = `
-    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(15, 23, 42, 0.99); backdrop-filter: blur(18px);
-    z-index: 2147483640; display: flex; justify-content: center; align-items: center;
-    padding: 20px; font-family: monospace; color: #f8fafc;
-  `;
+  lockScreen.dataset.lockMode = 'PERM';
+  lockScreen.className = 'nx-kali-overlay';
 
   lockScreen.innerHTML = `
-    <div style="max-width: 380px; width: 100%; background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 16px; padding: 26px; text-align: center;">
-      <div style="width: 50px; height: 50px; background: rgba(239, 68, 68, 0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; font-size: 20px; color: #ef4444;">
-        <i class="fa-solid fa-ban"></i>
+    <div class="nx-kali-window nx-kali-win--perm">
+      <div class="nx-kali-titlebar">
+        <div class="nx-kali-title-left">
+          <span class="nx-kali-leds">
+            <span class="nx-kali-led" style="background: #ef4444;"></span>
+            <span class="nx-kali-led" style="background: #eab308;"></span>
+            <span class="nx-kali-led" style="background: #22c55e;"></span>
+          </span>
+          <span class="nx-kali-win-title">┌─[ KALI_ROOT // ACCESS_REVOKED ]─┐</span>
+        </div>
+        <span class="nx-kali-badge nx-kali-badge--perm">SUDO // PERM</span>
       </div>
-      <h2 style="margin: 0 0 6px 0; font-size: 16px; color: #fff;">AKSES DICABUT PERMANEN</h2>
-      <p style="font-size: 11px; color: #94a3b8; margin-bottom: 18px; line-height: 1.5;">
-        Lisensi perangkat telah dikunci permanen oleh System.<br>Hubungi administrator untuk aktivasi ulang.
-      </p>
-      <div style="font-size: 10px; color: #64748b;">ID Sistem: GN-PERM-LOCKED</div>
+
+      <div class="nx-kali-body">
+        <div class="nx-kali-prompt-line">
+          <span class="nx-kali-root">root@kali-guard</span>:<span class="nx-kali-path">/etc/nx-guard</span># <span style="color:#f43f5e;font-weight:600;">pam_deny --revoke-device --permanent</span>
+        </div>
+
+        <div class="nx-kali-logbox" style="border-color: rgba(244, 63, 94, 0.28);">
+          <div class="nx-kali-log-row">
+            <span style="color:#f43f5e;font-weight:700;">[PERM]</span>
+            <span style="color:#fda4af;font-weight:700;">AKSES DICABUT PERMANEN</span>
+          </div>
+          <div class="nx-kali-log-row" style="color:#e2e8f0;margin-top:4px;">
+            Lisensi perangkat telah dikunci secara permanen oleh <span style="color:#f87171;">System Guard</span>. Aktivasi mandiri dinonaktifkan — hubungi administrator untuk pemulihan akses.
+          </div>
+        </div>
+
+        <div class="nx-kali-footer">
+          <span style="display:inline-flex;align-items:center;gap:6px;color:#f43f5e;">
+            <span class="nx-kali-live-dot" style="background:#f43f5e;"></span>
+            SHELL_LOCK :: ROOT_REVOKED
+          </span>
+          <span>ID: <span style="color:#fda4af;">GN-PERM-LOCKED</span></span>
+        </div>
+      </div>
     </div>
   `;
 
