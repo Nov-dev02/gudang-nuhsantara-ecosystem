@@ -185,45 +185,44 @@
           animation: none;
       }
 
-      /* PORTAL RINGKAS + TOPENG ANONYMOUS BINARY BLOCK */
-      .kali-anon-stage {
+      /* TYPEWRITER SYSTEM LOG PANEL (PORTAL KALI) */
+      .kali-sys-writer-box {
           background: #03070e;
-          border: 1px solid rgba(56, 189, 248, 0.2);
+          border: 1px solid rgba(56, 189, 248, 0.22);
           border-radius: 6px;
-          padding: 10px 10px 8px 10px;
+          padding: 10px 12px;
           margin-bottom: 12px;
-          text-align: center;
+          min-height: 126px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          box-sizing: border-box;
       }
-      .kali-anon-art {
-          margin: 0 auto;
-          font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
-          font-size: 8.8px;
-          line-height: 1.12;
-          letter-spacing: 0.3px;
-          color: #94a3b8;
-          white-space: pre;
-          overflow-x: auto;
-          user-select: none;
+      .kali-sys-writer-lines {
+          font-size: 10.8px;
+          line-height: 1.55;
+          color: #cbd5e1;
+          text-align: left;
       }
-      @media (max-width: 420px) {
-          .kali-anon-art {
-              font-size: 7.4px;
-          }
+      .kali-sys-line {
+          margin-bottom: 2px;
+          word-break: break-word;
       }
-      .kali-anon-glyph-glitch {
-          color: #38bdf8;
-          font-weight: 700;
-          text-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
-      }
-      .kali-anon-glyph-accent {
-          color: #4ade80;
-          font-weight: 700;
-      }
-      .kali-anon-caption {
-          margin-top: 6px;
-          font-size: 10px;
+      .kali-sys-tag-boot { color: #38bdf8; font-weight: 700; }
+      .kali-sys-tag-auth { color: #fbbf24; font-weight: 700; }
+      .kali-sys-tag-net  { color: #a78bfa; font-weight: 700; }
+      .kali-sys-tag-sec  { color: #f43f5e; font-weight: 700; }
+      .kali-sys-tag-io   { color: #38bdf8; font-weight: 700; }
+      .kali-sys-tag-ok   { color: #4ade80; font-weight: 700; }
+      .kali-sys-writer-footer {
+          margin-top: 8px;
+          padding-top: 6px;
+          border-top: 1px dashed rgba(148, 163, 184, 0.16);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 9.8px;
           color: #64748b;
-          letter-spacing: 0.6px;
       }
 
       .tui-grid {
@@ -338,8 +337,14 @@
           padding: 9px 11px;
           margin-bottom: 10px;
           box-sizing: border-box;
+          transition: opacity 0.25s ease, border-color 0.25s ease;
       }
-      .tui-portal-input-wrap:focus-within {
+      .tui-portal-input-wrap.is-locked {
+          opacity: 0.45;
+          border-color: rgba(100, 116, 139, 0.3);
+          cursor: not-allowed;
+      }
+      .tui-portal-input-wrap:focus-within:not(.is-locked) {
           border-color: #4ade80;
           box-shadow: 0 0 14px rgba(74, 222, 128, 0.16);
       }
@@ -355,14 +360,18 @@
           font-weight: 600;
           letter-spacing: 0.3px;
       }
+      .tui-portal-input:disabled {
+          cursor: not-allowed;
+          color: #64748b;
+      }
       .tui-portal-input::placeholder {
           color: #475569;
           font-weight: 400;
       }
       .tui-cursor {
           display: inline-block;
-          width: 8px;
-          height: 13px;
+          width: 7px;
+          height: 12px;
           background: #38bdf8;
           vertical-align: middle;
           animation: tuiCursorBlink 0.85s steps(1, end) infinite;
@@ -428,11 +437,17 @@
           font-family: inherit !important;
           text-align: left;
       }
-      .tui-btn:hover,
-      #init-btn.tui-btn:hover {
+      .tui-btn:hover:not(:disabled),
+      #init-btn.tui-btn:hover:not(:disabled) {
           background: #0b2238 !important;
           border-color: #4ade80 !important;
           box-shadow: 0 0 20px rgba(56, 189, 248, 0.24) !important;
+      }
+      .tui-btn:disabled {
+          opacity: 0.42 !important;
+          cursor: not-allowed !important;
+          border-color: rgba(100, 116, 139, 0.35) !important;
+          box-shadow: none !important;
       }
   </style>
 </head>
@@ -459,9 +474,9 @@
     </div>
   </div>
 
-  <!-- PORTAL RINGKAS KALI LINUX ROOT / SUDO + TOPENG ANONYMOUS BINARY -->
+  <!-- PORTAL RINGKAS KALI LINUX ROOT / SUDO + TYPEWRITER SYSTEM LOG -->
   <div id="tap-to-enter-gate" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; box-sizing: border-box; transition: opacity 0.5s ease;">
-    <div class="tui-frame" style="max-width: 450px;">
+    <div class="tui-frame" style="max-width: 460px;">
       <div class="tui-header">
         <div class="tui-header-left">
           <span class="tui-led-group">
@@ -481,23 +496,27 @@
           </div>
           <div class="tui-live-indicator">
             <span class="tui-live-dot-wrap"><span class="tui-live-dot"></span></span>
-            <span>AUTH: SHELL_READY</span>
+            <span id="portal-shell-badge">SHELL: INITIALIZING</span>
           </div>
         </div>
 
-        <div class="kali-anon-stage" aria-hidden="true">
-          <pre id="kaliAnonMaskArt" class="kali-anon-art"></pre>
-          <div id="portal-status-hint" class="kali-anon-caption">IDENTITAS OPERATOR DIPERLUKAN</div>
+        <div class="kali-sys-writer-box">
+          <div id="kaliSysWriterLines" class="kali-sys-writer-lines"></div>
+          <div class="kali-sys-writer-footer">
+            <span id="portal-status-hint">TTY1 :: LOCKED_UNTIL_EOF</span>
+            <span id="portal-step-counter">0 / 6</span>
+          </div>
         </div>
 
-        <div class="tui-portal-input-wrap">
+        <div id="portalInputWrap" class="tui-portal-input-wrap is-locked">
           <span class="tui-root-prompt">name&gt;</span>
           <input
             type="text"
             id="portalOperatorNameInput"
             class="tui-portal-input"
-            placeholder="Ketik nama operator..."
+            placeholder="Menunggu inisialisasi shell..."
             autocomplete="off"
+            disabled
           />
           <span class="tui-cursor"></span>
         </div>
@@ -507,6 +526,7 @@
           id="btnPortalEnterSudo"
           class="tui-btn"
           onclick="submitKaliRootPortal()"
+          disabled
           style="padding: 11px 16px; font-size: 12px; font-weight: 700; width: 100%; letter-spacing: 0.4px; cursor: pointer; transition: all 0.2s;"
         >
           <span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~</span># sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
@@ -752,77 +772,125 @@
         let activePausePollTimer = null;
         let bootEventSource = null;
 
-        /* TOPENG ANONYMOUS TERSUSUN DARI BLOK ANGKA BINER (1 & 0) */
-        const ANON_BINARY_TEMPLATE = [
-          "          10101010101010101010          ",
-          "       10101010101010101010101010       ",
-          "     101010101010101010101010101010     ",
-          "    10101010101010101010101010101010    ",
-          "   101010101    10101010    10101010   ",
-          "   10101010      101010      10101010   ",
-          "   101010101    10101010    101010101   ",
-          "    10101010101010101010101010101010    ",
-          "    10101010101010101010101010101010    ",
-          "    10101010101010101010101010101010    ",
-          "     1010101010101 1010 101010101010     ",
-          "      101010101010 1010 101010101010      ",
-          "       1010101010101010101010101010       ",
-          "        10101010101010101010101010        ",
-          "          10101010101010101010          ",
-          "            1010101010101010            ",
-          "              101010101010              ",
-          "                 10101010                 ",
-          "                    1010                  "
+        /* TYPEWRITER SYSTEM LOG PORTAL (TERKUNCI HINGGA BARIS TERAKHIR SELESAI) */
+        const PORTAL_SYS_LINES = [
+          { tag: "[BOOT]", cls: "kali-sys-tag-boot", text: "init tty1 on /dev/pts/0" },
+          { tag: "[AUTH]", cls: "kali-sys-tag-auth", text: "pam_unix(sudo:auth): waiting for operator_id" },
+          { tag: "[NET ]", cls: "kali-sys-tag-net",  text: "link eth0: up 1000Mb/s full duplex" },
+          { tag: "[SEC ]", cls: "kali-sys-tag-sec",  text: "guard_daemon: token signature verified" },
+          { tag: "[IO  ]", cls: "kali-sys-tag-io",   text: "mount /mnt/nuhsantara_db (rw,nosuid)" },
+          { tag: "[READY]", cls: "kali-sys-tag-ok",  text: "await sudo escalation to unlock shell" }
         ];
-        const ANON_BINARY_DIGITS = ["0", "1"];
-        let anonMaskTimer = null;
+        let isPortalBootDone = false;
 
-        function renderAnonymousRandomMask() {
-          const el = document.getElementById("kaliAnonMaskArt");
-          if (!el) return;
+        function setPortalControlsLocked(locked) {
+          const inputWrap = document.getElementById("portalInputWrap");
+          const inputEl = document.getElementById("portalOperatorNameInput");
+          const btnEl = document.getElementById("btnPortalEnterSudo");
+          const shellBadge = document.getElementById("portal-shell-badge");
+          const hintEl = document.getElementById("portal-status-hint");
 
-          const scanRow = Math.floor(Math.random() * ANON_BINARY_TEMPLATE.length);
-
-          const htmlRows = ANON_BINARY_TEMPLATE.map((row, rIdx) => {
-            let out = "";
-            for (let cIdx = 0; cIdx < row.length; cIdx++) {
-              const ch = row[cIdx];
-              if (ch === " ") {
-                out += " ";
-              } else {
-                const digit = (rIdx + cIdx + Math.floor(Math.random() * 2)) % 2 === 0
-                  ? ANON_BINARY_DIGITS[0]
-                  : ANON_BINARY_DIGITS[1];
-
-                const isEyeArea = (rIdx === 5 || rIdx === 6) && ((cIdx >= 11 && cIdx <= 14) || (cIdx >= 23 && cIdx <= 26));
-                const isNoseArea = (rIdx === 10 || rIdx === 11) && (cIdx >= 18 && cIdx <= 21);
-
-                if (isEyeArea || isNoseArea) {
-                  out += `<span class="kali-anon-glyph-glitch">${digit}</span>`;
-                } else if (rIdx === scanRow && Math.random() < 0.45) {
-                  out += `<span class="kali-anon-glyph-accent">${digit}</span>`;
-                } else {
-                  out += digit;
-                }
-              }
+          if (locked) {
+            if (inputWrap) inputWrap.classList.add("is-locked");
+            if (inputEl) {
+              inputEl.disabled = true;
+              inputEl.placeholder = "Menunggu inisialisasi shell...";
             }
-            return out;
-          });
-
-          el.innerHTML = htmlRows.join("\n");
+            if (btnEl) btnEl.disabled = true;
+            if (shellBadge) {
+              shellBadge.textContent = "SHELL: INITIALIZING";
+              shellBadge.style.color = "#fbbf24";
+            }
+            if (hintEl) {
+              hintEl.textContent = "TTY1 :: LOCKED_UNTIL_EOF";
+              hintEl.style.color = "#64748b";
+            }
+          } else {
+            if (inputWrap) inputWrap.classList.remove("is-locked");
+            if (inputEl) {
+              inputEl.disabled = false;
+              inputEl.placeholder = "Ketik nama operator...";
+              inputEl.focus();
+            }
+            if (btnEl) btnEl.disabled = false;
+            if (shellBadge) {
+              shellBadge.textContent = "AUTH: SHELL_READY";
+              shellBadge.style.color = "#4ade80";
+            }
+            if (hintEl) {
+              hintEl.textContent = "TTY1 :: INPUT_UNLOCKED";
+              hintEl.style.color = "#4ade80";
+            }
+          }
         }
 
-        function startAnonymousMaskLoop() {
-          if (anonMaskTimer) clearInterval(anonMaskTimer);
-          renderAnonymousRandomMask();
-          anonMaskTimer = setInterval(() => {
-            const gateEl = document.getElementById("tap-to-enter-gate");
-            if (!gateEl || gateEl.style.display === "none") return;
-            renderAnonymousRandomMask();
-          }, 170);
+        function startPortalSystemTypewriter() {
+          const container = document.getElementById("kaliSysWriterLines");
+          const counterEl = document.getElementById("portal-step-counter");
+          if (!container) return;
+
+          isPortalBootDone = false;
+          setPortalControlsLocked(true);
+          container.innerHTML = "";
+
+          let lineIdx = 0;
+          let charIdx = 0;
+          let activeRowEl = null;
+          let activeTextSpan = null;
+          let activeCursorSpan = null;
+
+          function typeNextChar() {
+            if (lineIdx >= PORTAL_SYS_LINES.length) {
+              if (activeCursorSpan) activeCursorSpan.remove();
+              isPortalBootDone = true;
+              setPortalControlsLocked(false);
+              return;
+            }
+
+            const currentItem = PORTAL_SYS_LINES[lineIdx];
+
+            if (charIdx === 0) {
+              if (activeCursorSpan) activeCursorSpan.remove();
+
+              activeRowEl = document.createElement("div");
+              activeRowEl.className = "kali-sys-line";
+
+              const tagSpan = document.createElement("span");
+              tagSpan.className = currentItem.cls;
+              tagSpan.textContent = currentItem.tag + " ";
+
+              activeTextSpan = document.createElement("span");
+              activeCursorSpan = document.createElement("span");
+              activeCursorSpan.className = "tui-cursor";
+              activeCursorSpan.style.marginLeft = "3px";
+
+              activeRowEl.appendChild(tagSpan);
+              activeRowEl.appendChild(activeTextSpan);
+              activeRowEl.appendChild(activeCursorSpan);
+              container.appendChild(activeRowEl);
+
+              if (counterEl) {
+                counterEl.textContent = `${lineIdx + 1} / ${PORTAL_SYS_LINES.length}`;
+              }
+            }
+
+            if (charIdx < currentItem.text.length) {
+              activeTextSpan.textContent += currentItem.text.charAt(charIdx);
+              charIdx++;
+              setTimeout(typeNextChar, 22);
+            } else {
+              lineIdx++;
+              charIdx = 0;
+              setTimeout(typeNextChar, 180);
+            }
+          }
+
+          typeNextChar();
         }
 
         function submitKaliRootPortal() {
+          if (!isPortalBootDone) return;
+
           const inputEl = document.getElementById("portalOperatorNameInput");
           const hintEl = document.getElementById("portal-status-hint");
           const gateEl = document.getElementById("tap-to-enter-gate");
@@ -830,7 +898,7 @@
 
           if (!rawName) {
             if (hintEl) {
-              hintEl.textContent = "ERR: NAMA WAJIB DIISI";
+              hintEl.textContent = "ERR: OPERATOR_ID REQUIRED";
               hintEl.style.color = "#f87171";
             }
             if (inputEl) inputEl.focus();
@@ -838,7 +906,7 @@
           }
 
           if (hintEl) {
-            hintEl.textContent = `ROOT GRANT // ${rawName.toUpperCase()}`;
+            hintEl.textContent = `ROOT_GRANTED // ${rawName.toUpperCase()}`;
             hintEl.style.color = "#4ade80";
           }
 
@@ -853,11 +921,6 @@
 
           if (typeof window.syncProsesDataPresence === "function") {
             try { window.syncProsesDataPresence(rawName); } catch (e) {}
-          }
-
-          if (anonMaskTimer) {
-            clearInterval(anonMaskTimer);
-            anonMaskTimer = null;
           }
 
           if (gateEl) {
@@ -1365,7 +1428,7 @@
         window.addEventListener("load", () => {
           updateClock();
           setWeeklyOperator();
-          startAnonymousMaskLoop();
+          startPortalSystemTypewriter();
           setBootProgressBar(0);
           syncLiveIndicatorState(false);
           renderCliSpinnerSymbol("•", "#64748b");
@@ -1381,7 +1444,7 @@
             portalInput.addEventListener("keydown", function(e) {
               if (e.key === "Enter") {
                 e.preventDefault();
-                submitKaliRootPortal();
+                if (isPortalBootDone) submitKaliRootPortal();
               }
             });
           }
