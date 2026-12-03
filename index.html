@@ -668,7 +668,7 @@
     .theme-swatch-btn:hover { border-color: var(--accent-green); background: var(--accent-soft); }
     .theme-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
-    /* Admin Controls & Maintenance 2-State Switch */
+    /* Admin Controls & Maintenance / Server Switches */
     .admin-controls { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn-admin {
       background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent-darker) 100%);
@@ -697,6 +697,30 @@
       background: rgba(245, 158, 11, 0.08);
       box-shadow: 0 0 22px rgba(245, 158, 11, 0.14);
     }
+
+    .server-switch-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(2, 6, 10, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: monospace;
+    }
+    .server-switch-box.is-online {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: rgba(34, 197, 94, 0.05);
+    }
+    .server-switch-box.is-offline {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.09);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.15);
+    }
+
     .gn-toggle-switch {
       position: relative;
       display: inline-flex;
@@ -739,6 +763,24 @@
     .gn-toggle-switch.is-active .gn-toggle-thumb {
       background: #fbbf24;
       transform: translateX(24px);
+    }
+    .gn-toggle-switch.is-server-on .gn-toggle-track {
+      background: rgba(34, 197, 94, 0.26);
+      border-color: #22c55e;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+    }
+    .gn-toggle-switch.is-server-on .gn-toggle-thumb {
+      background: #4ade80;
+      transform: translateX(24px);
+    }
+    .gn-toggle-switch.is-server-off .gn-toggle-track {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: #ef4444;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.32);
+    }
+    .gn-toggle-switch.is-server-off .gn-toggle-thumb {
+      background: #f87171;
+      transform: translateX(0px);
     }
 
     .autolock-setting-box {
@@ -1369,7 +1411,7 @@
                 <span id="maintenanceSwitchBadge" style="font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.45); color: #4ade80;">OFF</span>
               </div>
               <div id="maintenanceSwitchDesc" style="font-size: 10.5px; color: var(--text-desc); margin-top: 4px; line-height: 1.45;">
-                OFF: Aplikasi App PO &amp; Proses Data berjalan normal. Aktifkan (ON) untuk mengunci keduanya ke halaman Maintenance.
+                OFF: Aplikasi App PO &amp; Proses Data berjalan normal. Aktifkan switch (ON) untuk mengunci keduanya ke halaman Maintenance.
               </div>
             </div>
 
@@ -1388,6 +1430,37 @@
                 <span class="gn-toggle-thumb"></span>
               </span>
               <span id="maintenanceSwitchLabel" style="font-size: 11px; font-weight: bold; color: #94a3b8; min-width: 32px;">OFF</span>
+            </div>
+          </div>
+
+          <!-- SWITCH ON/OFF KONEKSI SERVER (DI BAWAH SWITCH MAINTENANCE) -->
+          <div id="serverConnectionSwitchCard" class="server-switch-box is-online">
+            <div style="min-width: 220px; flex: 1;">
+              <div style="font-size: 12px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-plug-circle-check" id="serverSwitchIcon" style="color: #4ade80;"></i>
+                <span>KONEKSI SERVER APLIKASI</span>
+                <span id="serverSwitchBadge" style="font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.45); color: #4ade80;">ON • TERHUBUNG</span>
+              </div>
+              <div id="serverSwitchDesc" style="font-size: 10.5px; color: var(--text-desc); margin-top: 4px; line-height: 1.45;">
+                ON: Koneksi server aktif. Matikan (OFF) untuk memunculkan popup "server terputus" di nx-guard.js (tetap bisa Chat CS).
+              </div>
+            </div>
+
+            <div
+              id="serverConnectionSwitchControl"
+              class="gn-toggle-switch is-server-on"
+              role="switch"
+              aria-checked="true"
+              tabindex="0"
+              onclick="handleServerSwitchClick(event)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleServerSwitchClick(event);}"
+              title="Switch Koneksi Server ON / OFF"
+            >
+              <input type="checkbox" id="toggleServerConnectionSwitch" checked />
+              <span class="gn-toggle-track">
+                <span class="gn-toggle-thumb"></span>
+              </span>
+              <span id="serverConnectionSwitchLabel" style="font-size: 11px; font-weight: bold; color: #4ade80; min-width: 32px;">ON</span>
             </div>
           </div>
 
@@ -1488,6 +1561,7 @@
   <script>
     const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
     const CLOUD_LICENSE_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/license.json`;
+    const CLOUD_SERVER_CONN_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/server_connection.json`;
     const CLOUD_BOOT_SYNC_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/boot_sync.json`;
     const CLOUD_BROADCAST_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/broadcast.json`;
     const CLOUD_LOGS_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/logs.json`;
@@ -1528,6 +1602,8 @@
     let isFirstChatLoad = true;
     let globalMaintenanceActive = false;
     let pendingMaintenanceTargetState = null;
+    let globalServerOnline = true;
+    let pendingServerTargetState = null;
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -1700,6 +1776,130 @@
       } finally {
         pendingMaintenanceTargetState = null;
       }
+    }
+
+    // --- SWITCH ON/OFF KONEKSI SERVER (DI BAWAH SWITCH MAINTENANCE) ---
+    function renderServerConnectionSwitchUI(isOnline) {
+      globalServerOnline = Boolean(isOnline);
+      const controlEl = document.getElementById("serverConnectionSwitchControl");
+      const chk = document.getElementById("toggleServerConnectionSwitch");
+      const card = document.getElementById("serverConnectionSwitchCard");
+      const badge = document.getElementById("serverSwitchBadge");
+      const label = document.getElementById("serverConnectionSwitchLabel");
+      const desc = document.getElementById("serverSwitchDesc");
+      const icon = document.getElementById("serverSwitchIcon");
+
+      if (chk) chk.checked = globalServerOnline;
+      if (controlEl) {
+        controlEl.classList.toggle("is-server-on", globalServerOnline);
+        controlEl.classList.toggle("is-server-off", !globalServerOnline);
+        controlEl.setAttribute("aria-checked", String(globalServerOnline));
+      }
+      if (card) {
+        card.classList.toggle("is-online", globalServerOnline);
+        card.classList.toggle("is-offline", !globalServerOnline);
+      }
+      if (icon) {
+        icon.className = globalServerOnline ? "fa-solid fa-plug-circle-check" : "fa-solid fa-plug-circle-xmark";
+        icon.style.color = globalServerOnline ? "#4ade80" : "#f87171";
+      }
+      if (badge) {
+        if (globalServerOnline) {
+          badge.innerText = "ON • TERHUBUNG";
+          badge.style.background = "rgba(34, 197, 94, 0.15)";
+          badge.style.borderColor = "rgba(34, 197, 94, 0.45)";
+          badge.style.color = "#4ade80";
+        } else {
+          badge.innerText = "OFF • TERPUTUS";
+          badge.style.background = "rgba(239, 68, 68, 0.22)";
+          badge.style.borderColor = "rgba(239, 68, 68, 0.65)";
+          badge.style.color = "#f87171";
+        }
+      }
+      if (label) {
+        label.innerText = globalServerOnline ? "ON" : "OFF";
+        label.style.color = globalServerOnline ? "#4ade80" : "#f87171";
+      }
+      if (desc) {
+        desc.innerText = globalServerOnline
+          ? "ON: Koneksi server aktif. Matikan (OFF) untuk memunculkan popup \"server terputus\" di nx-guard.js (tetap bisa Chat CS)."
+          : "OFF: Server sedang diputus — nx-guard.js menampilkan popup \"server terputus\" & memblokir akses (Chat CS tetap aktif).";
+      }
+    }
+
+    window.handleServerSwitchClick = function(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const desiredOnline = !Boolean(globalServerOnline);
+      pendingServerTargetState = desiredOnline;
+      bukaModalAdmin("toggle_server");
+    };
+
+    async function prosesToggleServerConnectionCloud(targetOnline) {
+      const nextOnline = Boolean(targetOnline);
+      try {
+        const payload = {
+          online: nextOnline,
+          connected: nextOnline,
+          status: nextOnline ? "ONLINE" : "SERVER_DISCONNECTED",
+          reason: nextOnline ? "" : "server terputus",
+          message: nextOnline
+            ? "Koneksi server kembali aktif."
+            : "server terputus — koneksi ke server aplikasi dihentikan sementara oleh administrator.",
+          updated_at: Date.now()
+        };
+
+        const putRes = await fetch(CLOUD_SERVER_CONN_ENDPOINT, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!putRes.ok) {
+          throw new Error("HTTP " + putRes.status);
+        }
+
+        renderServerConnectionSwitchUI(nextOnline);
+        await catatLogAktivitas(
+          nextOnline
+            ? "Mengaktifkan KONEKSI SERVER APLIKASI (ON)"
+            : "Mematikan KONEKSI SERVER APLIKASI (OFF - server terputus)"
+        );
+        showDashboardToast(
+          nextOnline
+            ? "Koneksi server AKTIF (ON) — akses aplikasi dibuka kembali."
+            : "Koneksi server DIMATIKAN (OFF) — popup \"server terputus\" aktif di nx-guard.js.",
+          true
+        );
+        initCommandCenterHUD();
+        muatAuditLogs();
+      } catch (e) {
+        renderServerConnectionSwitchUI(globalServerOnline);
+        showDashboardToast("Gagal mengubah status koneksi server di Cloud!", false);
+      } finally {
+        pendingServerTargetState = null;
+      }
+    }
+
+    async function syncServerConnectionSwitchFromCloud() {
+      try {
+        const res = await fetch(CLOUD_SERVER_CONN_ENDPOINT + "?t=" + Date.now());
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data === null || typeof data === "undefined") {
+          renderServerConnectionSwitchUI(true);
+          return;
+        }
+        if (typeof data === "boolean") {
+          renderServerConnectionSwitchUI(data);
+          return;
+        }
+        if (typeof data === "object") {
+          const isOn = data.online !== false && data.connected !== false && data.status !== "OFF" && data.status !== "SERVER_DISCONNECTED";
+          renderServerConnectionSwitchUI(isOn);
+        }
+      } catch (_) {}
     }
 
     // --- KONTROL PAUSE / PLAY BOOT PROSES DATA ---
@@ -2319,6 +2519,7 @@
     function refreshAllLiveData() {
       if (!isPageVisible) return;
       initCommandCenterHUD();
+      syncServerConnectionSwitchFromCloud();
       pollBootSyncStatus();
       muatStaffPresence();
       muatRiwayatLoginHarian();
@@ -2339,6 +2540,7 @@
       ambilHashPinAktif();
       muatTemaDashboard();
       renderMaintenanceSwitchUI(false);
+      renderServerConnectionSwitchUI(true);
       updateAutoLockHintUI();
       initAutoLockMonitor();
       loadSavedWeatherCoords();
@@ -2357,7 +2559,10 @@
         if (isPageVisible) fetchLiveWeatherWidget();
       }, 15 * 60 * 1000);
       setInterval(() => {
-        if (isPageVisible) initCommandCenterHUD();
+        if (isPageVisible) {
+          initCommandCenterHUD();
+          syncServerConnectionSwitchFromCloud();
+        }
       }, 15000);
       setInterval(() => {
         if (isPageVisible) pollBootSyncStatus();
@@ -2801,7 +3006,13 @@
       else if (tabId === 'logs') { headerTitle.innerText = "Audit Logs & Broadcast Center"; muatAuditLogs(); }
       else if (tabId === 'reviews') { headerTitle.innerText = "Ulasan Aplikasi dari Staf Gudang"; muatUlasanStaf(); }
       else if (tabId === 'chat') { headerTitle.innerText = "Pusat Live Chat Bantuan Staf"; muatDaftarChatStaf(); }
-      else if (tabId === 'admin') { headerTitle.innerText = "System Admin & License Hub"; updateAutoLockHintUI(); renderMaintenanceSwitchUI(globalMaintenanceActive); }
+      else if (tabId === 'admin') {
+        headerTitle.innerText = "System Admin & License Hub";
+        updateAutoLockHintUI();
+        renderMaintenanceSwitchUI(globalMaintenanceActive);
+        renderServerConnectionSwitchUI(globalServerOnline);
+        syncServerConnectionSwitchFromCloud();
+      }
     }
 
     // --- RIWAYAT LOGIN HARIAN ---
@@ -3206,6 +3417,9 @@
           syncDroneHealthVisor(true);
         } else if (isTemp) {
           if (statusTextEl) { statusTextEl.innerText = "Kunci Sementara"; statusTextEl.style.color = "#f59e0b"; }
+          syncDroneHealthVisor(true);
+        } else if (!globalServerOnline) {
+          if (statusTextEl) { statusTextEl.innerText = "Server Terputus"; statusTextEl.style.color = "#f87171"; }
           syncDroneHealthVisor(true);
         } else {
           if (statusTextEl) { statusTextEl.innerText = "Normal"; statusTextEl.style.color = "var(--accent-green)"; }
@@ -3669,6 +3883,10 @@
         pendingMaintenanceTargetState = null;
         renderMaintenanceSwitchUI(globalMaintenanceActive);
       }
+      if (targetAksiAdmin === 'toggle_server') {
+        pendingServerTargetState = null;
+        renderServerConnectionSwitchUI(globalServerOnline);
+      }
       targetAksiAdmin = "";
     }
 
@@ -3713,6 +3931,7 @@
     function eksekusiAksiAdminSetelahLolos() {
       const aksi = targetAksiAdmin;
       const nextMaintState = pendingMaintenanceTargetState;
+      const nextServerState = pendingServerTargetState;
       targetAksiAdmin = "";
       document.getElementById('adminModal').style.display = 'none';
       if (aksi === 'lisensi') bukaPanelNx();
@@ -3727,6 +3946,7 @@
       else if (aksi === 'lock_perm') kunciSistemPermanen();
       else if (aksi === 'save_token') prosesSimpanTokenKeCloud();
       else if (aksi === 'toggle_maintenance') prosesToggleMaintenanceCloud(nextMaintState);
+      else if (aksi === 'toggle_server') prosesToggleServerConnectionCloud(nextServerState);
     }
 
     function triggerSimpanToken() {
