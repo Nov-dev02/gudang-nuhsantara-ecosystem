@@ -668,7 +668,7 @@
     .theme-swatch-btn:hover { border-color: var(--accent-green); background: var(--accent-soft); }
     .theme-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
-    /* Admin Controls & Switches */
+    /* Admin Controls & Maintenance 2-State Switch */
     .admin-controls { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn-admin {
       background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent-darker) 100%);
@@ -679,27 +679,8 @@
     }
     .btn-admin:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .server-switch-box {
-      margin-top: 18px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      background: rgba(2, 6, 10, 0.78);
-      border: 1px solid rgba(239, 68, 68, 0.28);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-family: monospace;
-    }
-    .server-switch-box.is-offline {
-      border-color: rgba(239, 68, 68, 0.8);
-      background: rgba(239, 68, 68, 0.09);
-      box-shadow: 0 0 22px rgba(239, 68, 68, 0.16);
-    }
-
     .maintenance-switch-box {
-      margin-top: 14px;
+      margin-top: 18px;
       padding: 14px 16px;
       border-radius: 12px;
       background: rgba(2, 6, 10, 0.78);
@@ -749,24 +730,6 @@
       background: #94a3b8;
       transform: translateX(0px);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-    }
-    .gn-toggle-switch.is-online .gn-toggle-track {
-      background: rgba(34, 197, 94, 0.26);
-      border-color: #22c55e;
-      box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
-    }
-    .gn-toggle-switch.is-online .gn-toggle-thumb {
-      background: #4ade80;
-      transform: translateX(24px);
-    }
-    .gn-toggle-switch.is-offline .gn-toggle-track {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: #ef4444;
-      box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
-    }
-    .gn-toggle-switch.is-offline .gn-toggle-thumb {
-      background: #f87171;
-      transform: translateX(0px);
     }
     .gn-toggle-switch.is-active .gn-toggle-track {
       background: rgba(245, 158, 11, 0.26);
@@ -1397,38 +1360,7 @@
             <button class="btn-admin" onclick="bukaModalAdmin('force_update')" style="background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%); border-color: #f87171; box-shadow: none;"><i class="fa-solid fa-rotate"></i> Paksa Update</button>
           </div>
 
-          <!-- SWITCH 2 FUNGSI: KONEKSI SERVER / AKSES APLIKASI (ON / OFF) -->
-          <div id="serverPowerSwitchCard" class="server-switch-box">
-            <div style="min-width: 220px; flex: 1;">
-              <div style="font-size: 12px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <i class="fa-solid fa-power-off" style="color: #4ade80;"></i>
-                <span>STATUS SERVER / AKSES APLIKASI</span>
-                <span id="serverPowerSwitchBadge" style="font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.45); color: #4ade80;">ON • TERHUBUNG</span>
-              </div>
-              <div id="serverPowerSwitchDesc" style="font-size: 10.5px; color: var(--text-desc); margin-top: 4px; line-height: 1.45;">
-                ON: Server aktif &amp; modul staf terhubung. Matikan (OFF) agar koneksi ke server terputus &amp; memunculkan popup "server terputus" di aplikasi staf.
-              </div>
-            </div>
-
-            <div
-              id="serverPowerSwitchControl"
-              class="gn-toggle-switch is-online"
-              role="switch"
-              aria-checked="true"
-              tabindex="0"
-              onclick="handleServerPowerSwitchClick(event)"
-              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleServerPowerSwitchClick(event);}"
-              title="Switch Server ON / OFF"
-            >
-              <input type="checkbox" id="toggleServerPowerSwitch" checked />
-              <span class="gn-toggle-track">
-                <span class="gn-toggle-thumb"></span>
-              </span>
-              <span id="serverPowerSwitchLabel" style="font-size: 11px; font-weight: bold; color: #4ade80; min-width: 32px;">ON</span>
-            </div>
-          </div>
-
-          <!-- SWITCH 2 FUNGSI: MODE MAINTENANCE SYSTEM (ON / OFF) -->
+          <!-- SWITCH 2 FUNGSI: MAINTENANCE SYSTEM (ON / OFF) -->
           <div id="maintenanceSwitchCard" class="maintenance-switch-box">
             <div style="min-width: 220px; flex: 1;">
               <div style="font-size: 12px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
@@ -1437,7 +1369,7 @@
                 <span id="maintenanceSwitchBadge" style="font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.45); color: #4ade80;">OFF</span>
               </div>
               <div id="maintenanceSwitchDesc" style="font-size: 10.5px; color: var(--text-desc); margin-top: 4px; line-height: 1.45;">
-                OFF: Aplikasi App PO &amp; Proses Data berjalan normal. Aktifkan switch (ON) untuk mengunci keduanya ke halaman Maintenance.
+                OFF: Aplikasi App PO &amp; Proses Data berjalan normal. Aktifkan (ON) untuk mengunci keduanya ke halaman Maintenance.
               </div>
             </div>
 
@@ -1594,8 +1526,6 @@
 
     const notifiedStaffMsgKeys = new Set();
     let isFirstChatLoad = true;
-    let globalServerOnline = true;
-    let pendingServerTargetState = null;
     let globalMaintenanceActive = false;
     let pendingMaintenanceTargetState = null;
 
@@ -1650,114 +1580,6 @@
     let cachedAuditLogs = [];
     let cachedReviews = [];
     let droneBubbleTimer = null;
-
-    // --- SWITCH 2 FUNGSI: KONEKSI SERVER / AKSES APLIKASI (ON / OFF) ---
-    function renderServerPowerSwitchUI(isOnline) {
-      globalServerOnline = Boolean(isOnline);
-      const controlEl = document.getElementById("serverPowerSwitchControl");
-      const chk = document.getElementById("toggleServerPowerSwitch");
-      const card = document.getElementById("serverPowerSwitchCard");
-      const badge = document.getElementById("serverPowerSwitchBadge");
-      const label = document.getElementById("serverPowerSwitchLabel");
-      const desc = document.getElementById("serverPowerSwitchDesc");
-
-      if (chk) chk.checked = globalServerOnline;
-      if (controlEl) {
-        controlEl.classList.toggle("is-online", globalServerOnline);
-        controlEl.classList.toggle("is-offline", !globalServerOnline);
-        controlEl.setAttribute("aria-checked", String(globalServerOnline));
-      }
-      if (card) card.classList.toggle("is-offline", !globalServerOnline);
-
-      if (badge) {
-        if (globalServerOnline) {
-          badge.innerText = "ON • TERHUBUNG";
-          badge.style.background = "rgba(34, 197, 94, 0.15)";
-          badge.style.borderColor = "rgba(34, 197, 94, 0.45)";
-          badge.style.color = "#4ade80";
-        } else {
-          badge.innerText = "OFF • SERVER TERPUTUS";
-          badge.style.background = "rgba(239, 68, 68, 0.22)";
-          badge.style.borderColor = "rgba(239, 68, 68, 0.65)";
-          badge.style.color = "#f87171";
-        }
-      }
-
-      if (label) {
-        label.innerText = globalServerOnline ? "ON" : "OFF";
-        label.style.color = globalServerOnline ? "#4ade80" : "#f87171";
-      }
-
-      if (desc) {
-        desc.innerText = globalServerOnline
-          ? "ON: Server aktif & modul staf terhubung. Matikan (OFF) agar koneksi ke server terputus & memunculkan popup \"server terputus\" di aplikasi staf."
-          : "OFF: Koneksi ke server terputus! Aplikasi staf memunculkan popup \"server terputus\" hingga switch dinyalakan kembali (ON).";
-      }
-    }
-
-    window.handleServerPowerSwitchClick = function(event) {
-      if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      const desiredOnline = !Boolean(globalServerOnline);
-      pendingServerTargetState = desiredOnline;
-      bukaModalAdmin("toggle_server");
-    };
-
-    async function prosesToggleServerPowerCloud(targetOnline) {
-      const nyalakan = Boolean(targetOnline);
-      try {
-        let current = {};
-        try {
-          const res = await fetch(CLOUD_LICENSE_ENDPOINT + "?t=" + Date.now());
-          if (res.ok) current = (await res.json()) || {};
-        } catch (_) {}
-
-        const payload = nyalakan
-          ? {
-              server_online: true,
-              server_disconnected: false,
-              status: current.maintenance ? "MAINTENANCE" : (current.locked ? "LOCKED_TEMP" : "ACTIVE"),
-              server_restored_at: Date.now()
-            }
-          : {
-              server_online: false,
-              server_disconnected: true,
-              status: "SERVER_OFF",
-              server_disconnected_at: Date.now()
-            };
-
-        const patchRes = await fetch(CLOUD_LICENSE_ENDPOINT, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!patchRes.ok) {
-          throw new Error("HTTP " + patchRes.status);
-        }
-
-        renderServerPowerSwitchUI(nyalakan);
-        await catatLogAktivitas(
-          nyalakan
-            ? "Mengaktifkan STATUS SERVER (ON) — Koneksi ke server terhubung"
-            : "Menonaktifkan STATUS SERVER (OFF) — Koneksi ke server terputus di modul staf"
-        );
-        showDashboardToast(
-          nyalakan
-            ? "Server NYALA (ON) — Koneksi ke server kembali aktif."
-            : "Server OFF — Koneksi ke server terputus & popup aktif di modul staf.",
-          nyalakan
-        );
-        initCommandCenterHUD();
-        muatAuditLogs();
-      } catch (e) {
-        renderServerPowerSwitchUI(globalServerOnline);
-        showDashboardToast("Gagal mengubah status Server di Cloud!", false);
-      } finally {
-        pendingServerTargetState = null;
-      }
-    }
 
     // --- SWITCH 2 FUNGSI: MODE MAINTENANCE SYSTEM (ON / OFF) ---
     function renderMaintenanceSwitchUI(isActive) {
@@ -1829,13 +1651,12 @@
           if (res.ok) current = (await res.json()) || {};
         } catch (_) {}
 
-        const isServerOff = current.server_online === false || current.server_disconnected === true || current.status === "SERVER_OFF";
         const payload = aktifkan
           ? {
               maintenance: true,
               locked: false,
               permanent: false,
-              status: isServerOff ? "SERVER_OFF" : "MAINTENANCE",
+              status: "MAINTENANCE",
               maintenanceCode: current.maintenanceCode || "ERR_SYSTEM_MAINTENANCE [ID: 503-MNT]",
               maintenanceMessage:
                 current.maintenanceMessage ||
@@ -1846,7 +1667,7 @@
               maintenance: false,
               locked: false,
               permanent: false,
-              status: isServerOff ? "SERVER_OFF" : "ACTIVE",
+              status: "ACTIVE",
               maintenance_resolved_at: Date.now()
             };
 
@@ -2517,7 +2338,6 @@
       initSplashScreenFlow();
       ambilHashPinAktif();
       muatTemaDashboard();
-      renderServerPowerSwitchUI(true);
       renderMaintenanceSwitchUI(false);
       updateAutoLockHintUI();
       initAutoLockMonitor();
@@ -2981,12 +2801,7 @@
       else if (tabId === 'logs') { headerTitle.innerText = "Audit Logs & Broadcast Center"; muatAuditLogs(); }
       else if (tabId === 'reviews') { headerTitle.innerText = "Ulasan Aplikasi dari Staf Gudang"; muatUlasanStaf(); }
       else if (tabId === 'chat') { headerTitle.innerText = "Pusat Live Chat Bantuan Staf"; muatDaftarChatStaf(); }
-      else if (tabId === 'admin') {
-        headerTitle.innerText = "System Admin & License Hub";
-        updateAutoLockHintUI();
-        renderServerPowerSwitchUI(globalServerOnline);
-        renderMaintenanceSwitchUI(globalMaintenanceActive);
-      }
+      else if (tabId === 'admin') { headerTitle.innerText = "System Admin & License Hub"; updateAutoLockHintUI(); renderMaintenanceSwitchUI(globalMaintenanceActive); }
     }
 
     // --- RIWAYAT LOGIN HARIAN ---
@@ -3377,18 +3192,13 @@
           return;
         }
         const data = await res.json();
-        const isServerOff = Boolean(data && (data.server_online === false || data.server_disconnected === true || data.status === "SERVER_OFF"));
         const isPerm = Boolean(data && (data.permanent === true || data.status === "LOCKED_PERM"));
         const isMaint = Boolean(data && (data.maintenance === true || data.status === "MAINTENANCE"));
         const isTemp = Boolean(data && (data.locked === true || data.status === "LOCKED_TEMP"));
-        globalLicenseLockedTemp = isTemp && !isPerm && !isMaint && !isServerOff;
-        renderServerPowerSwitchUI(!isServerOff);
+        globalLicenseLockedTemp = isTemp && !isPerm && !isMaint;
         renderMaintenanceSwitchUI(isMaint);
 
-        if (isServerOff) {
-          if (statusTextEl) { statusTextEl.innerText = "Server Terputus (OFF)"; statusTextEl.style.color = "#ef4444"; }
-          syncDroneHealthVisor(true);
-        } else if (isPerm) {
+        if (isPerm) {
           if (statusTextEl) { statusTextEl.innerText = "Kunci Permanen"; statusTextEl.style.color = "#ef4444"; }
           syncDroneHealthVisor(true);
         } else if (isMaint) {
@@ -3524,13 +3334,13 @@
     }
 
     async function kickStaff(staffKey) {
-      const yakin = await tampilkanDashboardConfirm({ title: "PUTUS KONEKSI STAF", message: "Hentikan sesi staf ini?", confirmText: "Hentikan", cancelText: "Batal", danger: true });
+      const yakin = await tampilkanDashboardConfirm({ title: "PUTUS KONEKSI STAF", message: "Putuskan koneksi sesi staf ini?", confirmText: "Putuskan", cancelText: "Batal", danger: true });
       if (!yakin) return;
       try {
         await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${encodeURIComponent(staffKey)}.json`, { method: 'DELETE' });
-        showDashboardToast("Sesi staf berhasil dihentikan!", true);
+        showDashboardToast("Sesi staf berhasil diputus!", true);
         muatStaffPresence();
-      } catch (e) { showDashboardToast("Gagal menghentikan sesi staf!", false); }
+      } catch (e) { showDashboardToast("Gagal memutuskan koneksi staf!", false); }
     }
 
     async function bersihkanDataPresence() {
@@ -3855,10 +3665,6 @@
 
     function tutupModalAdmin() {
       document.getElementById('adminModal').style.display = 'none';
-      if (targetAksiAdmin === 'toggle_server') {
-        pendingServerTargetState = null;
-        renderServerPowerSwitchUI(globalServerOnline);
-      }
       if (targetAksiAdmin === 'toggle_maintenance') {
         pendingMaintenanceTargetState = null;
         renderMaintenanceSwitchUI(globalMaintenanceActive);
@@ -3906,7 +3712,6 @@
 
     function eksekusiAksiAdminSetelahLolos() {
       const aksi = targetAksiAdmin;
-      const nextServerState = pendingServerTargetState;
       const nextMaintState = pendingMaintenanceTargetState;
       targetAksiAdmin = "";
       document.getElementById('adminModal').style.display = 'none';
@@ -3921,7 +3726,6 @@
       else if (aksi === 'lock_temp') kunciSistemSementara();
       else if (aksi === 'lock_perm') kunciSistemPermanen();
       else if (aksi === 'save_token') prosesSimpanTokenKeCloud();
-      else if (aksi === 'toggle_server') prosesToggleServerPowerCloud(nextServerState);
       else if (aksi === 'toggle_maintenance') prosesToggleMaintenanceCloud(nextMaintState);
     }
 
@@ -3944,8 +3748,6 @@
             locked: false,
             permanent: false,
             maintenance: false,
-            server_online: true,
-            server_disconnected: false,
             status: "ACTIVE",
             expiry: decodedDate.toISOString(),
             updated_at: Date.now()
@@ -3953,7 +3755,6 @@
         });
         globalLicenseLockedTemp = false;
         globalExpiryDate = decodedDate;
-        renderServerPowerSwitchUI(true);
         renderMaintenanceSwitchUI(false);
         document.getElementById('inputPanelNxToken').value = "";
         await catatLogAktivitas("Memperbarui & menyimpan token lisensi baru ke Cloud");
