@@ -592,6 +592,29 @@
       padding: 12px 14px;
       font-family: monospace;
     }
+    .btn-boot-toggle {
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-boot-toggle.is-paused {
+      background: linear-gradient(135deg, var(--accent-dark) 0%, var(--accent-darker) 100%);
+      border: 1px solid var(--accent-green);
+      color: #fff;
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+    .btn-boot-toggle.is-running {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+      box-shadow: none;
+    }
 
     /* Filter Toolbar */
     .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -1077,7 +1100,7 @@
           </div>
         </section>
 
-        <!-- KONTROL PAUSE / PLAY LOADING APP PROSES DATA -->
+        <!-- KONTROL PAUSE / PLAY LOADING APP PROSES DATA (1 TOMBOL 2 FUNGSI) -->
         <div class="section-box">
           <div class="kali-win-bar">
             <div class="kali-win-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
@@ -1093,12 +1116,10 @@
               <div>Status Boot: <strong id="dashBootStatusLabel" style="color: var(--accent-green);">-</strong></div>
               <div style="font-size: 10px; color: var(--text-desc);">Saat di-Pause, loading di App Proses Data berhenti &amp; tidak masuk ke app utama sebelum Play.</div>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" id="btnPauseBootApp" onclick="setBootPausedFromDashboard(true)" style="background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.55); color: #fbbf24; padding: 8px 14px; border-radius: 9px; font-family: monospace; font-size: 11px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-pause"></i> Pause Loading
-              </button>
-              <button type="button" id="btnPlayBootApp" onclick="setBootPausedFromDashboard(false)" class="btn-accent-primary" style="padding: 8px 14px; border-radius: 9px; font-size: 11px; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-play"></i> Play / Lanjutkan
+            <div>
+              <button type="button" id="btnToggleBootApp" onclick="toggleBootPauseFromDashboard()" class="btn-boot-toggle is-running">
+                <i id="iconToggleBootApp" class="fa-solid fa-pause"></i>
+                <span id="labelToggleBootApp">Pause Loading</span>
               </button>
             </div>
           </div>
@@ -1866,7 +1887,27 @@
       } catch (e) {}
     }
 
-    // --- KONTROL PAUSE / PLAY BOOT PROSES DATA ---
+    // --- KONTROL 1 TOMBOL 2 FUNGSI: PAUSE / PLAY BOOT PROSES DATA ---
+    function syncSingleBootToggleButtonUI(isPaused) {
+      const btn = document.getElementById("btnToggleBootApp");
+      const icon = document.getElementById("iconToggleBootApp");
+      const label = document.getElementById("labelToggleBootApp");
+      if (!btn || !icon || !label) return;
+
+      const paused = Boolean(isPaused);
+      btn.classList.toggle("is-paused", paused);
+      btn.classList.toggle("is-running", !paused);
+      btn.setAttribute("aria-pressed", String(paused));
+
+      if (paused) {
+        icon.className = "fa-solid fa-play";
+        label.innerText = "Play / Lanjutkan";
+      } else {
+        icon.className = "fa-solid fa-pause";
+        label.innerText = "Pause Loading";
+      }
+    }
+
     function renderDashboardBootSyncUI(payload) {
       if (!payload || typeof payload !== "object") return;
       latestBootSyncSnapshot = {
@@ -1875,6 +1916,8 @@
         paused: Boolean(payload.paused),
         active: Boolean(payload.active)
       };
+
+      syncSingleBootToggleButtonUI(latestBootSyncSnapshot.paused);
 
       const badgeEl = document.getElementById("dashBootSyncBadge");
       const labelEl = document.getElementById("dashBootStatusLabel");
@@ -1961,6 +2004,11 @@
       } catch (e) {
         showDashboardToast("Gagal mengirim status pause/play ke Cloud!", false);
       }
+    };
+
+    window.toggleBootPauseFromDashboard = async function() {
+      const nextPaused = !Boolean(latestBootSyncSnapshot.paused);
+      await window.setBootPausedFromDashboard(nextPaused);
     };
 
     // --- MINI ROBOT DRONE INTERACTION ---
@@ -2505,6 +2553,7 @@
       muatTemaDashboard();
       renderMaintenanceSwitchUI(false);
       renderServerConnectionSwitchUI(true);
+      syncSingleBootToggleButtonUI(false);
       updateAutoLockHintUI();
       initAutoLockMonitor();
       loadSavedWeatherCoords();
