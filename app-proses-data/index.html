@@ -182,12 +182,12 @@
           pointer-events: none;
       }
       .tui-live-indicator.is-held {
-          color: #fbbf24;
+          color: #347a56;
       }
       .tui-live-indicator.is-held .tui-live-dot {
-          background: #f59e0b;
-          box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
-          animation: tuiLiveDimSlowBlink 2.2s ease-in-out infinite;
+          background: #2f6f4e;
+          box-shadow: none;
+          animation: tuiLiveDimSlowBlink 3.2s ease-in-out infinite;
       }
       .tui-live-indicator.is-held .tui-live-dot-wrap::after {
           opacity: 0;
@@ -763,7 +763,7 @@
 
       <script src="script.js"></script>
 
-      <!-- SCRIPT LOGIKA UI HALAMAN + SINKRONISASI BOOT DASHBOARD (PERSISTENT PAUSE LOCK ACROSS REFRESH) -->
+      <!-- SCRIPT LOGIKA UI HALAMAN + SINKRONISASI BOOT DASHBOARD (REAL-TIME STREAM PAUSE/PLAY) -->
       <script>
         const SHIFT_ROTATION = ["DWI", "ERIKA", "IRGI"];
         const ANCHOR_MONDAY = new Date(2026, 9, 26);
@@ -780,21 +780,6 @@
         let pendingBootSyncPayload = null;
         let activePausePollTimer = null;
         let bootEventSource = null;
-
-        let bootResumeElapsedMs = 0;
-        let bootResumeSignal = null;
-
-        const bootSteps = [
-          { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },
-          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 50000 },
-          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 50000 },
-          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 50000 },
-          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 50000 },
-          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 40000 },
-          { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 10000 }
-        ];
-
-        const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
 
         /* TYPEWRITER SYSTEM LOG PORTAL (TERKUNCI HINGGA BARIS TERAKHIR SELESAI) */
         const PORTAL_SYS_LINES = [
@@ -969,11 +954,6 @@
             spinnerEl.style.color = forcedColor || "#4ade80";
             return;
           }
-          if (isBootPaused) {
-            spinnerEl.innerText = "⏸";
-            spinnerEl.style.color = "#fbbf24";
-            return;
-          }
           spinnerEl.innerText = CLI_SPINNER_FRAMES[cliSpinnerIndex % CLI_SPINNER_FRAMES.length];
           spinnerEl.style.color = "#38bdf8";
           cliSpinnerIndex = (cliSpinnerIndex + 1) % CLI_SPINNER_FRAMES.length;
@@ -999,7 +979,7 @@
         function syncLiveIndicatorState(held) {
           const liveInd = document.getElementById("tui-live-indicator");
           if (!liveInd) return;
-          if (held) {
+          if (held && isBootRunning) {
             liveInd.classList.add("is-held");
           } else {
             liveInd.classList.remove("is-held");
@@ -1060,6 +1040,16 @@
           welcomeAudio.play().catch(err => console.log("Audio play blocked/error:", err));
         }
 
+        const bootSteps = [
+          { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },          // 50 detik
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 50000 },       // 50 detik
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 50000 },      // 50 detik
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 50000 },  // 50 detik
+          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 50000 },         // 50 detik
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 40000 },               // 40 detik
+          { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 10000 }                                      // 10 detik
+        ];
+
         let bootStepWriterTimer = null;
         let currentTypedStepIdx = -1;
 
@@ -1087,11 +1077,7 @@
 
           let charIdx = 0;
           function stepChar() {
-            if (currentTypedStepIdx !== stepIdx) return;
-            if (isBootPaused) {
-              bootStepWriterTimer = setTimeout(stepChar, 120);
-              return;
-            }
+            if (!isBootRunning || currentTypedStepIdx !== stepIdx) return;
             if (charIdx < fullText.length) {
               bootTextEl.innerText += fullText.charAt(charIdx);
               charIdx++;
@@ -1105,17 +1091,14 @@
           stepChar();
         }
 
-        function updateTelemetryStage(stepIdx, pausedFlag) {
+        function updateTelemetryStage(stepIdx, _pausedIgnored) {
           const modeEl = document.getElementById("kali-telemetry-mode");
           const stageEl = document.getElementById("kali-telemetry-stage");
           if (stageEl) {
             stageEl.innerText = `${Math.max(0, stepIdx + 1)} / ${bootSteps.length}`;
           }
           if (modeEl) {
-            if (pausedFlag) {
-              modeEl.innerText = "PAUSED";
-              modeEl.style.color = "#fbbf24";
-            } else if (stepIdx < 0) {
+            if (stepIdx < 0) {
               modeEl.innerText = "STANDBY";
               modeEl.style.color = "#4ade80";
             } else {
@@ -1174,7 +1157,6 @@
           const now = Date.now();
           const payload = {
             percent: Math.max(0, Math.min(100, Math.round(stateData.percent ?? 0))),
-            elapsedMs: Math.max(0, Math.min(TOTAL_BOOT_DURATION, Math.round(stateData.elapsedMs ?? 0))),
             stepText: stateData.stepText || "Menunggu inisialisasi manual...",
             paused: Boolean(stateData.paused),
             active: Boolean(stateData.active),
@@ -1217,108 +1199,54 @@
             });
         }
 
-        function getStepIndexFromElapsed(elapsedMs) {
-          let acc = 0;
-          for (let i = 0; i < bootSteps.length; i++) {
-            acc += bootSteps[i].duration;
-            if (elapsedMs < acc) return i;
-          }
-          return bootSteps.length - 1;
-        }
+        function applyPausedFlagFromDashboard(pausedVal) {
+          const nextPaused = Boolean(pausedVal);
+          if (nextPaused === isBootPaused) return;
+          isBootPaused = nextPaused;
 
-        function renderPauseVisualState(pausedVal, customPercent) {
           const bootTextEl = document.getElementById("boot-text");
-          const bootPercentEl = document.getElementById("boot-percent-text");
           const statusLabelEl = document.getElementById("kali-cli-status-label");
           const badgeEl = document.getElementById("kali-cli-mode-badge");
           const modeEl = document.getElementById("kali-telemetry-mode");
 
-          if (typeof customPercent === "number" && !Number.isNaN(customPercent)) {
-            const pct = Math.max(0, Math.min(100, Math.round(customPercent)));
-            setBootProgressBar(pct);
-            if (bootPercentEl) bootPercentEl.innerText = pct + "%";
+          if (bootTextEl && bootTextEl.dataset.baseStepText && currentTypedStepIdx < 0) {
+            bootTextEl.innerText = bootTextEl.dataset.baseStepText;
           }
 
-          if (pausedVal) {
-            if (bootTextEl) {
-              const base = bootTextEl.dataset.baseStepText || bootTextEl.innerText || "Loading ditahan oleh Dashboard";
-              bootTextEl.innerText = `[PAUSED] ${base} — Menunggu tombol Lanjutkan di Dashboard`;
-            }
-            if (statusLabelEl) {
-              statusLabelEl.innerText = "THREAD: PAUSED (LOCKED)";
-              statusLabelEl.style.color = "#fbbf24";
-            }
-            if (badgeEl) {
-              badgeEl.innerText = "TUI // PAUSED";
-            }
-            if (modeEl) {
-              modeEl.innerText = "PAUSED";
-              modeEl.style.color = "#fbbf24";
-            }
-            renderCliSpinnerSymbol("⏸", "#fbbf24");
-          } else {
-            if (bootTextEl && bootTextEl.dataset.baseStepText) {
-              bootTextEl.innerText = bootTextEl.dataset.baseStepText;
-            }
-            if (statusLabelEl) {
-              statusLabelEl.innerText = "THREAD: ACTIVE";
-              statusLabelEl.style.color = "#4ade80";
-            }
-            if (badgeEl) {
-              badgeEl.innerText = "TUI // ENGINE";
-            }
-            if (modeEl) {
-              modeEl.innerText = "EXEC_OK";
-              modeEl.style.color = "#38bdf8";
-            }
-            renderCliSpinnerSymbol();
+          if (statusLabelEl && isBootRunning) {
+            statusLabelEl.innerText = "THREAD: ACTIVE";
+            statusLabelEl.style.color = "#4ade80";
           }
 
-          syncLiveIndicatorState(pausedVal);
-        }
-
-        function applyPausedFlagFromDashboard(pausedVal, payloadObj) {
-          const nextPaused = Boolean(pausedVal);
-          const prevPaused = isBootPaused;
-          isBootPaused = nextPaused;
-
-          if (payloadObj && typeof payloadObj === "object") {
-            const pct = Number(payloadObj.percent);
-            if (!Number.isNaN(pct)) {
-              const derivedElapsed = typeof payloadObj.elapsedMs === "number" && !Number.isNaN(payloadObj.elapsedMs)
-                ? Number(payloadObj.elapsedMs)
-                : (Math.max(0, Math.min(100, pct)) / 100) * TOTAL_BOOT_DURATION;
-              bootResumeElapsedMs = Math.max(0, Math.min(TOTAL_BOOT_DURATION, derivedElapsed));
-              renderPauseVisualState(nextPaused, pct);
-            }
+          if (badgeEl) {
+            badgeEl.innerText = "TUI // ENGINE";
           }
 
-          if (prevPaused !== nextPaused || nextPaused) {
-            renderPauseVisualState(nextPaused);
+          if (modeEl && isBootRunning) {
+            modeEl.innerText = "EXEC_OK";
+            modeEl.style.color = "#38bdf8";
           }
 
-          if (prevPaused && !nextPaused && typeof bootResumeSignal === "function") {
-            bootResumeSignal();
-          }
+          syncLiveIndicatorState(isBootPaused);
         }
 
         if (bootBroadcastChannel) {
           bootBroadcastChannel.onmessage = (event) => {
             const msg = event.data;
             if (!msg || typeof msg !== "object") return;
-            if (msg.type === "SET_BOOT_PAUSED") {
-              applyPausedFlagFromDashboard(Boolean(msg.paused), msg.payload || null);
+            if (msg.type === "SET_BOOT_PAUSED" && typeof msg.paused === "boolean") {
+              applyPausedFlagFromDashboard(msg.paused);
             }
           };
         }
 
         async function pollDashboardPauseState() {
           try {
-            const res = await fetch(`${BOOT_SYNC_DB_URL}?t=${Date.now()}`, { cache: "no-store" });
+            const res = await fetch(`${BOOT_SYNC_DB_URL}?t=${Date.now()}`);
             if (!res.ok) return;
             const data = await res.json();
-            if (data && typeof data === "object" && typeof data.paused === "boolean") {
-              applyPausedFlagFromDashboard(data.paused, data);
+            if (data && typeof data.paused === "boolean") {
+              applyPausedFlagFromDashboard(data.paused);
             }
           } catch (e) {}
         }
@@ -1338,9 +1266,10 @@
           stopBootPauseListeners();
           pollDashboardPauseState();
 
-          activePausePollTimer = setInterval(pollDashboardPauseState, 1200);
-
-          if (typeof EventSource === "undefined") return;
+          if (typeof EventSource === "undefined") {
+            activePausePollTimer = setInterval(pollDashboardPauseState, 400);
+            return;
+          }
 
           bootEventSource = new EventSource(BOOT_SYNC_DB_URL);
 
@@ -1352,21 +1281,26 @@
 
               if ("path" in parsed && "data" in parsed) {
                 if (parsed.path === "/" && parsed.data && typeof parsed.data.paused === "boolean") {
-                  applyPausedFlagFromDashboard(parsed.data.paused, parsed.data);
+                  applyPausedFlagFromDashboard(parsed.data.paused);
                 } else if (parsed.path === "/paused" && typeof parsed.data === "boolean") {
-                  applyPausedFlagFromDashboard(parsed.data, null);
+                  applyPausedFlagFromDashboard(parsed.data);
                 }
                 return;
               }
 
               if (typeof parsed.paused === "boolean") {
-                applyPausedFlagFromDashboard(parsed.paused, parsed);
+                applyPausedFlagFromDashboard(parsed.paused);
               }
             } catch (e) {}
           };
 
           bootEventSource.addEventListener("put", handleStreamEvent);
           bootEventSource.addEventListener("patch", handleStreamEvent);
+          bootEventSource.onerror = () => {
+            if (!activePausePollTimer) {
+              activePausePollTimer = setInterval(pollDashboardPauseState, 1200);
+            }
+          };
         }
 
         function startSystemInitialization() {
@@ -1377,7 +1311,7 @@
             initBtn.style.pointerEvents = "none";
             initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
           }
-          if (statusLabelEl && !isBootPaused) {
+          if (statusLabelEl) {
             statusLabelEl.innerText = "THREAD: ACTIVE";
             statusLabelEl.style.color = "#4ade80";
           }
@@ -1387,10 +1321,10 @@
             warmUp.volume = 0;
             window.speechSynthesis.speak(warmUp);
           }
-          runBootSequence({ startElapsedMs: 0, startPaused: false });
+          runBootSequence();
         }
 
-        function runBootSequence(options = {}) {
+        function runBootSequence() {
           const bootTextEl = document.getElementById("boot-text");
           const bootPercentEl = document.getElementById("boot-percent-text");
           const bootScreenEl = document.getElementById("boot-screen");
@@ -1400,48 +1334,45 @@
           stopBootPauseListeners();
           resetCliConsole();
 
-          const initialElapsed = Math.max(0, Math.min(TOTAL_BOOT_DURATION, Number(options.startElapsedMs ?? 0)));
-          const initialPaused = Boolean(options.startPaused);
-
-          bootScreenEl.style.display = "flex";
-          bootScreenEl.style.opacity = "1";
-          bootScreenEl.style.visibility = "visible";
-
-          isBootPaused = initialPaused;
+          isBootPaused = false;
           isBootRunning = true;
-          bootResumeElapsedMs = initialElapsed;
-          syncLiveIndicatorState(isBootPaused);
+          syncLiveIndicatorState(false);
           startCliSpinnerLoop();
+          setBootProgressBar(0);
+          if (bootPercentEl) bootPercentEl.innerText = "0%";
 
-          const initialPct = TOTAL_BOOT_DURATION > 0
-            ? Math.min(100, Math.round((initialElapsed / TOTAL_BOOT_DURATION) * 100))
-            : 0;
-          setBootProgressBar(initialPct);
-          if (bootPercentEl) bootPercentEl.innerText = initialPct + "%";
-
-          const firstStepIdx = getStepIndexFromElapsed(initialElapsed);
-          const activeStepObj = bootSteps[firstStepIdx] || bootSteps[0] || { cmd: "./connect.sh", text: "Menghubungkan ke server pusat..." };
+          const firstStep = bootSteps[0] || { cmd: "./connect.sh", text: "Menghubungkan ke server pusat..." };
+          const initialStepText = firstStep.text;
           if (bootTextEl) {
-            bootTextEl.dataset.baseStepText = activeStepObj.text;
+            bootTextEl.dataset.baseStepText = initialStepText;
             bootTextEl.style.opacity = "1";
-            bootTextEl.innerText = activeStepObj.text;
+            bootTextEl.innerText = "";
           }
 
           publishBootState({
-            percent: initialPct,
-            elapsedMs: initialElapsed,
-            stepText: activeStepObj.text,
-            paused: isBootPaused,
-            active: !isBootPaused
+            percent: 0,
+            stepText: initialStepText,
+            paused: false,
+            active: true
           }, true);
 
-          let activeElapsed = initialElapsed;
+          const totalDuration = bootSteps.reduce((acc, step) => acc + step.duration, 0);
+          let activeElapsed = 0;
           let lastTickTime = performance.now();
           let lastStepIndex = -1;
-          let lastPublishedPercent = initialPct;
           let isFinished = false;
 
           startBootPauseStream();
+          typeBootStepText(0);
+
+          function getStepIndexFromElapsed(elapsedMs) {
+            let acc = 0;
+            for (let i = 0; i < bootSteps.length; i++) {
+              acc += bootSteps[i].duration;
+              if (elapsedMs < acc) return i;
+            }
+            return bootSteps.length - 1;
+          }
 
           function syncLogsUpToStep(targetIdx) {
             for (let i = lastStepIndex + 1; i <= targetIdx; i++) {
@@ -1455,20 +1386,6 @@
             }
           }
 
-          syncLogsUpToStep(firstStepIdx);
-          if (isBootPaused) {
-            renderPauseVisualState(true, initialPct);
-          }
-
-          bootResumeSignal = () => {
-            lastTickTime = performance.now();
-            if (activeElapsed < bootResumeElapsedMs) {
-              activeElapsed = bootResumeElapsedMs;
-            }
-            const resumedStepIdx = getStepIndexFromElapsed(activeElapsed);
-            syncLogsUpToStep(resumedStepIdx);
-          };
-
           function tickBoot() {
             if (isFinished) return;
 
@@ -1477,43 +1394,31 @@
             lastTickTime = now;
 
             if (!isBootPaused) {
-              activeElapsed = Math.min(activeElapsed + delta, TOTAL_BOOT_DURATION);
-              bootResumeElapsedMs = activeElapsed;
-            } else {
-              activeElapsed = Math.max(activeElapsed, bootResumeElapsedMs);
+              activeElapsed = Math.min(activeElapsed + delta, totalDuration);
             }
 
-            const progress = TOTAL_BOOT_DURATION > 0 ? Math.min((activeElapsed / TOTAL_BOOT_DURATION) * 100, 100) : 100;
+            const progress = totalDuration > 0 ? Math.min((activeElapsed / totalDuration) * 100, 100) : 100;
             const currentPercentRounded = Math.round(progress);
             const activeStepIdx = getStepIndexFromElapsed(activeElapsed);
-            const currentStepObj = bootSteps[activeStepIdx] || activeStepObj;
+            const activeStepObj = bootSteps[activeStepIdx] || firstStep;
 
             if (activeStepIdx > lastStepIndex) {
               syncLogsUpToStep(activeStepIdx);
             }
 
-            if (!isBootPaused) {
-              setBootProgressBar(progress);
-              if (bootPercentEl) bootPercentEl.innerText = currentPercentRounded + "%";
-            } else {
-              renderPauseVisualState(true, currentPercentRounded);
-            }
+            setBootProgressBar(progress);
+            if (bootPercentEl) bootPercentEl.innerText = currentPercentRounded + "%";
 
-            if (currentPercentRounded !== lastPublishedPercent) {
-              lastPublishedPercent = currentPercentRounded;
-              publishBootState({
-                percent: currentPercentRounded,
-                elapsedMs: activeElapsed,
-                stepText: currentStepObj.text,
-                paused: isBootPaused,
-                active: !isBootPaused && progress < 100
-              }, false);
-            }
+            publishBootState({
+              percent: currentPercentRounded,
+              stepText: activeStepObj.text,
+              paused: isBootPaused,
+              active: !isBootPaused && progress < 100
+            }, false);
 
             if (!isBootPaused && progress >= 100) {
               isFinished = true;
               isBootRunning = false;
-              bootResumeSignal = null;
               stopBootStepTypewriter();
               syncLiveIndicatorState(false);
               stopCliSpinnerLoop("✓", "#4ade80");
@@ -1521,7 +1426,6 @@
 
               publishBootState({
                 percent: 100,
-                elapsedMs: TOTAL_BOOT_DURATION,
                 stepText: "Memuat system...",
                 paused: false,
                 active: false
@@ -1530,11 +1434,6 @@
               if (typeof speakSystemReady === 'function') speakSystemReady();
               bootScreenEl.style.opacity = "0";
               bootScreenEl.style.visibility = "hidden";
-              setTimeout(() => {
-                if (bootScreenEl.style.visibility === "hidden") {
-                  bootScreenEl.style.display = "none";
-                }
-              }, 800);
               const mainContainer = document.querySelector('.container');
               if (mainContainer) mainContainer.classList.add('run-animation');
               if (typeof showNxToast === 'function') showNxToast("Sistem siap beroperasi secara maksimal!", "🟢");
@@ -1558,40 +1457,11 @@
             }
             lastTickTime = performance.now();
             if (!document.hidden) {
-              pollDashboardPauseState();
               tickBoot();
             }
           });
 
           requestAnimationFrame(tickBoot);
-        }
-
-        async function checkPersistentPauseOnLoad() {
-          try {
-            const res = await fetch(`${BOOT_SYNC_DB_URL}?t=${Date.now()}`, { cache: "no-store" });
-            if (!res.ok) return;
-            const data = await res.json();
-            if (!data || typeof data !== "object") return;
-
-            if (data.paused === true) {
-              const savedPercent = Math.max(0, Math.min(100, Number(data.percent ?? 0)));
-              const savedElapsed = (typeof data.elapsedMs === "number" && !Number.isNaN(data.elapsedMs))
-                ? Math.max(0, Math.min(TOTAL_BOOT_DURATION, Number(data.elapsedMs)))
-                : (savedPercent / 100) * TOTAL_BOOT_DURATION;
-
-              const initBtn = document.getElementById("init-btn");
-              if (initBtn) {
-                initBtn.style.opacity = "0.55";
-                initBtn.style.pointerEvents = "none";
-                initBtn.innerHTML = `<span style="color: #fbbf24;">[PAUSED BY DASHBOARD AT ${savedPercent}%]</span> <span class="tui-cursor"></span>`;
-              }
-
-              runBootSequence({
-                startElapsedMs: savedElapsed,
-                startPaused: true
-              });
-            }
-          } catch (e) {}
         }
 
         function updateClock() {
@@ -1610,7 +1480,12 @@
           setBootProgressBar(0);
           syncLiveIndicatorState(false);
           renderCliSpinnerSymbol("•", "#64748b");
-          checkPersistentPauseOnLoad();
+          publishBootState({
+            percent: 0,
+            stepText: "Menunggu inisialisasi manual...",
+            paused: false,
+            active: false
+          }, true);
 
           const portalInput = document.getElementById("portalOperatorNameInput");
           if (portalInput) {
