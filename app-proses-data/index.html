@@ -781,7 +781,6 @@
         let activePausePollTimer = null;
         let bootEventSource = null;
 
-        // Shared state untuk resume persis dari titik saat di-pause
         let bootResumeElapsedMs = 0;
         let bootResumeSignal = null;
 
@@ -1339,7 +1338,6 @@
           stopBootPauseListeners();
           pollDashboardPauseState();
 
-          // Polling cadangan agar perubahan pause/play selalu terdeteksi meski SSE terputus
           activePausePollTimer = setInterval(pollDashboardPauseState, 1200);
 
           if (typeof EventSource === "undefined") return;
