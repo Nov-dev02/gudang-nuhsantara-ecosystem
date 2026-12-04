@@ -101,10 +101,10 @@
             margin-right: 4px;
         }
 
-        /* Spinner busur memanjang & menguncup mulus ala tab browser */
+        /* Spinner busur biru persis video_1.mp4 */
         .root-spinner {
-            width: 28px;
-            height: 28px;
+            width: 26px;
+            height: 26px;
             margin: 14px auto 0;
             border: none !important;
             border-top-color: transparent !important;
@@ -116,12 +116,12 @@
         }
 
         .root-spinner .po-video-spinner-svg {
-            width: 28px;
-            height: 28px;
+            width: 26px;
+            height: 26px;
             display: block;
             overflow: visible;
             transform-origin: 50% 50%;
-            animation: poArcOrbit 1.35s linear infinite;
+            animation: poTabSpinOrbit 0.8s linear infinite;
         }
 
         .root-spinner .po-video-spinner-arc {
@@ -129,30 +129,16 @@
             stroke: #38bdf8;
             stroke-width: 2.8;
             stroke-linecap: round;
-            stroke-dasharray: 62.83;
-            stroke-dashoffset: 48;
-            transform-origin: 12px 12px;
-            animation: poArcSweep 1.85s ease-in-out infinite;
+            stroke-dasharray: 21 42;
+            stroke-dashoffset: 0;
         }
 
-        @keyframes poArcOrbit {
+        @keyframes poTabSpinOrbit {
             0% {
                 transform: rotate(0deg);
             }
             100% {
                 transform: rotate(360deg);
-            }
-        }
-
-        @keyframes poArcSweep {
-            0% {
-                stroke-dashoffset: 50;
-            }
-            50% {
-                stroke-dashoffset: 10;
-            }
-            100% {
-                stroke-dashoffset: 50;
             }
         }
     </style>
@@ -338,7 +324,7 @@
             setTimeout(() => {
                 cmdEl.textContent = "mount --session po-gudang";
                 statusEl.innerHTML = '<span class="root-ok">[ OK ]</span> Menyiapkan antarmuka kerja...';
-            }, 900);
+            }, 450);
         })();
     </script>
 
@@ -845,7 +831,7 @@
                 clearInterval(poll);
                 observer.disconnect();
                 selesaiSkeletonAppPo();
-            }, 5200);
+            }, 1500);
         }
 
         window.addEventListener('DOMContentLoaded', function() {
