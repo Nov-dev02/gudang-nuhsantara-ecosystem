@@ -101,7 +101,7 @@
             margin-right: 4px;
         }
 
-        /* Spinner busur biru sinkron dengan video_1.mp4 */
+        /* Spinner busur biru halus & mulus */
         .root-spinner {
             width: 26px;
             height: 26px;
@@ -121,7 +121,8 @@
             display: block;
             overflow: visible;
             transform-origin: 50% 50%;
-            animation: poThrobberRotate 0.75s linear infinite;
+            will-change: transform;
+            animation: poThrobberRotate 0.7s linear infinite;
         }
 
         .root-spinner .po-video-spinner-arc {
@@ -130,9 +131,10 @@
             stroke-width: 2.8;
             stroke-linecap: round;
             stroke-dasharray: 56.55;
-            stroke-dashoffset: 38;
+            stroke-dashoffset: 30;
             transform-origin: 12px 12px;
-            animation: poThrobberDash 0.75s ease-in-out infinite;
+            will-change: stroke-dashoffset;
+            animation: poThrobberDash 0.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
 
         @keyframes poThrobberRotate {
@@ -146,13 +148,13 @@
 
         @keyframes poThrobberDash {
             0% {
-                stroke-dashoffset: 42;
+                stroke-dashoffset: 36;
             }
             50% {
-                stroke-dashoffset: 22;
+                stroke-dashoffset: 24;
             }
             100% {
-                stroke-dashoffset: 42;
+                stroke-dashoffset: 36;
             }
         }
     </style>
