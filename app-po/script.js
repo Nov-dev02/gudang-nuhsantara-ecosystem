@@ -1024,7 +1024,7 @@ async function handleLogin() {
 function getGoogleClientId() {
     const onloadEl = document.getElementById('g_id_onload');
     const attrClientId = onloadEl ? onloadEl.getAttribute('data-client_id') : '';
-    return (attrClientId || "698331638433-4ed4d0okpc28i5na8tvrt18f0ftqs2d1.apps.googleusercontent.com").trim();
+    return (attrClientId || "262799849619-nh0rajuk34s01qajcs1no755tqua6se3.apps.googleusercontent.com").trim();
 }
 
 function initGoogleIdentityProvider() {
