@@ -101,10 +101,10 @@
             margin-right: 4px;
         }
 
-        /* Spinner busur biru halus & mulus */
+        /* Spinner busur biru ala GitHub / Android */
         .root-spinner {
-            width: 26px;
-            height: 26px;
+            width: 28px;
+            height: 28px;
             margin: 14px auto 0;
             border: none !important;
             border-top-color: transparent !important;
@@ -115,29 +115,29 @@
             animation: none !important;
         }
 
-        .root-spinner .po-video-spinner-svg {
-            width: 26px;
-            height: 26px;
+        .root-spinner .gh-spinner-svg {
+            width: 28px;
+            height: 28px;
             display: block;
             overflow: visible;
             transform-origin: 50% 50%;
             will-change: transform;
-            animation: poThrobberRotate 0.7s linear infinite;
+            animation: ghSpinnerRotate 0.85s linear infinite;
         }
 
-        .root-spinner .po-video-spinner-arc {
+        .root-spinner .gh-spinner-arc {
             fill: none;
-            stroke: #38bdf8;
-            stroke-width: 2.8;
+            stroke: #3b82f6;
+            stroke-width: 2.6;
             stroke-linecap: round;
-            stroke-dasharray: 56.55;
-            stroke-dashoffset: 30;
+            stroke-dasharray: 62.83;
+            stroke-dashoffset: 48;
             transform-origin: 12px 12px;
             will-change: stroke-dashoffset;
-            animation: poThrobberDash 0.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            animation: ghSpinnerArc 1.2s ease-in-out infinite;
         }
 
-        @keyframes poThrobberRotate {
+        @keyframes ghSpinnerRotate {
             0% {
                 transform: rotate(0deg);
             }
@@ -146,15 +146,15 @@
             }
         }
 
-        @keyframes poThrobberDash {
+        @keyframes ghSpinnerArc {
             0% {
-                stroke-dashoffset: 36;
+                stroke-dashoffset: 54;
             }
             50% {
-                stroke-dashoffset: 24;
+                stroke-dashoffset: 18;
             }
             100% {
-                stroke-dashoffset: 36;
+                stroke-dashoffset: 54;
             }
         }
     </style>
@@ -324,8 +324,8 @@
             </p>
 
             <div class="native-spinner root-spinner" aria-label="Loading">
-                <svg class="po-video-spinner-svg" viewBox="0 0 24 24">
-                    <circle class="po-video-spinner-arc" cx="12" cy="12" r="9"></circle>
+                <svg class="gh-spinner-svg" viewBox="0 0 24 24">
+                    <circle class="gh-spinner-arc" cx="12" cy="12" r="10"></circle>
                 </svg>
             </div>
         </div>
