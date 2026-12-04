@@ -763,7 +763,7 @@
 
       <script src="script.js"></script>
 
-      <!-- SCRIPT LOGIKA UI HALAMAN + SINKRONISASI BOOT DASHBOARD (PERSIST REFRESH + REAL-TIME STREAM PAUSE/PLAY) -->
+      <!-- SCRIPT LOGIKA UI HALAMAN + SINKRONISASI BOOT DASHBOARD (RESET KE GATE AWAL SAAT REFRESH / HARD REFRESH) -->
       <script>
         const SHIFT_ROTATION = ["DWI", "ERIKA", "IRGI"];
         const ANCHOR_MONDAY = new Date(2026, 9, 26);
@@ -784,35 +784,17 @@
         let activePausePollTimer = null;
         let bootEventSource = null;
 
-  const bootSteps = [
-  { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 5000 },
-  { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 4000 },
-  { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 5000 },
-  { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 5000 },
-  { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 4000 },
-  { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 4500 },
-  { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 1500 }
-];
+        const bootSteps = [
+          { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 5000 },
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 4000 },
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 5000 },
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 5000 },
+          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 4000 },
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 4500 },
+          { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 1500 }
+        ];
 
         const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
-
-        function readSavedBootSession() {
-          try {
-            const raw = sessionStorage.getItem(BOOT_SESSION_STORAGE_KEY);
-            if (!raw) return null;
-            const parsed = JSON.parse(raw);
-            if (!parsed || typeof parsed !== "object") return null;
-            return {
-              percent: Math.max(0, Math.min(100, Number(parsed.percent ?? 0))),
-              stepText: String(parsed.stepText || "Menunggu inisialisasi manual..."),
-              paused: Boolean(parsed.paused),
-              active: Boolean(parsed.active),
-              updatedAt: Number(parsed.updatedAt || 0)
-            };
-          } catch (e) {
-            return null;
-          }
-        }
 
         function writeSavedBootSession(payload) {
           try {
@@ -826,22 +808,10 @@
           } catch (e) {}
         }
 
-        async function fetchRemoteBootSnapshot() {
+        function resetSavedBootSession() {
           try {
-            const res = await fetch(`${BOOT_SYNC_DB_URL}?t=${Date.now()}`, { cache: "no-store" });
-            if (!res.ok) return null;
-            const data = await res.json();
-            if (!data || typeof data !== "object") return null;
-            return {
-              percent: Math.max(0, Math.min(100, Number(data.percent ?? 0))),
-              stepText: String(data.stepText || "Menunggu inisialisasi manual..."),
-              paused: Boolean(data.paused),
-              active: Boolean(data.active),
-              updatedAt: Number(data.updatedAt || 0)
-            };
-          } catch (e) {
-            return null;
-          }
+            sessionStorage.removeItem(BOOT_SESSION_STORAGE_KEY);
+          } catch (e) {}
         }
 
         /* TYPEWRITER SYSTEM LOG PORTAL (TERKUNCI HINGGA BARIS TERAKHIR SELESAI) */
@@ -894,6 +864,29 @@
               hintEl.textContent = "TTY1 :: INPUT_UNLOCKED";
               hintEl.style.color = "#4ade80";
             }
+          }
+        }
+
+        function showPortalGateInitialState() {
+          const gateEl = document.getElementById("tap-to-enter-gate");
+          const bootScreenEl = document.getElementById("boot-screen");
+          const inputEl = document.getElementById("portalOperatorNameInput");
+
+          if (gateEl) {
+            gateEl.style.transition = "opacity 0.5s ease";
+            gateEl.style.display = "flex";
+            gateEl.style.opacity = "1";
+            gateEl.style.pointerEvents = "auto";
+          }
+
+          if (bootScreenEl) {
+            bootScreenEl.style.display = "flex";
+            bootScreenEl.style.opacity = "1";
+            bootScreenEl.style.visibility = "visible";
+          }
+
+          if (inputEl) {
+            inputEl.value = "";
           }
         }
 
@@ -959,15 +952,6 @@
           }
 
           typeNextChar();
-        }
-
-        function hidePortalGateImmediately() {
-          const gateEl = document.getElementById("tap-to-enter-gate");
-          if (!gateEl) return;
-          gateEl.style.transition = "none";
-          gateEl.style.pointerEvents = "none";
-          gateEl.style.opacity = "0";
-          gateEl.style.display = "none";
         }
 
         function submitKaliRootPortal() {
@@ -1198,6 +1182,7 @@
           consoleEl.innerHTML = `
             <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~</span>$ uname -srm && id -un</div>
             <div class="tui-line" style="color: #64748b;">Linux 6.8.0-engine x86_64 • user=operator_node</div>
+            <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ./pipeline.sh --standby</div>
           `;
           updateTelemetryStage(-1, false);
         }
@@ -1570,74 +1555,53 @@
         }
         setInterval(updateClock, 1000);
 
-        window.addEventListener("load", async () => {
+        window.addEventListener("load", () => {
           updateClock();
           setWeeklyOperator();
 
-          const localSaved = readSavedBootSession();
-          const remoteSnap = await fetchRemoteBootSnapshot();
+          // SETIAP REFRESH / HARD REFRESH: RESET STATE & KEMBALIKAN KE HALAMAN GATE AWAL
+          stopBootPauseListeners();
+          stopBootStepTypewriter();
+          isBootRunning = false;
+          isBootPaused = false;
+          currentBootPercent = 0;
+          currentBootStepText = "Menunggu inisialisasi manual...";
 
-          let candidate = localSaved;
-          if (remoteSnap && (!localSaved || remoteSnap.updatedAt >= localSaved.updatedAt)) {
-            candidate = remoteSnap;
+          resetSavedBootSession();
+          resetCliConsole();
+          setBootProgressBar(0);
+          syncLiveIndicatorState(false);
+          renderCliSpinnerSymbol("•", "#64748b");
+
+          const bootPercentEl = document.getElementById("boot-percent-text");
+          const bootTextEl = document.getElementById("boot-text");
+          const statusLabelEl = document.getElementById("kali-cli-status-label");
+          const initBtn = document.getElementById("init-btn");
+
+          if (bootPercentEl) bootPercentEl.innerText = "0%";
+          if (bootTextEl) {
+            bootTextEl.dataset.baseStepText = "Menunggu inisialisasi manual...";
+            bootTextEl.innerText = "Menunggu inisialisasi manual...";
+          }
+          if (statusLabelEl) {
+            statusLabelEl.innerText = "THREAD: STANDBY";
+            statusLabelEl.style.color = "#94a3b8";
+          }
+          if (initBtn) {
+            initBtn.style.opacity = "1";
+            initBtn.style.pointerEvents = "auto";
+            initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>`;
           }
 
-          if (candidate && candidate.paused) {
-            hidePortalGateImmediately();
-            const initBtn = document.getElementById("init-btn");
-            const statusLabelEl = document.getElementById("kali-cli-status-label");
-            if (initBtn) {
-              initBtn.style.opacity = "0.55";
-              initBtn.style.pointerEvents = "none";
-              initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
-            }
-            if (statusLabelEl) {
-              statusLabelEl.innerText = "THREAD: ACTIVE";
-              statusLabelEl.style.color = "#4ade80";
-            }
-            runBootSequence({
-              resumePercent: candidate.percent,
-              resumePaused: true
-            });
-          } else if (candidate && (candidate.active || candidate.percent > 0) && candidate.percent < 100) {
-            hidePortalGateImmediately();
-            const initBtn = document.getElementById("init-btn");
-            const statusLabelEl = document.getElementById("kali-cli-status-label");
-            if (initBtn) {
-              initBtn.style.opacity = "0.55";
-              initBtn.style.pointerEvents = "none";
-              initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
-            }
-            if (statusLabelEl) {
-              statusLabelEl.innerText = "THREAD: ACTIVE";
-              statusLabelEl.style.color = "#4ade80";
-            }
-            runBootSequence({
-              resumePercent: candidate.percent,
-              resumePaused: false
-            });
-          } else if (candidate && candidate.percent >= 100 && !candidate.active) {
-            hidePortalGateImmediately();
-            const bootScreenEl = document.getElementById("boot-screen");
-            if (bootScreenEl) {
-              bootScreenEl.style.display = "none";
-            }
-            setBootProgressBar(100);
-            const pctEl = document.getElementById("boot-percent-text");
-            if (pctEl) pctEl.innerText = "100%";
-            if (typeof initTextFadeRotator === 'function') initTextFadeRotator();
-          } else {
-            startPortalSystemTypewriter();
-            setBootProgressBar(0);
-            syncLiveIndicatorState(false);
-            renderCliSpinnerSymbol("•", "#64748b");
-            publishBootState({
-              percent: 0,
-              stepText: "Menunggu inisialisasi manual...",
-              paused: false,
-              active: false
-            }, true);
-          }
+          showPortalGateInitialState();
+          startPortalSystemTypewriter();
+
+          publishBootState({
+            percent: 0,
+            stepText: "Menunggu inisialisasi manual...",
+            paused: false,
+            active: false
+          }, true);
 
           const portalInput = document.getElementById("portalOperatorNameInput");
           if (portalInput) {
