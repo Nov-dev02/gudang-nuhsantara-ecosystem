@@ -1253,6 +1253,9 @@
               <button type="button" onclick="bersihkanRiwayatLogin()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; padding: 7px 11px; border-radius: 8px; cursor: pointer; font-family: monospace; font-size: 10.5px; font-weight: bold;">
                 <i class="fa-solid fa-trash-can"></i> Bersihkan Riwayat Login
               </button>
+              <button type="button" onclick="hapusSemuaRoomChat()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; padding: 7px 11px; border-radius: 8px; cursor: pointer; font-family: monospace; font-size: 10.5px; font-weight: bold;">
+                <i class="fa-solid fa-bomb"></i> Hapus Semua Room Chat
+              </button>
             </div>
           </div>
         </div>
@@ -1398,11 +1401,23 @@
             <span class="kali-win-path">root@kali:0.0.0.0:4444/cs-socket</span>
             <span>SOCK</span>
           </div>
-          <div class="section-title"><i class="fa-solid fa-headset"></i> $ nc -lkvp 4444 # PUSAT LIVE CHAT BANTUAN STAF</div>
+          <div class="section-title" style="justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <span><i class="fa-solid fa-headset"></i> $ nc -lkvp 4444 # PUSAT LIVE CHAT BANTUAN STAF</span>
+            <button type="button" onclick="hapusSemuaRoomChat()" style="background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #f87171; padding: 5px 11px; border-radius: 7px; cursor: pointer; font-family: monospace; font-size: 10.5px; font-weight: bold;">
+              <i class="fa-solid fa-bomb"></i> Hapus Semua Room
+            </button>
+          </div>
 
           <div class="chat-layout">
-            <div class="chat-rooms-list" id="chatRoomsList">
-              <div style="padding: 15px; color: var(--text-desc); text-align: center; font-size: 11px;">Memuat percakapan...</div>
+            <div style="display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0;">
+              <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                <button type="button" id="btnFilterChatALL" onclick="setFilterChatRoom('ALL')" class="btn-accent-bio" style="flex: 1; padding: 5px 7px; border-radius: 7px; font-size: 10px;">Semua</button>
+                <button type="button" id="btnFilterChatUNREAD" onclick="setFilterChatRoom('UNREAD')" class="btn-shortcut" style="flex: 1; padding: 5px 7px; border-radius: 7px; font-size: 10px;">Belum Dibaca</button>
+                <button type="button" id="btnFilterChatTOKEN" onclick="setFilterChatRoom('TOKEN')" class="btn-shortcut" style="flex: 1; padding: 5px 7px; border-radius: 7px; font-size: 10px;">Req Token</button>
+              </div>
+              <div class="chat-rooms-list" id="chatRoomsList" style="flex: 1; height: auto;">
+                <div style="padding: 15px; color: var(--text-desc); text-align: center; font-size: 11px;">Memuat percakapan...</div>
+              </div>
             </div>
 
             <div class="chat-box-area">
@@ -1410,7 +1425,7 @@
                 <span id="activeChatTitle" style="color: #fff; font-weight: bold;">Pilih ruang chat staf di sebelah kiri</span>
                 <div style="display: flex; align-items: center; gap: 10px;">
                   <span id="typingIndicatorOwner" style="color: var(--accent-green); font-size: 10.5px; font-style: italic; display: none;">Staf sedang mengetik...</span>
-                  <button onclick="hapusSemuaChatOwner()" title="Hapus Semua Percakapan dengan Staf Ini" style="background: none; border: none; color: #ef4444; font-size: 14px; cursor: pointer;"><i class="fa-solid fa-trash-can"></i></button>
+                  <button type="button" onclick="hapusSemuaChatOwner()" title="Hapus Semua Percakapan dengan Staf Ini" style="background: none; border: none; color: #ef4444; font-size: 14px; cursor: pointer;"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
               </div>
 
@@ -1418,9 +1433,16 @@
                 <div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada ruang chat yang dipilih.</div>
               </div>
 
+              <div id="chatQuickReplyBar" style="padding: 7px 12px; background: rgba(7, 11, 14, 0.85); border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 6px; overflow-x: auto; white-space: nowrap;">
+                <button type="button" onclick="kirimQuickReply('Silakan refresh halaman dan coba login kembali ya.')" class="btn-shortcut" style="padding: 4px 9px; font-size: 10px; border-radius: 999px;">↻ Refresh &amp; Coba Lagi</button>
+                <button type="button" onclick="kirimQuickReply('Baik, sedang kami cek segera. Mohon ditunggu ya.')" class="btn-shortcut" style="padding: 4px 9px; font-size: 10px; border-radius: 999px;">🔍 Sedang Dicek</button>
+                <button type="button" onclick="kirimQuickReply('Permintaan token sedang diproses, silakan cek pesan berikutnya.')" class="btn-shortcut" style="padding: 4px 9px; font-size: 10px; border-radius: 999px;">🔑 Proses Token</button>
+                <button type="button" onclick="kirimQuickReply('Siap, terima kasih atas laporannya rekan tim!')" class="btn-shortcut" style="padding: 4px 9px; font-size: 10px; border-radius: 999px;">👍 Siap / Terima Kasih</button>
+              </div>
+
               <div class="chat-input-row">
                 <input type="text" id="inputOwnerChat" placeholder="Ketik balasan sebagai root..." oninput="handleOwnerTyping()" onkeypress="if(event.key === 'Enter') kirimBalasanOwner()" />
-                <button onclick="kirimBalasanOwner()" class="btn-accent-primary" style="padding: 9px 16px; border-radius: 9px; font-size: 11.5px;">Kirim</button>
+                <button type="button" onclick="kirimBalasanOwner()" class="btn-accent-primary" style="padding: 9px 16px; border-radius: 9px; font-size: 11.5px;">Kirim</button>
               </div>
             </div>
           </div>
@@ -1636,6 +1658,7 @@
 
     const notifiedStaffMsgKeys = new Set();
     let isFirstChatLoad = true;
+    let chatRoomFilter = "ALL";
     let globalMaintenanceActive = false;
     let pendingMaintenanceTargetState = null;
     let globalServerOnline = true;
@@ -1692,7 +1715,6 @@
     let cachedReviews = [];
     let droneBubbleTimer = null;
 
-    // --- DATABASE INSPECTOR & TOTAL DATA CLOUD ---
     function countNodeRecords(rawData) {
       if (!rawData) return 0;
       if (Array.isArray(rawData)) return rawData.filter(x => x !== null && x !== undefined).length;
@@ -1737,7 +1759,6 @@
       } catch (e) {}
     }
 
-    // --- SWITCH 2 FUNGSI: MODE MAINTENANCE SYSTEM (ON / OFF) ---
     function renderMaintenanceSwitchUI(isActive) {
       globalMaintenanceActive = Boolean(isActive);
       const controlEl = document.getElementById("maintenanceSwitchControl");
@@ -1847,7 +1868,6 @@
       }
     }
 
-    // --- SWITCH 2 FUNGSI: KONEKSI SERVER REALTIME (ON / OFF) ---
     function renderServerConnectionSwitchUI(isOnline) {
       globalServerOnline = Boolean(isOnline);
       const controlEl = document.getElementById("serverConnSwitchControl");
@@ -1955,7 +1975,6 @@
       } catch (e) {}
     }
 
-    // --- KONTROL 1 TOMBOL 2 FUNGSI: PAUSE / PLAY BOOT PROSES DATA ---
     function syncSingleBootToggleButtonUI(isPaused) {
       const btn = document.getElementById("btnToggleBootApp");
       const icon = document.getElementById("iconToggleBootApp");
@@ -3248,6 +3267,69 @@
       } catch (e) { showDashboardToast("Gagal mengosongkan riwayat!", false); }
     }
 
+    window.setFilterChatRoom = function(mode) {
+      chatRoomFilter = mode || "ALL";
+      ["ALL", "UNREAD", "TOKEN"].forEach(m => {
+        const btn = document.getElementById(`btnFilterChat${m}`);
+        if (!btn) return;
+        const active = btn.id === `btnFilterChat${chatRoomFilter}`;
+        btn.className = active ? "btn-accent-bio" : "btn-shortcut";
+      });
+      muatDaftarChatStaf();
+    };
+
+    window.hapusSemuaRoomChat = async function() {
+      const yakin = await tampilkanDashboardConfirm({
+        title: "HAPUS SEMUA ROOM CHAT",
+        message: "PERINGATAN: Ini akan menghapus SELURUH room chat dan semua riwayat pesan CS dari seluruh staf secara permanen. Lanjutkan?",
+        confirmText: "Hapus Semua Room",
+        cancelText: "Batal",
+        danger: true
+      });
+      if (!yakin) return;
+
+      try {
+        const res = await fetch(CLOUD_CHATS_ENDPOINT, { method: "DELETE" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
+        activeStaffRoom = null;
+        activeStaffName = "";
+        notifiedStaffMsgKeys.clear();
+        const titleEl = document.getElementById("activeChatTitle");
+        const msgEl = document.getElementById("chatMessagesContainer");
+        if (titleEl) titleEl.innerText = "Pilih ruang chat staf di sebelah kiri";
+        if (msgEl) msgEl.innerHTML = `<div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada ruang chat yang dipilih.</div>`;
+
+        await catatLogAktivitas("Menghapus SELURUH room chat CS staf");
+        showDashboardToast("Semua room chat CS berhasil dihapus!", true);
+        muatDaftarChatStaf();
+        muatAuditLogs();
+        muatDatabaseInspector();
+      } catch (e) {
+        showDashboardToast("Gagal menghapus semua room chat!", false);
+      }
+    };
+
+    window.kirimQuickReply = async function(presetText) {
+      if (!activeStaffRoom) {
+        showDashboardToast("Pilih ruang chat staf terlebih dahulu!", false);
+        return;
+      }
+      const text = String(presetText || "").trim();
+      if (!text) return;
+      try {
+        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sender: "owner", text, time: Date.now(), read: false })
+        });
+        showDashboardToast("Balasan cepat terkirim.", true);
+        muatDaftarChatStaf();
+      } catch (e) {
+        showDashboardToast("Gagal mengirim balasan cepat!", false);
+      }
+    };
+
     async function muatDaftarChatStaf() {
       try {
         const res = await fetch(CLOUD_CHATS_ENDPOINT + "?t=" + Date.now());
@@ -3270,10 +3352,13 @@
           return;
         }
 
+        let displayedCount = 0;
+
         staffKeys.forEach(staffId => {
           const room = data[staffId] || {};
           const displayLabel = room.staffName || staffId;
           const messages = room.messages || {};
+          const hasPendingToken = Boolean(room.token_request && room.token_request.status === 'pending');
           let unreadCount = 0;
           let lastMsg = "Memulai percakapan...";
 
@@ -3296,17 +3381,30 @@
           totalUnread += unreadCount;
           if (activeStaffRoom === staffId) muatIsiPesanChat(staffId, messages, room.token_request);
 
+          const passesFilter =
+            chatRoomFilter === "ALL" ||
+            (chatRoomFilter === "UNREAD" && unreadCount > 0) ||
+            (chatRoomFilter === "TOKEN" && hasPendingToken);
+
+          if (!passesFilter) return;
+          displayedCount++;
+
           const safeId = escapeHtml(staffId);
+          const tokenBadge = hasPendingToken
+            ? `<span style="background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.55); color: #fbbf24; font-size: 9px; padding: 1px 5px; border-radius: 6px; margin-left: 4px;">TOKEN</span>`
+            : "";
 
           html += `
             <div class="chat-room-item ${activeStaffRoom === staffId ? 'active' : ''}" style="display: flex; justify-content: space-between; align-items: center;">
               <div onclick="pilihRuangChatById('${safeId}')" style="flex: 1; min-width: 0; cursor: pointer;">
-                <b style="color: #fff; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(displayLabel)}</b>
+                <b style="color: #fff; display: flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <span style="overflow: hidden; text-overflow: ellipsis;">${escapeHtml(displayLabel)}</span>${tokenBadge}
+                </b>
                 <span style="font-size: 10px; color: var(--text-desc); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(lastMsg.substring(0, 18))}...</span>
               </div>
               <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
                 ${unreadCount > 0 ? `<span style="background: #ef4444; color: #fff; font-size: 9px; padding: 2px 6px; border-radius: 10px;">${unreadCount}</span>` : ''}
-                <button onclick="event.stopPropagation(); hapusRoomChatStafById('${safeId}')" title="Hapus Room Chat" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px; padding: 4px;"><i class="fa-solid fa-trash-can"></i></button>
+                <button type="button" onclick="event.stopPropagation(); hapusRoomChatStafById('${safeId}')" title="Hapus Room Chat" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px; padding: 4px;"><i class="fa-solid fa-trash-can"></i></button>
               </div>
             </div>
           `;
@@ -3320,7 +3418,9 @@
 
         if (roomsEl) roomsEl.innerText = `${staffKeys.length} Room`;
         if (unreadSubEl) unreadSubEl.innerText = totalUnread > 0 ? `${totalUnread} pesan belum dibaca` : "Semua pesan terbaca";
-        roomsListEl.innerHTML = html;
+        roomsListEl.innerHTML = displayedCount > 0
+          ? html
+          : `<div style="padding: 15px; color: var(--text-desc); text-align: center; font-size: 11px;">Tidak ada room untuk filter ini.</div>`;
 
         [document.getElementById('sidebarChatBadge'), document.getElementById('mobileChatBadge')].forEach(el => {
           if (!el) return;
@@ -3994,110 +4094,96 @@
             globalExpiryDate = decodedDate;
             const isPast = decodedDate.getTime() <= Date.now();
             document.getElementById('nxExpiryText').innerText = isPast
-              ? "KEDALUWARSA (" + decodedDate.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) + " WIB)"
-              : decodedDate.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) + " WIB";
+              ? "KEDALUWARSA (" + decodedDate.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) + ")"
+              : decodedDate.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
             document.getElementById('nxExpiryText').style.color = isPast ? "#ef4444" : "var(--accent-green)";
-          } else {
-            document.getElementById('nxExpiryText').innerText = "Token aktif";
-            document.getElementById('nxExpiryText').style.color = "var(--accent-green)";
+            return;
           }
-        } else {
-          document.getElementById('nxExpiryText').innerText = "Belum disetel";
-          document.getElementById('nxExpiryText').style.color = "var(--accent-green)";
         }
-      } catch (e) {
-        document.getElementById('nxExpiryText').innerText = "Gagal memuat";
-      }
+        document.getElementById('nxExpiryText').innerText = "Belum disetel";
+        document.getElementById('nxExpiryText').style.color = "#94a3b8";
+      } catch (e) { document.getElementById('nxExpiryText').innerText = "Gagal memeriksa"; }
     }
 
     function tutupPanelNx() { document.getElementById('nxPanelModal').style.display = 'none'; }
 
     async function kunciSistemSementara() {
-      const yakin = await tampilkanDashboardConfirm({
-        title: "KUNCI SEMENTARA",
-        message: "Kunci akses aplikasi sementara untuk App PO & Proses Data dan tandai masa aktif kedaluwarsa?",
-        confirmText: "Kunci",
-        cancelText: "Batal",
-        danger: true
-      });
+      const yakin = await tampilkanDashboardConfirm({ title: "KUNCI SEMENTARA", message: "Kunci aplikasi sementara (token kedaluwarsa)? Staf dapat memperpanjang masa aktif via chat.", confirmText: "Kunci Sementara", cancelText: "Batal", danger: true });
       if (!yakin) return;
       try {
-        const currentRes = await fetch(CLOUD_LICENSE_ENDPOINT + "?t=" + Date.now());
-        const currentData = (await currentRes.json()) || {};
+        let currentToken = "";
+        try {
+          const res = await fetch(CLOUD_LICENSE_ENDPOINT + "?t=" + Date.now());
+          const data = await res.json();
+          if (data && data.token) currentToken = data.token;
+        } catch (_) {}
         const expiredToken = generateExpiredNxToken();
-        const expiredIso = new Date(Date.now() - 1000).toISOString();
-
         await fetch(CLOUD_LICENSE_ENDPOINT, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            token: expiredToken,
+            prev_token: currentToken,
             locked: true,
             permanent: false,
             maintenance: false,
             status: "LOCKED_TEMP",
-            prev_token: currentData.prev_token || currentData.token || null,
-            token: expiredToken,
-            expiry: expiredIso,
+            expiry: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
             locked_at: Date.now()
           })
         });
-
         globalLicenseLockedTemp = true;
-        globalExpiryDate = new Date(Date.now() - 1000);
+        globalExpiryDate = null;
         renderMaintenanceSwitchUI(false);
-        await catatLogAktivitas("Mengaktifkan Kunci Sementara sistem & menandai token kedaluwarsa");
-        showDashboardToast("Sistem dikunci sementara & status masa aktif menjadi KEDALUWARSA!", true);
-        tutupPanelNx();
-        initCommandCenterHUD();
-        muatAuditLogs();
-      } catch (e) {
-        showDashboardToast("Gagal mengunci sistem!", false);
-      }
+        await catatLogAktivitas("Mengunci sistem sementara oleh System");
+        showDashboardToast("Sistem dikunci sementara!", true);
+        initCommandCenterHUD(); muatAuditLogs();
+      } catch (e) {}
     }
 
     async function kunciSistemPermanen() {
-      const yakin = await tampilkanDashboardConfirm({ title: "KUNCI PERMANEN", message: "PERINGATAN: Kunci sistem secara permanen di seluruh aplikasi?", confirmText: "Kunci Permanen", cancelText: "Batal", danger: true });
+      const yakin = await tampilkanDashboardConfirm({ title: "KUNCI PERMANEN", message: "PERINGATAN: Kunci aplikasi secara PERMANEN? Akses staf akan diblokir total.", confirmText: "Kunci Permanen", cancelText: "Batal", danger: true });
       if (!yakin) return;
       try {
-        await fetch(CLOUD_LICENSE_ENDPOINT, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ permanent: true, locked: true, maintenance: false, status: "LOCKED_PERM", locked_at: Date.now() }) });
+        await fetch(CLOUD_LICENSE_ENDPOINT, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ permanent: true, locked: true, maintenance: false, status: "LOCKED_PERM", locked_at: Date.now() })
+        });
         renderMaintenanceSwitchUI(false);
-        await catatLogAktivitas("Mengaktifkan Kunci Permanen sistem");
-        showDashboardToast("Sistem dikunci permanen di seluruh aplikasi!", true);
-        tutupPanelNx(); initCommandCenterHUD(); muatAuditLogs();
-      } catch (e) { showDashboardToast("Gagal mengunci sistem!", false); }
+        await catatLogAktivitas("Mengunci sistem secara PERMANEN oleh System");
+        showDashboardToast("Sistem dikunci secara permanen!", true);
+        initCommandCenterHUD(); muatAuditLogs();
+      } catch (e) {}
     }
 
     async function paksaUpdateAplikasi() {
-      const yakin = await tampilkanDashboardConfirm({ title: "PAKSA UPDATE APLIKASI", message: "Paksa refresh & muat ulang cache di seluruh perangkat staf?", confirmText: "Paksa Update", cancelText: "Batal", danger: true });
+      const yakin = await tampilkanDashboardConfirm({ title: "PAKSA UPDATE APLIKASI", message: "Paksa seluruh perangkat staf melakukan update versi terbaru sekarang?", confirmText: "Paksa Update", cancelText: "Batal", danger: true });
       if (!yakin) return;
       try {
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/force_update.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ timestamp: Date.now() }) });
-        await catatLogAktivitas("Memicu Paksa Update aplikasi untuk seluruh staf");
-        showDashboardToast("Sinyal paksa update telah dikirim ke seluruh staf!", true);
+        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/force_update.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ triggered_at: Date.now(), version: Date.now() }) });
+        await catatLogAktivitas("Memicu Paksa Update aplikasi ke seluruh staf");
+        showDashboardToast("Perintah Paksa Update berhasil dikirim!", true);
         muatAuditLogs();
-      } catch (e) { showDashboardToast("Gagal mengirim sinyal update!", false); }
+      } catch (e) {}
     }
 
-    function showDashboardToast(message, isSuccess = true) {
-      const existing = document.getElementById('dashboard-custom-toast');
-      if (existing) existing.remove();
-      const toast = document.createElement('div');
-      toast.id = 'dashboard-custom-toast';
+    function showDashboardToast(msg, isSuccess = true) {
+      const toast = document.createElement("div");
+      toast.innerHTML = `<i class="fa-solid ${isSuccess ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i> <span>${escapeHtml(msg)}</span>`;
       toast.style.cssText = `
-        position: fixed; bottom: 20px; right: 20px;
-        background: ${isSuccess ? 'rgba(13, 21, 28, 0.96)' : 'rgba(127, 29, 29, 0.95)'};
-        border: 1.5px solid ${isSuccess ? 'var(--accent-green)' : '#ef4444'}; color: #fff;
-        padding: 12px 16px; border-radius: 12px; font-family: monospace; font-size: 11.5px;
-        z-index: 2147483647; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
-        display: flex; align-items: center; gap: 10px;
+        position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+        background: ${isSuccess ? 'rgba(13, 21, 28, 0.96)' : 'rgba(220, 38, 38, 0.96)'};
+        border: 1px solid ${isSuccess ? 'var(--accent-green)' : '#f87171'};
+        color: #fff; padding: 11px 18px; border-radius: 10px; font-family: monospace; font-size: 11.5px;
+        display: flex; align-items: center; gap: 8px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+        z-index: 2147483647; opacity: 0; transition: all 0.3s ease; font-weight: bold;
       `;
-      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
       document.body.appendChild(toast);
-      setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
+      setTimeout(() => { toast.style.transform = "translateX(-50%) translateY(0)"; toast.style.opacity = "1"; }, 50);
+      setTimeout(() => { toast.style.transform = "translateX(-50%) translateY(20px)"; toast.style.opacity = "0"; setTimeout(() => toast.remove(), 300); }, 3200);
     }
 
-    document.getElementById('splashPinInput')?.addEventListener('keypress', function(e) { if (e.key === 'Enter') verifikasiSplashPin(); });
-    document.getElementById('adminPinInput')?.addEventListener('keypress', function(e) { if (e.key === 'Enter') verifikasiPinAdmin(); });
+    document.getElementById('splashPinInput').addEventListener('keypress', e => { if (e.key === 'Enter') verifikasiSplashPin(); });
+    document.getElementById('adminPinInput').addEventListener('keypress', e => { if (e.key === 'Enter') verifikasiPinAdmin(); });
   </script>
 </body>
 </html>
