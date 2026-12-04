@@ -5,8 +5,7 @@ const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 
 // ==========================================
-// 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
-// Isi apiKey dari Firebase Console -> Project Settings -> General -> Your apps
+// 🔐 FIREBASE AUTH CONFIG (REGISTER, LOGIN & GOOGLE)
 // ==========================================
 const FIREBASE_AUTH_CONFIG = {
     apiKey: "AIzaSyCOT-wtQZozXJXbwiwEVCAHAbsfAleuZzI",
@@ -14,14 +13,13 @@ const FIREBASE_AUTH_CONFIG = {
     databaseURL: FIREBASE_RTDB_URL
 };
 
+let firebaseAuthInstance = null;
 let masterBarang = [];
 let html5QrCode = null;
 let isScannerActive = false;
 let stitchAudioCtx = null;
 let currentEditRowIndex = null;
 let currentAuthMode = "login";
-let googleGsiInitialized = false;
-let googleTokenClient = null;
 
 // ==========================================
 // 🛡️ MODAL INFO KEAMANAN LOGIN (NON-SPREADSHEET)
@@ -598,8 +596,8 @@ window.onload = function() {
     initPoThemeSystem();
     initKeamananLoginModal();
     cekPembaruanAplikasi();
+    initFirebaseAuthSdk();
     switchAuthMode("login");
-    initGoogleIdentityProvider();
 
     const today = getLocalDateString();
     const poTanggal = document.getElementById('poTanggal');
@@ -635,7 +633,7 @@ function tampilkanLogin() {
     if (loginSec) loginSec.classList.remove('hidden');
     if (poSec) poSec.classList.add('hidden');
     switchAuthMode("login");
-    initGoogleIdentityProvider();
+    initFirebaseAuthSdk();
 
     let savedTheme = 'dark';
     try {
@@ -665,8 +663,22 @@ function tampilkanFormPO(username) {
 }
 
 // ==========================================
-// 🔐 FIREBASE AUTH (REGISTER, LOGIN & GOOGLE)
+// 🔐 FIREBASE AUTH (REGISTER, LOGIN & GOOGLE POPUP)
 // ==========================================
+function initFirebaseAuthSdk() {
+    try {
+        if (typeof firebase === 'undefined') return null;
+        if (!firebase.apps || firebase.apps.length === 0) {
+            firebase.initializeApp(FIREBASE_AUTH_CONFIG);
+        }
+        firebaseAuthInstance = firebase.auth();
+        return firebaseAuthInstance;
+    } catch (err) {
+        console.error("Gagal inisialisasi Firebase SDK:", err);
+        return null;
+    }
+}
+
 function switchAuthMode(mode) {
     currentAuthMode = mode === "register" ? "register" : "login";
     const isReg = currentAuthMode === "register";
@@ -715,21 +727,35 @@ function normalizeUsernameKey(rawUser) {
 function mapFirebaseAuthError(code) {
     switch (code) {
         case "EMAIL_EXISTS":
+        case "auth/email-already-in-use":
             return "Email ini sudah terdaftar. Silakan login atau pakai email lain.";
         case "INVALID_EMAIL":
+        case "auth/invalid-email":
             return "Format email tidak valid.";
         case "WEAK_PASSWORD : Password should be at least 6 characters":
         case "WEAK_PASSWORD":
+        case "auth/weak-password":
             return "Password minimal 6 karakter.";
         case "EMAIL_NOT_FOUND":
         case "INVALID_LOGIN_CREDENTIALS":
+        case "auth/user-not-found":
+        case "auth/wrong-password":
+        case "auth/invalid-credential":
             return "Username/email atau password salah!";
         case "USER_DISABLED":
+        case "auth/user-disabled":
             return "Akun ini telah dinonaktifkan.";
         case "TOO_MANY_ATTEMPTS_TRY_LATER":
+        case "auth/too-many-requests":
             return "Terlalu banyak percobaan gagal. Coba lagi beberapa saat.";
+        case "auth/popup-blocked":
+            return "Popup login diblokir browser. Izinkan popup lalu coba lagi.";
+        case "auth/popup-closed-by-user":
+            return "Jendela login Google ditutup sebelum selesai.";
+        case "auth/unauthorized-domain":
+            return "Domain ini belum terdaftar di Authorized domains Firebase.";
         default:
-            return "Terjadi kendala autentikasi. Periksa kembali data Anda.";
+            return "Terjadi kendala autentikasi (" + code + "). Periksa kembali data Anda.";
     }
 }
 
@@ -773,33 +799,6 @@ async function signInWithFirebaseEmailPassword(email, password) {
     if (!res.ok || data.error) {
         const errCode = data?.error?.message || "INVALID_LOGIN_CREDENTIALS";
         throw new Error(mapFirebaseAuthError(errCode));
-    }
-    return data;
-}
-
-async function signInWithFirebaseGoogleCredential({ idToken = null, accessToken = null }) {
-    if (!FIREBASE_AUTH_CONFIG.apiKey || FIREBASE_AUTH_CONFIG.apiKey.startsWith("ISI_")) {
-        throw new Error("API Key Firebase Auth belum diisi di FIREBASE_AUTH_CONFIG.");
-    }
-    const postBody = `id_token=${encodeURIComponent(idToken || "")}&access_token=${encodeURIComponent(accessToken || "")}&providerId=google.com`;
-    const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${encodeURIComponent(FIREBASE_AUTH_CONFIG.apiKey)}`;
-    const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            postBody: postBody,
-            requestUri: window.location.href,
-            returnIdpCredential: true,
-            returnSecureToken: true
-        })
-    });
-    const data = await res.json();
-    if (!res.ok || data.error) {
-        const rawErr = data?.error?.message || "GOOGLE_AUTH_FAILED";
-        if (rawErr.includes("CONFIGURATION_NOT_FOUND") || rawErr.includes("OPERATION_NOT_ALLOWED")) {
-            throw new Error("Provider Google belum diaktifkan di Firebase Console -> Authentication -> Sign-in method.");
-        }
-        throw new Error("Gagal menghubungkan akun Google ke Firebase Auth (" + rawErr + ").");
     }
     return data;
 }
@@ -1021,78 +1020,6 @@ async function handleLogin() {
     }
 }
 
-function getGoogleClientId() {
-    const onloadEl = document.getElementById('g_id_onload');
-    const attrClientId = onloadEl ? onloadEl.getAttribute('data-client_id') : '';
-    return (attrClientId || "698331638433-4ed4d0okpc28i5na8tvrt18f0ftqs2d1.apps.googleusercontent.com").trim();
-}
-
-function initGoogleIdentityProvider() {
-    if (typeof google === 'undefined' || !google.accounts) return;
-
-    const clientId = getGoogleClientId();
-    if (!clientId) return;
-
-    if (!googleGsiInitialized && google.accounts.id) {
-        google.accounts.id.initialize({
-            client_id: clientId,
-            callback: handleGoogleLogin,
-            auto_select: false,
-            cancel_on_tap_outside: true
-        });
-        googleGsiInitialized = true;
-    }
-
-    if (!googleTokenClient && google.accounts.oauth2 && google.accounts.oauth2.initTokenClient) {
-        googleTokenClient = google.accounts.oauth2.initTokenClient({
-            client_id: clientId,
-            scope: 'openid email profile',
-            callback: async (tokenResponse) => {
-                if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
-                    setGoogleButtonLoading(false);
-                    if (tokenResponse && tokenResponse.error && tokenResponse.error !== 'popup_closed_by_user') {
-                        const errDiv = document.getElementById('loginError');
-                        if (errDiv) {
-                            errDiv.style.color = "#ef4444";
-                            errDiv.innerText = "Login Google dibatalkan atau gagal: " + tokenResponse.error;
-                        }
-                    }
-                    return;
-                }
-
-                try {
-                    let googleProfile = { name: "Pengguna Google", email: "" };
-                    try {
-                        const infoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                            headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-                        });
-                        if (infoRes.ok) {
-                            const infoJson = await infoRes.json();
-                            googleProfile = {
-                                name: infoJson.name || infoJson.email || "Pengguna Google",
-                                email: infoJson.email || ""
-                            };
-                        }
-                    } catch (e) {}
-
-                    await completeGoogleFirebaseLogin({
-                        accessToken: tokenResponse.access_token,
-                        fallbackName: googleProfile.name,
-                        fallbackEmail: googleProfile.email
-                    });
-                } catch (err) {
-                    setGoogleButtonLoading(false);
-                    const errDiv = document.getElementById('loginError');
-                    if (errDiv) {
-                        errDiv.style.color = "#ef4444";
-                        errDiv.innerText = err.message || "Gagal login dengan Google.";
-                    }
-                }
-            }
-        });
-    }
-}
-
 function setGoogleButtonLoading(loading) {
     const btnGoogle = document.getElementById('btnGoogleLogin');
     if (!btnGoogle) return;
@@ -1103,113 +1030,83 @@ function setGoogleButtonLoading(loading) {
         : `<i class="fab fa-google" style="font-size: 16px;"></i><span>Lanjutkan dengan Google</span>`;
 }
 
-async function completeGoogleFirebaseLogin({ idToken = null, accessToken = null, fallbackName = "", fallbackEmail = "" }) {
+async function triggerGoogleLogin() {
+    const auth = initFirebaseAuthSdk();
     const errDiv = document.getElementById('loginError');
-    if (errDiv) {
-        errDiv.style.color = "#38bdf8";
-        errDiv.innerText = "Menyinkronkan akun Google dengan Firebase Auth...";
-    }
-
-    const firebaseAuthData = await signInWithFirebaseGoogleCredential({ idToken, accessToken });
-    const uid = firebaseAuthData.localId;
-    const operatorName = (firebaseAuthData.displayName || fallbackName || firebaseAuthData.email || "Staf Gudang").trim();
-    const operatorEmail = (firebaseAuthData.email || fallbackEmail || "").trim().toLowerCase();
-
-    try {
-        await fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/users_auth/${encodeURIComponent(uid)}.json`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                uid: uid,
-                nama: operatorName,
-                email: operatorEmail,
-                provider: "google.com",
-                lastLoginAt: Date.now()
-            })
-        });
-    } catch (e) {}
-
-    if (errDiv) {
-        errDiv.style.color = "#10b981";
-        errDiv.innerText = `Selamat datang, ${operatorName}! Membuka sistem...`;
-    }
-
-    await new Promise(resolveDelay => setTimeout(resolveDelay, 500));
-
-    const today = getLocalDateString();
-    localStorage.setItem('po_user', operatorName);
-    localStorage.setItem('po_email', operatorEmail);
-    localStorage.setItem('po_login_date', today);
-    if (!localStorage.getItem('gudang_staff_name')) {
-        localStorage.setItem('gudang_staff_name', operatorName);
-    }
-
     if (errDiv) errDiv.innerText = "";
-    setGoogleButtonLoading(false);
-    tampilkanFormPO(operatorName);
-}
 
-async function handleGoogleLogin(response) {
-    setGoogleButtonLoading(true);
-    try {
-        const responsePayload = parseJwt(response.credential);
-        const operatorName = responsePayload.name || responsePayload.email || "Staf Gudang";
-        const operatorEmail = responsePayload.email || "";
-
-        await completeGoogleFirebaseLogin({
-            idToken: response.credential,
-            fallbackName: operatorName,
-            fallbackEmail: operatorEmail
-        });
-    } catch (err) {
-        setGoogleButtonLoading(false);
-        const errDiv = document.getElementById('loginError');
-        if (errDiv) {
-            errDiv.style.color = "#ef4444";
-            errDiv.innerText = err.message || "Gagal login menggunakan akun Google.";
-        }
-    }
-}
-
-function triggerGoogleLogin() {
-    initGoogleIdentityProvider();
-
-    if (typeof google === 'undefined' || !google.accounts) {
+    if (!auth || typeof firebase === 'undefined' || !firebase.auth) {
         showCustomModal({
-            title: "Google Login",
-            message: "Layanan Google belum termuat. Pastikan koneksi internet aktif lalu coba lagi.",
+            title: "Firebase Auth",
+            message: "SDK Firebase Auth belum termuat. Pastikan koneksi internet aktif lalu muat ulang halaman.",
             type: "warning"
         });
         return;
     }
 
-    const errDiv = document.getElementById('loginError');
-    if (errDiv) errDiv.innerText = "";
-
-    if (googleTokenClient && typeof googleTokenClient.requestAccessToken === 'function') {
-        setGoogleButtonLoading(true);
-        googleTokenClient.requestAccessToken({ prompt: 'select_account' });
-        return;
+    setGoogleButtonLoading(true);
+    if (errDiv) {
+        errDiv.style.color = "#38bdf8";
+        errDiv.innerText = "Membuka jendela login Google Firebase...";
     }
 
-    if (google.accounts.id && typeof google.accounts.id.prompt === 'function') {
-        google.accounts.id.prompt();
-    } else {
-        showCustomModal({
-            title: "Google Login",
-            message: "Layanan Google sedang diinisialisasi, silakan coba klik sekali lagi.",
-            type: "info"
-        });
-    }
-}
+    try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
 
-function parseJwt(token) {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-    return JSON.parse(jsonPayload);
+        const result = await auth.signInWithPopup(provider);
+        const user = result && result.user ? result.user : null;
+        if (!user) {
+            throw new Error("Data akun Google tidak ditemukan setelah login.");
+        }
+
+        const uid = user.uid;
+        const operatorName = (user.displayName || user.email || "Staf Gudang").trim();
+        const operatorEmail = (user.email || "").trim().toLowerCase();
+
+        try {
+            await fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/users_auth/${encodeURIComponent(uid)}.json`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    uid: uid,
+                    nama: operatorName,
+                    email: operatorEmail,
+                    provider: "google.com",
+                    lastLoginAt: Date.now()
+                })
+            });
+        } catch (e) {}
+
+        if (errDiv) {
+            errDiv.style.color = "#10b981";
+            errDiv.innerText = `Selamat datang, ${operatorName}! Membuka sistem...`;
+        }
+
+        await new Promise(resolveDelay => setTimeout(resolveDelay, 400));
+
+        const today = getLocalDateString();
+        localStorage.setItem('po_user', operatorName);
+        localStorage.setItem('po_email', operatorEmail);
+        localStorage.setItem('po_login_date', today);
+        if (!localStorage.getItem('gudang_staff_name')) {
+            localStorage.setItem('gudang_staff_name', operatorName);
+        }
+
+        if (errDiv) errDiv.innerText = "";
+        setGoogleButtonLoading(false);
+        tampilkanFormPO(operatorName);
+    } catch (err) {
+        setGoogleButtonLoading(false);
+        const errMessage = err && err.code
+            ? mapFirebaseAuthError(err.code)
+            : (err && err.message ? err.message : "Gagal login menggunakan akun Google.");
+
+        if (errDiv) {
+            errDiv.style.color = "#ef4444";
+            errDiv.innerText = errMessage;
+        }
+    }
 }
 
 async function loadMasterBarang() {
@@ -1879,6 +1776,9 @@ function togglePasswordVisibility(inputId = 'password', iconId = 'eyeIconToggle'
 }
 
 function handleLogout() {
+    if (firebaseAuthInstance && typeof firebaseAuthInstance.signOut === 'function') {
+        firebaseAuthInstance.signOut().catch(() => {});
+    }
     localStorage.removeItem('po_user');
     localStorage.removeItem('po_login_date');
     tampilkanLogin();
