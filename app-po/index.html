@@ -102,7 +102,59 @@
         }
 
         .root-spinner {
-            border-top-color: #38bdf8;
+            width: 26px;
+            height: 26px;
+            margin: 14px auto 0;
+            border: none !important;
+            border-top-color: transparent !important;
+            background: transparent !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: none !important;
+        }
+
+        .root-spinner .po-video-spinner-svg {
+            width: 26px;
+            height: 26px;
+            display: block;
+            overflow: visible;
+            animation: poArcOrbit 1.15s linear infinite;
+        }
+
+        .root-spinner .po-video-spinner-arc {
+            fill: none;
+            stroke: #38bdf8;
+            stroke-width: 2.6;
+            stroke-linecap: round;
+            stroke-dasharray: 56.55;
+            stroke-dashoffset: 48;
+            transform-origin: 12px 12px;
+            animation: poArcSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes poArcOrbit {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes poArcSweep {
+            0% {
+                stroke-dashoffset: 50;
+                transform: rotate(0deg);
+            }
+            50% {
+                stroke-dashoffset: 11;
+                transform: rotate(110deg);
+            }
+            100% {
+                stroke-dashoffset: 50;
+                transform: rotate(360deg);
+            }
         }
     </style>
 
@@ -270,7 +322,11 @@
                 <span class="root-ok">[ OK ]</span> Memuat sistem inventaris &amp; modul PO...
             </p>
 
-            <div class="native-spinner root-spinner"></div>
+            <div class="native-spinner root-spinner" aria-label="Loading">
+                <svg class="po-video-spinner-svg" viewBox="0 0 24 24">
+                    <circle class="po-video-spinner-arc" cx="12" cy="12" r="9"></circle>
+                </svg>
+            </div>
         </div>
     </div>
 
@@ -614,7 +670,7 @@
         <div class="modal-content riwayat-modal-content">
             <div class="modal-header-row">
                 <h3 class="modal-title-sm">Riwayat Data Form PO</h3>
-                <button type="button" class="btn-close-modal" onclick="closeRiwayatModal()">&times;</button>
+                <button type="button" id="btnCloseRiwayat" class="btn-close-modal" onclick="closeRiwayatModal()">&times;</button>
             </div>
             <div class="riwayat-table-wrap">
                 <table class="riwayat-table">
