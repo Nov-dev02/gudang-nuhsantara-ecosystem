@@ -101,7 +101,7 @@
             margin-right: 4px;
         }
 
-        /* Spinner busur biru persis video_1.mp4 */
+        /* Spinner busur biru sinkron dengan video_1.mp4 */
         .root-spinner {
             width: 26px;
             height: 26px;
@@ -121,7 +121,7 @@
             display: block;
             overflow: visible;
             transform-origin: 50% 50%;
-            animation: poTabSpinOrbit 0.8s linear infinite;
+            animation: poThrobberRotate 0.75s linear infinite;
         }
 
         .root-spinner .po-video-spinner-arc {
@@ -129,16 +129,30 @@
             stroke: #38bdf8;
             stroke-width: 2.8;
             stroke-linecap: round;
-            stroke-dasharray: 21 42;
-            stroke-dashoffset: 0;
+            stroke-dasharray: 56.55;
+            stroke-dashoffset: 38;
+            transform-origin: 12px 12px;
+            animation: poThrobberDash 0.75s ease-in-out infinite;
         }
 
-        @keyframes poTabSpinOrbit {
+        @keyframes poThrobberRotate {
             0% {
                 transform: rotate(0deg);
             }
             100% {
                 transform: rotate(360deg);
+            }
+        }
+
+        @keyframes poThrobberDash {
+            0% {
+                stroke-dashoffset: 42;
+            }
+            50% {
+                stroke-dashoffset: 22;
+            }
+            100% {
+                stroke-dashoffset: 42;
             }
         }
     </style>
@@ -309,7 +323,7 @@
 
             <div class="native-spinner root-spinner" aria-label="Loading">
                 <svg class="po-video-spinner-svg" viewBox="0 0 24 24">
-                    <circle class="po-video-spinner-arc" cx="12" cy="12" r="10"></circle>
+                    <circle class="po-video-spinner-arc" cx="12" cy="12" r="9"></circle>
                 </svg>
             </div>
         </div>
