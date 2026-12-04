@@ -3,6 +3,7 @@ const FIREBASE_RTDB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-sout
 const CURRENT_APP_VERSION = "v1.2.3";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
+const SPLASH_SCREEN_DURATION_MS = 3800; // Durasi splash screen (ms) agar animasi putaran spinner terlihat jelas
 
 // ==========================================
 // 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
@@ -115,7 +116,7 @@ function initKeamananLoginModal() {
     setTimeout(() => {
         clearInterval(timer);
         cekMuncul();
-    }, 4000);
+    }, SPLASH_SCREEN_DURATION_MS + 3200);
 }
 
 // ==========================================
@@ -619,7 +620,7 @@ window.onload = function() {
             localStorage.removeItem('po_login_date');
             tampilkanLogin();
         }
-    }, 800);
+    }, SPLASH_SCREEN_DURATION_MS);
 
     initRobotAnimation();
     initEventListeners();
