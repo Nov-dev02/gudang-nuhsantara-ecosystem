@@ -15,9 +15,6 @@
     <link rel="manifest" href="manifest.json">
     <!-- Html5-qrcode library untuk scanner -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-    <!-- Firebase Compat SDK untuk Auth Google & Email/Password -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
     <!-- Nuansa Kali Linux Root yang Halus di Splash Screen -->
     <style>
@@ -400,17 +397,6 @@
                     <button type="submit" id="btnRegister">Daftar Sekarang</button>
                     <div id="registerError" class="error-msg"></div>
                 </form>
-
-                <div class="auth-divider">
-                    <div class="auth-divider-line"></div>
-                    <span class="auth-divider-text">Atau</span>
-                    <div class="auth-divider-line"></div>
-                </div>
-
-                <button type="button" id="btnGoogleLogin" class="btn-google-login" onclick="triggerGoogleLogin()">
-                    <i class="fab fa-google" style="font-size: 16px;"></i>
-                    <span>Lanjutkan dengan Google</span>
-                </button>
 
                 <div class="social-area">
                     <div class="social-label">Sosial Media</div>
