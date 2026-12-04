@@ -15,9 +15,9 @@
     <link rel="manifest" href="manifest.json">
     <!-- Html5-qrcode library untuk scanner -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-    <!-- Google Identity Services Library -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    
+    <!-- Firebase Compat SDK untuk Auth Google & Email/Password -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
     <!-- Nuansa Kali Linux Root yang Halus di Splash Screen -->
     <style>
@@ -411,8 +411,6 @@
                     <i class="fab fa-google" style="font-size: 16px;"></i>
                     <span>Lanjutkan dengan Google</span>
                 </button>
-
-                <div id="g_id_onload" data-client_id="698331638433-4ed4d0okpc28i5na8tvrt18f0ftqs2d1.apps.googleusercontent.com" data-callback="handleGoogleLogin" data-auto_prompt="false" style="display: none;"></div>
 
                 <div class="social-area">
                     <div class="social-label">Sosial Media</div>
