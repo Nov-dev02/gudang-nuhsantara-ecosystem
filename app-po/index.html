@@ -164,85 +164,120 @@
 
         /* Badge Periode PO Aktif - Clean, Ramping & Sesuai Tema */
         .po-periode-bar {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            flex-wrap: nowrap;
-            max-width: 100%;
-            margin-top: 6px;
-            padding: 4px 6px 4px 10px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.32);
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+            flex-wrap: nowrap !important;
+            max-width: 100% !important;
+            width: fit-content !important;
+            margin-top: 6px !important;
+            padding: 4px 6px 4px 10px !important;
+            border-radius: 999px !important;
+            background: rgba(56, 189, 248, 0.14) !important;
+            border: 1px solid rgba(56, 189, 248, 0.35) !important;
             font-family: 'Nunito', sans-serif !important;
-            font-size: 11px;
-            font-weight: 700;
-            line-height: 1.2;
-            color: #38bdf8;
-            box-sizing: border-box;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            line-height: 1.2 !important;
+            color: #38bdf8 !important;
+            box-sizing: border-box !important;
         }
 
         .po-periode-bar span {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            white-space: nowrap !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            flex-shrink: 0 !important;
         }
 
         .po-periode-change-btn {
-            background: rgba(59, 130, 246, 0.24);
-            border: 1px solid rgba(59, 130, 246, 0.45);
-            color: #e0f2fe;
-            border-radius: 999px;
-            padding: 2px 8px;
+            background: rgba(59, 130, 246, 0.28) !important;
+            border: 1px solid rgba(59, 130, 246, 0.5) !important;
+            color: #f0f9ff !important;
+            border-radius: 999px !important;
+            padding: 3px 9px !important;
             font-family: 'Nunito', sans-serif !important;
-            font-size: 10px;
-            font-weight: 700;
-            line-height: 1.3;
-            cursor: pointer;
-            flex-shrink: 0;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            line-height: 1.2 !important;
+            cursor: pointer !important;
+            flex-shrink: 0 !important;
             transition: all 0.15s ease;
         }
 
         .po-periode-change-btn:hover {
-            background: rgba(59, 130, 246, 0.4);
+            background: rgba(59, 130, 246, 0.45) !important;
         }
 
         html[data-theme="stitch"] .po-periode-bar,
         body.theme-stitch .po-periode-bar {
-            background: rgba(2, 132, 199, 0.1);
-            border-color: rgba(2, 132, 199, 0.32);
-            color: #0369a1;
+            background: rgba(2, 132, 199, 0.1) !important;
+            border-color: rgba(2, 132, 199, 0.32) !important;
+            color: #0369a1 !important;
         }
 
         html[data-theme="stitch"] .po-periode-change-btn,
         body.theme-stitch .po-periode-change-btn {
-            background: #0284c7;
-            border-color: #0284c7;
-            color: #ffffff;
+            background: #0284c7 !important;
+            border-color: #0284c7 !important;
+            color: #ffffff !important;
         }
 
         html[data-theme="cat"] .po-periode-bar,
         body.theme-cat .po-periode-bar {
-            background: rgba(234, 88, 12, 0.12);
-            border-color: rgba(234, 88, 12, 0.34);
-            color: #c2410c;
+            background: rgba(234, 88, 12, 0.12) !important;
+            border-color: rgba(234, 88, 12, 0.34) !important;
+            color: #c2410c !important;
         }
 
         html[data-theme="cat"] .po-periode-change-btn,
         body.theme-cat .po-periode-change-btn {
-            background: #ea580c;
-            border-color: #ea580c;
-            color: #ffffff;
+            background: #ea580c !important;
+            border-color: #ea580c !important;
+            color: #ffffff !important;
         }
 
-        @media (max-width: 480px) {
-            .po-periode-bar {
-                font-size: 10.5px;
-                padding: 3px 5px 3px 8px;
+        @media (max-width: 560px) {
+            .header-po {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 10px !important;
             }
+
+            .header-po-left {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            .po-header-actions {
+                width: 100% !important;
+                align-items: stretch !important;
+            }
+
+            .header-po-top-bar {
+                width: 100% !important;
+                justify-content: space-between !important;
+            }
+
+            .po-theme-switch-group {
+                width: 100% !important;
+                justify-content: space-between !important;
+            }
+
+            .po-theme-seg-btn {
+                flex: 1 1 0 !important;
+                text-align: center !important;
+                white-space: nowrap !important;
+            }
+
+            .po-periode-bar {
+                font-size: 10.5px !important;
+                padding: 4px 6px 4px 9px !important;
+            }
+
             .po-periode-change-btn {
-                padding: 2px 7px;
-                font-size: 9.5px;
+                padding: 2px 8px !important;
+                font-size: 9.5px !important;
             }
         }
     </style>
