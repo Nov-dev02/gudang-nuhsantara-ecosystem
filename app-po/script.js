@@ -614,7 +614,7 @@ window.onload = function() {
         }
 
         if (savedUser && loginDate === today) {
-            tampilkanFormPO(savedUser);
+            tampilkanPO-DESEMBER(savedUser);
         } else {
             localStorage.removeItem('po_user');
             localStorage.removeItem('po_login_date');
@@ -643,7 +643,7 @@ function tampilkanLogin() {
     setTimeout(tampilkanModalKeamananLogin, 250);
 }
 
-function tampilkanFormPO(username) {
+function tampilkanPO-DESEMBER(username) {
     const loginSec = document.getElementById('loginSection');
     const poSec = document.getElementById('poSection');
     if (loginSec) loginSec.classList.add('hidden');
@@ -976,7 +976,7 @@ async function handleLogin() {
         }
 
         if (errDiv) errDiv.innerText = "";
-        tampilkanFormPO(displayName);
+        tampilkanPO-DESEMBER(displayName);
     } catch (err) {
         if (errDiv) {
             errDiv.style.color = "#ef4444";
@@ -1096,7 +1096,7 @@ async function loadRiwayatPOData() {
     try {
         const response = await fetch(WEB_APP_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'getFormPoData' })
+            body: JSON.stringify({ action: 'getPO-DESEMBERData' })
         });
         const result = await response.json();
 
