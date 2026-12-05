@@ -26,7 +26,6 @@ const DAFTAR_PERIODE_PO_BULANAN = [
 
 // ==========================================
 // 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
-// Isi apiKey dari Firebase Console -> Project Settings -> General -> Your apps
 // ==========================================
 const FIREBASE_AUTH_CONFIG = {
     apiKey: "AIzaSyCOT-wtQZozXJXbwiwEVCAHAbsfAleuZzI",
@@ -45,6 +44,32 @@ let activePeriodeLabel = "PO DESEMBER";
 function isValidAppsScriptExecUrl(url) {
     const trimmed = String(url || "").trim();
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(trimmed);
+}
+
+function resetFormPoKeAwal() {
+    currentEditRowIndex = null;
+    const formEl = document.getElementById('poForm');
+    if (formEl) formEl.reset();
+
+    const elTgl = document.getElementById('poTanggal');
+    const elKode = document.getElementById('poKode');
+    const elNama = document.getElementById('poNama');
+    const elPic = document.getElementById('poPic');
+    const elTrigger = document.getElementById('triggerModal');
+    const btnSubmit = document.getElementById('btnSubmit');
+
+    if (elTgl) elTgl.value = getLocalDateString();
+    if (elKode) elKode.value = '';
+    if (elNama) elNama.value = '';
+    if (elPic) elPic.value = '';
+    if (elTrigger) elTrigger.textContent = '-- Pilih Barang dari Master --';
+
+    if (btnSubmit) {
+        btnSubmit.innerHTML = 'Kirim';
+        btnSubmit.style.background = '';
+        btnSubmit.style.backgroundColor = '';
+    }
+    checkFormValidity();
 }
 
 function perbaruiTampilanPeriodeAktif(labelBaru) {
@@ -66,6 +91,23 @@ function perbaruiTampilanPeriodeAktif(labelBaru) {
         riwayatSubEl.textContent = `Periode: ${activePeriodeLabel}`;
         riwayatSubEl.style.fontFamily = "'Nunito', sans-serif";
     }
+}
+
+async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
+    if (resetForm) {
+        resetFormPoKeAwal();
+    }
+
+    masterBarang = [];
+    const masterPromise = typeof loadMasterBarang === "function" ? loadMasterBarang() : Promise.resolve();
+
+    const riwayatModal = document.getElementById("riwayatModal");
+    const isRiwayatOpen = riwayatModal && window.getComputedStyle(riwayatModal).display !== "none";
+    const riwayatPromise = (isRiwayatOpen && typeof loadRiwayatPOData === "function")
+        ? loadRiwayatPOData()
+        : Promise.resolve();
+
+    await Promise.allSettled([masterPromise, riwayatPromise]);
 }
 
 function getSiklusBukaBukuSaatIni(dateObj = new Date()) {
@@ -197,7 +239,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
             <p style="font-size: 12.5px; color: ${textColor}; margin: 0 0 12px 0; line-height: 1.5;">
                 ${isManual
-                    ? "Pilih periode bulan PO yang ingin diaktifkan untuk seluruh tim gudang:"
+                    ? "Pilih periode bulan PO yang ingin diaktifkan dan disegarkan datanya untuk tim gudang:"
                     : "Periode tutup buku tanggal 25 sudah selesai. Pilih bulan PO yang aktif mulai sekarang:"}
             </p>
 
@@ -213,7 +255,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                     ${isManual ? "Tutup" : "Nanti Saja"}
                 </button>
                 <button type="button" id="btnAktifkanPeriodePO" style="flex: 2; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: 'Nunito', sans-serif;">
-                    Aktifkan Periode Ini
+                    Aktifkan &amp; Refresh
                 </button>
             </div>
         </div>
@@ -237,8 +279,14 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
     btnSimpan.onclick = async () => {
         const dipilih = DAFTAR_PERIODE_PO_BULANAN.find(item => item.key === selectEl.value);
-        if (!dipilih || !isValidAppsScriptExecUrl(dipilih.url)) {
-            errEl.textContent = `Link /exec untuk ${dipilih ? dipilih.label : "bulan ini"} belum diisi di script.js.`;
+        if (!dipilih) {
+            errEl.textContent = "Silakan pilih periode bulan PO terlebih dahulu.";
+            return;
+        }
+
+        const hasValidExec = isValidAppsScriptExecUrl(dipilih.url);
+        if (!hasValidExec && !isManual) {
+            errEl.textContent = `Link /exec untuk ${dipilih.label} belum diisi di script.js.`;
             return;
         }
 
@@ -248,7 +296,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
         try {
             const operator = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Tim Gudang";
-            const urlAktif = dipilih.url.trim();
+            const urlAktif = hasValidExec ? dipilih.url.trim() : WEB_APP_URL;
 
             await fetch(PO_CONFIG_FIREBASE_PATH, {
                 method: "PUT",
@@ -261,29 +309,38 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                     updatedBy: operator,
                     updatedAt: Date.now()
                 })
-            });
+            }).catch(() => {});
 
-            WEB_APP_URL = urlAktif;
+            if (hasValidExec) {
+                WEB_APP_URL = urlAktif;
+                try {
+                    localStorage.setItem("gudang_po_active_webapp_url", urlAktif);
+                } catch (e) {}
+            }
+
             perbaruiTampilanPeriodeAktif(dipilih.label);
             try {
-                localStorage.setItem("gudang_po_active_webapp_url", urlAktif);
                 localStorage.setItem(kunciLokal, "true");
             } catch (e) {}
 
             if (isLightMascotThemeActive()) window.playStitchSound("success");
             modal.remove();
 
-            if (typeof loadMasterBarang === "function") await loadMasterBarang();
+            await refreshDataPeriodeAktif({ resetForm: true });
+
+            const catatanLink = hasValidExec
+                ? "tersinkron ke seluruh perangkat tim gudang dan data sudah di-refresh!"
+                : `label periode diperbarui (link /exec ${dipilih.label} di script.js belum diisi, memakai endpoint aktif saat ini) dan data sudah di-refresh.`;
 
             await showCustomModal({
                 title: "Periode Aktif Diperbarui",
-                message: `${dipilih.label} sekarang aktif dan tersinkron ke seluruh perangkat tim gudang!`,
-                type: "success"
+                message: `${dipilih.label} sekarang aktif — ${catatanLink}`,
+                type: hasValidExec ? "success" : "info"
             });
         } catch (err) {
             errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
             btnSimpan.disabled = false;
-            btnSimpan.textContent = "Aktifkan Periode Ini";
+            btnSimpan.innerHTML = "Aktifkan &amp; Refresh";
         }
     };
 }
@@ -503,20 +560,6 @@ function applyPoTheme(themeName, playSound = false) {
         try {
             localStorage.setItem(PO_THEME_STORAGE_KEY, resolved);
         } catch (e) {}
-
-        const switchBtn = document.getElementById('btnSwitchPoTheme');
-        if (switchBtn) {
-            if (resolved === 'stitch') {
-                switchBtn.innerHTML = `🐱 Kucing`;
-                switchBtn.setAttribute("aria-pressed", "true");
-            } else if (resolved === 'cat') {
-                switchBtn.innerHTML = `<i class="fa-solid fa-moon"></i> Gelap`;
-                switchBtn.setAttribute("aria-pressed", "true");
-            } else {
-                switchBtn.innerHTML = `🐾 Stitch`;
-                switchBtn.setAttribute("aria-pressed", "false");
-            }
-        }
     }
 
     const savedUser = localStorage.getItem('po_user');
@@ -622,11 +665,11 @@ function tampilkanModalPaksaUpdate(targetVersion) {
             localStorage.setItem('gudang_skip_version', targetVersion);
             if ('serviceWorker' in navigator) {
                 const regs = await navigator.serviceWorker.getRegistrations();
-                for (let reg of regs) await reg.unregister();
+                for (const reg of regs) await reg.unregister();
             }
             if ('caches' in window) {
                 const keys = await caches.keys();
-                for (let key of keys) await caches.delete(key);
+                for (const key of keys) await caches.delete(key);
             }
             await new Promise(resolve => setTimeout(resolve, 1000));
         } catch (e) {}
@@ -955,12 +998,10 @@ function switchAuthMode(mode) {
     }
 
     if (tabLogin) {
-        tabLogin.style.background = !isReg ? "#3b82f6" : "transparent";
-        tabLogin.style.color = !isReg ? "#ffffff" : "#94a3b8";
+        tabLogin.classList.toggle("is-active", !isReg);
     }
     if (tabRegister) {
-        tabRegister.style.background = isReg ? "#3b82f6" : "transparent";
-        tabRegister.style.color = isReg ? "#ffffff" : "#94a3b8";
+        tabRegister.classList.toggle("is-active", isReg);
     }
 
     if (headingTitle) headingTitle.textContent = isReg ? "Daftar Akun Gudang" : "Login Gudang";
@@ -1360,23 +1401,23 @@ async function loadRiwayatPOData() {
     const tbody = document.getElementById('modalRiwayatTableBody');
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="6" style="padding: 25px; text-align: center; color: #38bdf8;"><span class="modern-spinner"></span> Memuat seluruh riwayat PO...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="padding: 25px; text-align: center; color: #38bdf8;"><span class="modern-spinner"></span> Memuat seluruh riwayat PO (${escapeHtml(activePeriodeLabel)})...</td></tr>`;
 
     try {
         const response = await fetch(WEB_APP_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'getFormPoData' })
+            body: JSON.stringify({ action: 'getFormPoData', periode: activePeriodeLabel })
         });
         const result = await response.json();
 
         if (result.status === 'success' && Array.isArray(result.data)) {
             const rows = result.data;
             if (rows.length <= 1) {
-                tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #888;">Belum ada data PO di spreadsheet.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #888;">Belum ada data PO pada ${escapeHtml(activePeriodeLabel)}.</td></tr>`;
                 return;
             }
 
-            let formattedRows = [];
+            const formattedRows = [];
             for (let i = 1; i < rows.length; i++) {
                 formattedRows.push({
                     rowIndex: i + 1,
@@ -1508,7 +1549,7 @@ async function hapusDataPO(rowIndex) {
     try {
         const response = await fetch(WEB_APP_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'deletePO', rowIndex: rowIndex })
+            body: JSON.stringify({ action: 'deletePO', rowIndex: rowIndex, periode: activePeriodeLabel })
         });
         const result = await response.json();
 
@@ -1772,6 +1813,7 @@ async function submitPO(e) {
     const dataPO = {
         action: actionType,
         rowIndex: currentEditRowIndex,
+        periode: activePeriodeLabel,
         tanggal: document.getElementById('poTanggal') ? document.getElementById('poTanggal').value : '',
         kodeBarang: document.getElementById('poKode') ? document.getElementById('poKode').value : '',
         namaBarang: document.getElementById('poNama') ? document.getElementById('poNama').value : '',
@@ -1800,7 +1842,7 @@ async function submitPO(e) {
                         periode: activePeriodeLabel,
                         timestamp: Date.now()
                     })
-                }).catch(err => {});
+                }).catch(() => {});
             }
 
             if (isLightMascotThemeActive()) {
@@ -1833,20 +1875,7 @@ async function submitPO(e) {
             }
 
             await new Promise(resolve => setTimeout(resolve, 800));
-
-            if (document.getElementById('poForm')) document.getElementById('poForm').reset();
-            currentEditRowIndex = null;
-
-            if (document.getElementById('poTanggal')) document.getElementById('poTanggal').value = getLocalDateString();
-            if (document.getElementById('poKode')) document.getElementById('poKode').value = '';
-            if (document.getElementById('poNama')) document.getElementById('poNama').value = '';
-            if (document.getElementById('poPic')) document.getElementById('poPic').value = '';
-            if (document.getElementById('triggerModal')) document.getElementById('triggerModal').textContent = "-- Pilih Barang dari Master --";
-
-            if (btn) {
-                btn.innerHTML = "Kirim";
-                btn.style.background = "";
-            }
+            resetFormPoKeAwal();
         } else {
             if (isLightMascotThemeActive()) {
                 window.playStitchSound("warn");
@@ -1978,7 +2007,7 @@ async function cekRekapOtomatis() {
 
         const historyRes = await fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/login_history.json?t=${Date.now()}`);
         const historyData = await historyRes.json() || {};
-        let loginList = [];
+        const loginList = [];
 
         Object.values(historyData).forEach(item => {
             if (!item || !item.timestamp) return;
