@@ -10,17 +10,17 @@ const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 // Tutup buku tiap tgl 25 -> Buka buku baru mulai tgl 26
 // ==========================================
 const DAFTAR_PERIODE_PO_BULANAN = [
-    { key: "01", label: "PO JANUARI", url: "ISI_URL_EXEC_JANUARI" },
-    { key: "02", label: "PO FEBRUARI", url: "ISI_URL_EXEC_FEBRUARI" },
-    { key: "03", label: "PO MARET", url: "ISI_URL_EXEC_MARET" },
-    { key: "04", label: "PO APRIL", url: "ISI_URL_EXEC_APRIL" },
-    { key: "05", label: "PO MEI", url: "ISI_URL_EXEC_MEI" },
-    { key: "06", label: "PO JUNI", url: "ISI_URL_EXEC_JUNI" },
-    { key: "07", label: "PO JULI", url: "ISI_URL_EXEC_JULI" },
-    { key: "08", label: "PO AGUSTUS", url: "ISI_URL_EXEC_AGUSTUS" },
-    { key: "09", label: "PO SEPTEMBER", url: "ISI_URL_EXEC_SEPTEMBER" },
-    { key: "10", label: "PO OKTOBER", url: "ISI_URL_EXEC_OKTOBER" },
-    { key: "11", label: "PO NOVEMBER", url: "ISI_URL_EXEC_NOVEMBER" },
+    { key: "01", label: "PO JANUARI", url: "https://script.google.com/macros/s/AKfycbzbopUjGcCWRSNAvQkiC2_qY_46uwx8oSBzHFtygrBrBw4Trr99_xlDyF1bt46vBSbY/exec" },
+    { key: "02", label: "PO FEBRUARI", url: "https://script.google.com/macros/s/AKfycbw7jlu5to1wWYtKX7Byv1ft6PvO7PV_kSP2XwRaBtbKcelVIie-gsztQMRPEkjJOl6e5A/exec" },
+    { key: "03", label: "PO MARET", url: "https://script.google.com/macros/s/AKfycbyl7MuMyTB16p1ahRs_wMJU5cep_YJF0uHYfZfhe1BJwaNVD6hvx7xzxV44y7lfqkVcbQ/exec" },
+    { key: "04", label: "PO APRIL", url: "https://script.google.com/macros/s/AKfycbwzax5CoxVTm0O7mV-PacCr8knkpD0sD_XdEBCnSi1UIRO4HoiyR1tOf1siWNhod0oy/exec" },
+    { key: "05", label: "PO MEI", url: "https://script.google.com/macros/s/AKfycbzYm3tE6G6uPKq3GhbOp6hyCjBHBqwCLo_X82ThZGJ3RfU-cA0cdrCCzV6epti1jXPu/exec" },
+    { key: "06", label: "PO JUNI", url: "https://script.google.com/macros/s/AKfycbzFkiuugtS6co_v6vJaf2yKmHxWmv-b5ArLEMz1JM0J6sJRwtZf9nypDKIoRDMCtXbZZQ/exec" },
+    { key: "07", label: "PO JULI", url: "https://script.google.com/macros/s/AKfycbx7dSQcwTkozHZJR_l7CENr9WkPTqpAdNG5WtnsrEX8mqFI3bJUwQr87azuls3zcKLI6A/exec" },
+    { key: "08", label: "PO AGUSTUS", url: "https://script.google.com/macros/s/AKfycbzeIBdGCH1_BEDcQ7VAdQrmZos1Q2HzLWgFfHhgeBsTuVnuULFSVca1s8N6Jon885gyRQ/exec" },
+    { key: "09", label: "PO SEPTEMBER", url: "https://script.google.com/macros/s/AKfycbw9BjO1SP9MJYz_tVcHEnuTRvUacsOW59FnBXwzQmatCiRl6ZC6N6lETIA-ELjAEZesCA/exec" },
+    { key: "10", label: "PO OKTOBER", url: "https://script.google.com/macros/s/AKfycbzkfC9nJ_-IbgBPCbfxU9chkJHdSTSzKi2pd4Ww0bzrOqK-CovfiM4iE6w0JR6zrB-N2g/exec" },
+    { key: "11", label: "PO NOVEMBER", url: "https://script.google.com/macros/s/AKfycbwPyB2AsnN6QZgz23Wym5TcdD9ajXOMRY7_IKQmXEX2wB9B_P65FABN9yeSlhMUh6RK/exec" },
     { key: "12", label: "PO DESEMBER", url: "https://script.google.com/macros/s/AKfycbwrrMFDOw4kRI8ePfJ82TSALHQ3_p6M9IoTysUe1rhaoWB3vstTnrSG6PDdCD57_fxs/exec" }
 ];
 
