@@ -182,7 +182,11 @@ async function cekPopupRotasiPeriodeTanggal26() {
     tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: false });
 }
 
-window.bukaPopupGantiPeriodeManual = function() {
+window.bukaPopupGantiPeriodeManual = function(event) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
     const now = new Date();
     const siklusAktif = getSiklusBukaBukuSaatIni(now);
     const kunciLokal = `po_rotasi_done_${siklusAktif}`;
@@ -253,6 +257,13 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
     document.body.appendChild(modal);
 
+    const cardEl = modal.querySelector(".po-periode-picker-card");
+    if (cardEl) {
+        cardEl.addEventListener("click", (e) => {
+            e.stopPropagation();
+        });
+    }
+
     const gridEl = document.getElementById("poMonthChipGrid");
     const errEl = document.getElementById("errRotasiPeriodePO");
     const btnSimpan = document.getElementById("btnAktifkanPeriodePO");
@@ -260,6 +271,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
     const btnCloseX = document.getElementById("btnClosePickerX");
 
     gridEl.addEventListener("click", (e) => {
+        e.stopPropagation();
         const chip = e.target.closest(".po-month-chip");
         if (!chip) return;
         selectedKey = chip.getAttribute("data-month-key");
@@ -279,13 +291,20 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         modal.remove();
     };
 
-    btnNanti.onclick = tutupPopup;
-    btnCloseX.onclick = tutupPopup;
+    btnNanti.onclick = (e) => {
+        e.stopPropagation();
+        tutupPopup();
+    };
+    btnCloseX.onclick = (e) => {
+        e.stopPropagation();
+        tutupPopup();
+    };
     modal.addEventListener("click", (e) => {
         if (e.target === modal) tutupPopup();
     });
 
-    btnSimpan.onclick = async () => {
+    btnSimpan.onclick = async (e) => {
+        e.stopPropagation();
         const dipilih = DAFTAR_PERIODE_PO_BULANAN.find(item => item.key === selectedKey);
         if (!dipilih) {
             if (errEl) errEl.textContent = "Pilih salah satu bulan PO dulu.";
@@ -323,13 +342,13 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 WEB_APP_URL = urlAktif;
                 try {
                     localStorage.setItem("gudang_po_active_webapp_url", urlAktif);
-                } catch (e) {}
+                } catch (errStorage) {}
             }
 
             perbaruiTampilanPeriodeAktif(dipilih.label);
             try {
                 localStorage.setItem(kunciLokal, "true");
-            } catch (e) {}
+            } catch (errStorage2) {}
 
             if (isLight && typeof window.playStitchSound === "function") {
                 window.playStitchSound("success");
