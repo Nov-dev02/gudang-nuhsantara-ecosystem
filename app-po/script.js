@@ -21,7 +21,7 @@ const DAFTAR_PERIODE_PO_BULANAN = [
     { key: "09", label: "PO SEPTEMBER", url: "ISI_URL_EXEC_SEPTEMBER" },
     { key: "10", label: "PO OKTOBER", url: "ISI_URL_EXEC_OKTOBER" },
     { key: "11", label: "PO NOVEMBER", url: "ISI_URL_EXEC_NOVEMBER" },
-    { key: "12", label: "PO DESEMBER", url: "ISI_URL_EXEC_DESEMBER" }
+    { key: "12", label: "PO DESEMBER", url: "https://script.google.com/macros/s/AKfycbwrrMFDOw4kRI8ePfJ82TSALHQ3_p6M9IoTysUe1rhaoWB3vstTnrSG6PDdCD57_fxs/exec" }
 ];
 
 // ==========================================
