@@ -193,68 +193,58 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
     const existing = document.getElementById("modalRotasiPeriodePO");
     if (existing) existing.remove();
 
-    const isCat = isCatThemeActive();
-    const isStitch = isStitchThemeActive();
-
-    const cardBg = isCat
-        ? "linear-gradient(145deg, #fffdf9, #ffedd5)"
-        : isStitch
-            ? "linear-gradient(145deg, #ffffff, #e0f2fe)"
-            : "linear-gradient(145deg, #0f172a, #1e293b)";
-    const cardBorder = isCat ? "#fdba74" : isStitch ? "#7dd3fc" : "rgba(56, 189, 248, 0.45)";
-    const titleColor = isCat ? "#c2410c" : isStitch ? "#0369a1" : "#f8fafc";
-    const textColor = isCat ? "#431407" : isStitch ? "#334155" : "#cbd5e1";
-    const selectBg = isCat || isStitch ? "#ffffff" : "#020617";
-    const selectText = isCat || isStitch ? "#0f172a" : "#f8fafc";
+    const temaAktif = typeof getActivePoTheme === "function" ? getActivePoTheme() : "dark";
+    const isCat = temaAktif === "cat";
+    const isStitch = temaAktif === "stitch";
+    const isLight = isCat || isStitch;
 
     const rekomendasi = getRekomendasiPeriodeBulan(now);
     const itemAktifSekarang = DAFTAR_PERIODE_PO_BULANAN.find(it => it.label === activePeriodeLabel);
-    const defaultKey = isManual && itemAktifSekarang ? itemAktifSekarang.key : rekomendasi.key;
-
-    const optionsHtml = DAFTAR_PERIODE_PO_BULANAN.map(item => {
-        const selectedAttr = item.key === defaultKey ? "selected" : "";
-        return `<option value="${escapeHtml(item.key)}" ${selectedAttr}>${escapeHtml(item.label)}</option>`;
-    }).join("");
+    let selectedKey = isManual && itemAktifSekarang ? itemAktifSekarang.key : rekomendasi.key;
 
     const modal = document.createElement("div");
     modal.id = "modalRotasiPeriodePO";
-    modal.style.cssText = `
-        position: fixed; inset: 0; background: rgba(7, 11, 20, 0.88);
-        backdrop-filter: blur(8px); display: flex; justify-content: center;
-        align-items: center; z-index: 2147483647; padding: 18px; box-sizing: border-box;
-        font-family: 'Nunito', sans-serif;
-    `;
+    modal.className = `po-periode-picker-overlay theme-${temaAktif}`;
+
+    const renderGridButtons = () => {
+        return DAFTAR_PERIODE_PO_BULANAN.map(item => {
+            const isSelected = item.key === selectedKey;
+            const shortName = escapeHtml(item.label.replace(/^PO\s+/i, ""));
+            return `
+                <button type="button"
+                    class="po-month-chip ${isSelected ? "is-selected" : ""}"
+                    data-month-key="${escapeHtml(item.key)}"
+                    title="${escapeHtml(item.label)}">
+                    ${shortName}
+                </button>
+            `;
+        }).join("");
+    };
 
     modal.innerHTML = `
-        <div style="background: ${cardBg}; border: 1.5px solid ${cardBorder}; border-radius: 20px; width: 100%; max-width: 420px; padding: 24px 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.5); color: ${titleColor}; font-family: 'Nunito', sans-serif;">
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-                <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 18px; flex-shrink: 0;">
+        <div class="po-periode-picker-card">
+            <div class="po-periode-picker-head">
+                <div class="po-periode-picker-icon">
                     <i class="fa-solid fa-calendar-check"></i>
                 </div>
-                <div>
-                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: ${titleColor};">${isManual ? "Pilih Periode Bulan PO" : "Buka Buku Periode PO Baru"}</h3>
-                    <div style="font-size: 11px; color: #38bdf8;">Siklus Tutup Buku Tgl 25 → Buka Tgl 26</div>
+                <div class="po-periode-picker-titles">
+                    <h3>${isManual ? "Pilih Periode PO" : "Buka Buku PO Baru"}</h3>
+                    <span>${isManual ? "Klik bulan lalu aktifkan" : "Tutup buku tgl 25 → buka tgl 26"}</span>
                 </div>
+                <button type="button" class="po-periode-picker-x" id="btnClosePickerX" aria-label="Tutup">&times;</button>
             </div>
 
-            <p style="font-size: 12.5px; color: ${textColor}; margin: 0 0 12px 0; line-height: 1.5;">
-                ${isManual
-                    ? "Pilih periode bulan PO yang ingin diaktifkan dan disegarkan datanya untuk tim gudang:"
-                    : "Periode tutup buku tanggal 25 sudah selesai. Pilih bulan PO yang aktif mulai sekarang:"}
-            </p>
+            <div class="po-month-grid" id="poMonthChipGrid">
+                ${renderGridButtons()}
+            </div>
 
-            <select id="selectPeriodePOBulanan"
-                style="width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #38bdf8; background: ${selectBg}; color: ${selectText}; font-size: 13px; font-weight: 700; margin-bottom: 8px; outline: none; font-family: 'Nunito', sans-serif;">
-                ${optionsHtml}
-            </select>
+            <div id="errRotasiPeriodePO" class="po-periode-picker-err"></div>
 
-            <div id="errRotasiPeriodePO" style="font-size: 11.5px; color: #ef4444; min-height: 16px; margin-bottom: 12px;"></div>
-
-            <div style="display: flex; gap: 10px;">
-                <button type="button" id="btnNantiRotasiPO" style="flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #64748b; background: transparent; color: #94a3b8; font-weight: 600; font-size: 12.5px; cursor: pointer; font-family: 'Nunito', sans-serif;">
-                    ${isManual ? "Tutup" : "Nanti Saja"}
+            <div class="po-periode-picker-foot">
+                <button type="button" id="btnNantiRotasiPO" class="po-periode-btn-secondary">
+                    ${isManual ? "Batal" : "Nanti"}
                 </button>
-                <button type="button" id="btnAktifkanPeriodePO" style="flex: 2; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: 'Nunito', sans-serif;">
+                <button type="button" id="btnAktifkanPeriodePO" class="po-periode-btn-primary">
                     Aktifkan &amp; Refresh
                 </button>
             </div>
@@ -263,12 +253,24 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
     document.body.appendChild(modal);
 
-    const selectEl = document.getElementById("selectPeriodePOBulanan");
+    const gridEl = document.getElementById("poMonthChipGrid");
     const errEl = document.getElementById("errRotasiPeriodePO");
     const btnSimpan = document.getElementById("btnAktifkanPeriodePO");
     const btnNanti = document.getElementById("btnNantiRotasiPO");
+    const btnCloseX = document.getElementById("btnClosePickerX");
 
-    btnNanti.onclick = () => {
+    gridEl.addEventListener("click", (e) => {
+        const chip = e.target.closest(".po-month-chip");
+        if (!chip) return;
+        selectedKey = chip.getAttribute("data-month-key");
+        if (errEl) errEl.textContent = "";
+        gridEl.innerHTML = renderGridButtons();
+        if (isLight && typeof window.playStitchSound === "function") {
+            window.playStitchSound("tap");
+        }
+    });
+
+    const tutupPopup = () => {
         if (!isManual) {
             try {
                 localStorage.setItem(kunciLokal, "true");
@@ -277,20 +279,26 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         modal.remove();
     };
 
+    btnNanti.onclick = tutupPopup;
+    btnCloseX.onclick = tutupPopup;
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) tutupPopup();
+    });
+
     btnSimpan.onclick = async () => {
-        const dipilih = DAFTAR_PERIODE_PO_BULANAN.find(item => item.key === selectEl.value);
+        const dipilih = DAFTAR_PERIODE_PO_BULANAN.find(item => item.key === selectedKey);
         if (!dipilih) {
-            errEl.textContent = "Silakan pilih periode bulan PO terlebih dahulu.";
+            if (errEl) errEl.textContent = "Pilih salah satu bulan PO dulu.";
             return;
         }
 
         const hasValidExec = isValidAppsScriptExecUrl(dipilih.url);
         if (!hasValidExec && !isManual) {
-            errEl.textContent = `Link /exec untuk ${dipilih.label} belum diisi di script.js.`;
+            if (errEl) errEl.textContent = `Link /exec ${dipilih.label} belum diisi di script.js.`;
             return;
         }
 
-        errEl.textContent = "";
+        if (errEl) errEl.textContent = "";
         btnSimpan.disabled = true;
         btnSimpan.innerHTML = `<span class="modern-spinner"></span>Mengaktifkan...`;
 
@@ -323,7 +331,9 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 localStorage.setItem(kunciLokal, "true");
             } catch (e) {}
 
-            if (isLightMascotThemeActive()) window.playStitchSound("success");
+            if (isLight && typeof window.playStitchSound === "function") {
+                window.playStitchSound("success");
+            }
             modal.remove();
 
             await refreshDataPeriodeAktif({ resetForm: true });
@@ -338,7 +348,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 type: hasValidExec ? "success" : "info"
             });
         } catch (err) {
-            errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
+            if (errEl) errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
             btnSimpan.disabled = false;
             btnSimpan.innerHTML = "Aktifkan &amp; Refresh";
         }
