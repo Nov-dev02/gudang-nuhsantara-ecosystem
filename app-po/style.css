@@ -1,3 +1,4 @@
+
 * {
     margin: 0;
     padding: 0;
@@ -2654,4 +2655,209 @@ body.theme-cat .footer-app {
         font-size: 11px !important;
         border-radius: 6px !important;
     }
+}
+/* ==========================================
+   COMPACT PICKER PERIODE PO (3x4 GRID + TEMA)
+   ========================================== */
+.po-periode-picker-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 11, 20, 0.72);
+    backdrop-filter: blur(5px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2147483647;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.po-periode-picker-card {
+    width: 100%;
+    max-width: 356px;
+    border-radius: 18px;
+    padding: 16px;
+    box-sizing: border-box;
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    border: 1.5px solid rgba(56, 189, 248, 0.42);
+    color: #f8fafc;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+    font-family: 'Nunito', sans-serif;
+}
+
+.po-periode-picker-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.po-periode-picker-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.po-periode-picker-titles {
+    flex: 1;
+    min-width: 0;
+}
+
+.po-periode-picker-titles h3 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.po-periode-picker-titles span {
+    display: block;
+    font-size: 10.5px;
+    color: #38bdf8;
+    margin-top: 2px;
+}
+
+.po-periode-picker-x {
+    background: transparent !important;
+    border: none !important;
+    color: #94a3b8 !important;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px 6px !important;
+    margin: 0 !important;
+    width: auto !important;
+}
+
+.po-month-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+}
+
+.po-month-chip {
+    padding: 9px 6px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #020617;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.14s ease;
+}
+
+.po-month-chip:hover {
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+.po-month-chip.is-selected {
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+    border-color: #7dd3fc;
+    color: #06101d;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
+}
+
+.po-periode-picker-err {
+    font-size: 11px;
+    color: #ef4444;
+    min-height: 15px;
+    margin-top: 8px;
+}
+
+.po-periode-picker-foot {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.po-periode-btn-secondary {
+    flex: 1;
+    min-height: 38px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.po-periode-btn-primary {
+    flex: 2;
+    min-height: 38px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Tema Stitch */
+.po-periode-picker-overlay.theme-stitch .po-periode-picker-card,
+html[data-theme="stitch"] .po-periode-picker-card {
+    background: linear-gradient(145deg, #ffffff, #e0f2fe);
+    border-color: #7dd3fc;
+    color: #0f172a;
+    font-family: 'Fredoka', 'Nunito', cursive, sans-serif;
+}
+
+.po-periode-picker-overlay.theme-stitch .po-periode-picker-titles span,
+html[data-theme="stitch"] .po-periode-picker-titles span {
+    color: #0284c7;
+}
+
+.po-periode-picker-overlay.theme-stitch .po-month-chip,
+html[data-theme="stitch"] .po-month-chip {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    color: #0369a1;
+}
+
+.po-periode-picker-overlay.theme-stitch .po-month-chip.is-selected,
+html[data-theme="stitch"] .po-month-chip.is-selected {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    border-color: #0284c7;
+    color: #ffffff;
+}
+
+/* Tema Mochi / Cat */
+.po-periode-picker-overlay.theme-cat .po-periode-picker-card,
+html[data-theme="cat"] .po-periode-picker-card {
+    background: linear-gradient(145deg, #fffdf9, #ffedd5);
+    border-color: #fdba74;
+    color: #431407;
+    font-family: 'Fredoka', 'Nunito', cursive, sans-serif;
+}
+
+.po-periode-picker-overlay.theme-cat .po-periode-picker-titles span,
+html[data-theme="cat"] .po-periode-picker-titles span {
+    color: #ea580c;
+}
+
+.po-periode-picker-overlay.theme-cat .po-month-chip,
+html[data-theme="cat"] .po-month-chip {
+    background: #fff7ed;
+    border-color: #fed7aa;
+    color: #9a3412;
+}
+
+.po-periode-picker-overlay.theme-cat .po-month-chip.is-selected,
+html[data-theme="cat"] .po-month-chip.is-selected {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    border-color: #ea580c;
+    color: #ffffff;
 }
