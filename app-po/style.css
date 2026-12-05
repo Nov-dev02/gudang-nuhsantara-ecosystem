@@ -76,7 +76,7 @@ body.po-skeleton-active .po-skel-content {
     overflow: hidden;
 }
 
-/* SPLASH SCREEN STYLING */
+/* SPLASH SCREEN & ROOT TERMINAL */
 .splash-screen {
     position: fixed;
     top: 0;
@@ -94,6 +94,139 @@ body.po-skeleton-active .po-skel-content {
 .splash-screen.fade-out {
     opacity: 0;
     visibility: hidden;
+}
+
+.splash-screen.root-splash {
+    background:
+        radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.14), transparent 55%),
+        linear-gradient(180deg, #070b14 0%, #0b1120 100%);
+    color: #e2e8f0;
+    font-family: 'Nunito', sans-serif;
+}
+
+.root-splash .root-splash-card {
+    width: min(92vw, 390px);
+    padding: 22px 20px 24px;
+    border-radius: 18px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    transform: translateZ(0);
+}
+
+.root-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.root-dots {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.root-dots i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+
+.root-dots .dot-r { background: #ef4444; }
+.root-dots .dot-y { background: #f59e0b; }
+.root-dots .dot-g { background: #22c55e; }
+
+.root-logo-ring {
+    padding: 8px;
+    border-radius: 20px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+}
+
+.root-cmd-box {
+    margin: 10px auto 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #020617;
+    border: 1px solid rgba(51, 65, 85, 0.85);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    text-align: left;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.root-prompt { color: #38bdf8; font-weight: 700; }
+.root-colon  { color: #94a3b8; }
+.root-path   { color: #60a5fa; font-weight: 600; }
+.root-hash   { color: #f8fafc; margin-right: 6px; }
+.root-cmd    { color: #f1f5f9; }
+
+.root-status-line {
+    font-size: 12.5px;
+    color: #cbd5e1;
+}
+
+.root-ok {
+    color: #22c55e;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+    margin-right: 4px;
+}
+
+.root-spinner {
+    width: 28px;
+    height: 28px;
+    margin: 14px auto 0;
+    border: none !important;
+    border-top-color: transparent !important;
+    background: transparent !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateZ(0);
+    animation: none !important;
+}
+
+.root-spinner .gh-spinner-svg {
+    width: 28px;
+    height: 28px;
+    display: block;
+    overflow: visible;
+    transform: translateZ(0);
+    transform-origin: 50% 50%;
+    will-change: transform;
+    animation: ghSpinnerRotate 0.9s linear infinite;
+}
+
+.root-spinner .gh-spinner-arc {
+    fill: none;
+    stroke: #3b82f6;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 62.83;
+    stroke-dashoffset: 48;
+    transform: translateZ(0);
+    transform-origin: 12px 12px;
+    will-change: stroke-dashoffset;
+    animation: ghSpinnerArc 1.35s ease-in-out infinite;
+}
+
+@keyframes ghSpinnerRotate {
+    0% { transform: rotate(0deg) translateZ(0); }
+    100% { transform: rotate(360deg) translateZ(0); }
+}
+
+@keyframes ghSpinnerArc {
+    0% { stroke-dashoffset: 54; }
+    50% { stroke-dashoffset: 18; }
+    100% { stroke-dashoffset: 54; }
 }
 
 .splash-content {
@@ -175,6 +308,81 @@ body.po-skeleton-active .po-skel-content {
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
     width: 100%;
     transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* BADGE PERIODE PO AKTIF */
+.po-periode-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    width: fit-content;
+    margin-top: 6px;
+    padding: 4px 6px 4px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-family: 'Nunito', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #38bdf8;
+    box-sizing: border-box;
+}
+
+.po-periode-bar span {
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    flex-shrink: 0;
+}
+
+.po-periode-change-btn {
+    background: rgba(59, 130, 246, 0.28);
+    border: 1px solid rgba(59, 130, 246, 0.5);
+    color: #f0f9ff;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.po-periode-change-btn:hover {
+    background: rgba(59, 130, 246, 0.45);
+}
+
+html[data-theme="stitch"] .po-periode-bar,
+body.theme-stitch .po-periode-bar {
+    background: rgba(2, 132, 199, 0.1);
+    border-color: rgba(2, 132, 199, 0.32);
+    color: #0369a1;
+}
+
+html[data-theme="stitch"] .po-periode-change-btn,
+body.theme-stitch .po-periode-change-btn {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+}
+
+html[data-theme="cat"] .po-periode-bar,
+body.theme-cat .po-periode-bar {
+    background: rgba(234, 88, 12, 0.12);
+    border-color: rgba(234, 88, 12, 0.34);
+    color: #c2410c;
+}
+
+html[data-theme="cat"] .po-periode-change-btn,
+body.theme-cat .po-periode-change-btn {
+    background: #ea580c;
+    border-color: #ea580c;
+    color: #ffffff;
 }
 
 /* ==========================================
@@ -343,7 +551,6 @@ h2 {
     margin-bottom: 6px;
 }
 
-/* SEMUA TIPE INPUT TERMASUK EMAIL DI MODE GELAP */
 input[type="text"],
 input[type="email"],
 input[type="password"],
@@ -380,7 +587,6 @@ input[type="number"]:focus {
     background: #162032;
 }
 
-/* Cegah background putih autofill browser di mode gelap */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
@@ -437,7 +643,6 @@ input:-webkit-autofill:active {
     color: #38bdf8;
 }
 
-/* TOMBOL UTAMA LOGIN, DAFTAR, DAN KIRIM PO */
 #btnLogin,
 #btnRegister,
 #btnSubmit {
@@ -466,49 +671,6 @@ input:-webkit-autofill:active {
 #btnRegister:active,
 #btnSubmit:active {
     transform: scale(0.99);
-}
-
-.auth-divider {
-    display: flex;
-    align-items: center;
-    margin: 16px 0;
-    color: #64748b;
-    font-size: 12px;
-}
-
-.auth-divider-line {
-    flex: 1;
-    height: 1px;
-    background: #334155;
-}
-
-.auth-divider-text {
-    padding: 0 10px;
-}
-
-.btn-google-login {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #f8fafc;
-    border-radius: 10px;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
-    width: 100%;
-    min-height: 46px;
-    padding: 12px;
-    margin-top: 6px;
-    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-}
-
-.btn-google-login:hover {
-    background: rgba(255, 255, 255, 0.15) !important;
-    border-color: rgba(255, 255, 255, 0.3) !important;
-    transform: translateY(-1px);
 }
 
 .btn-riwayat {
@@ -548,7 +710,7 @@ input:-webkit-autofill:active {
 .user-greeting {
     font-size: 13px;
     color: #38bdf8;
-    margin-top: 4px;
+    margin-top: 6px;
     line-height: 1.4;
     font-weight: 500;
 }
@@ -652,7 +814,7 @@ input[readonly] {
     display: flex;
     gap: 8px;
     margin-top: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
 }
 
 .btn-quick-qty {
@@ -703,6 +865,14 @@ input[readonly] {
     font-size: 16px;
     color: #f8fafc;
     margin: 0;
+}
+
+.riwayat-periode-sub {
+    font-size: 11px;
+    color: #38bdf8;
+    font-weight: 700;
+    margin-top: 2px;
+    font-family: 'Nunito', sans-serif;
 }
 
 .btn-close-modal {
@@ -782,7 +952,7 @@ input[readonly] {
     max-height: 380px;
     overflow-y: auto;
     border: 1px solid #334155;
-    border-radius: 6px;
+    border-radius: 8px;
     background: #0f172a;
 }
 
@@ -790,7 +960,7 @@ input[readonly] {
     width: 100%;
     border-collapse: collapse;
     color: #ddd;
-    font-size: 11px;
+    font-size: 11.5px;
     text-align: left;
 }
 
@@ -826,6 +996,97 @@ input[readonly] {
     border-radius: 6px;
     cursor: pointer;
     font-size: 12px;
+}
+
+/* MODAL KEAMANAN LOGIN */
+.keamanan-modal-card {
+    max-width: 420px;
+    width: 100%;
+    border-radius: 20px;
+    padding: 24px 20px;
+    background: linear-gradient(145deg, #0f172a, #1e293b);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    color: #f8fafc;
+}
+
+.keamanan-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    padding-bottom: 12px;
+}
+
+.keamanan-modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.keamanan-modal-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.keamanan-modal-card h3 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.keamanan-modal-close {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.keamanan-modal-lead {
+    font-size: 13px;
+    color: #e2e8f0;
+    line-height: 1.6;
+    margin: 0 0 12px 0;
+}
+
+.keamanan-modal-list {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.65;
+    padding-left: 18px;
+    margin: 0 0 18px 0;
+}
+
+.keamanan-modal-list li {
+    margin-bottom: 6px;
+}
+
+.keamanan-modal-btn {
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);
 }
 
 /* CUSTOM MODAL BOX */
@@ -1369,124 +1630,202 @@ html[data-theme="stitch"] .po-login-theme-chip {
 
 html[data-theme="cat"] .po-login-theme-chip {
     display: inline-flex !important;
-    border-color: #fb923c !important;
-    background: #ffedd5 !important;
-    color: #c2410c !important;
+    border-color: #f97316;
+    background: #ffedd5;
+    color: #c2410c;
 }
 
 .po-theme-switch-group {
-    position: relative !important;
-    z-index: 40 !important;
-    pointer-events: auto !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 2px !important;
-    padding: 2px !important;
-    border-radius: 999px !important;
-    background: #0f172a !important;
-    border: 1px solid rgba(56, 189, 248, 0.45) !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
-    flex-shrink: 0 !important;
-}
-
-html[data-theme="stitch"] .po-theme-switch-group {
-    background: #e0f2fe !important;
-    border-color: #7dd3fc !important;
-    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14) !important;
-}
-
-html[data-theme="cat"] .po-theme-switch-group {
-    background: #ffedd5 !important;
-    border-color: #fdba74 !important;
-    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.14) !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.28);
 }
 
 .po-theme-seg-btn {
-    position: relative !important;
-    pointer-events: auto !important;
-    touch-action: manipulation !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 3px !important;
-    width: auto !important;
-    min-width: 0 !important;
-    height: 24px !important;
-    flex: 0 0 auto !important;
-    padding: 0 8px !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 999px !important;
-    background: transparent !important;
-    color: #94a3b8 !important;
-    font-family: monospace !important;
-    font-size: 10px !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
-    cursor: pointer !important;
-    white-space: nowrap !important;
-    transition: all 0.18s ease !important;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'Nunito', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.1;
+    padding: 4px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
 }
 
-html[data-theme="stitch"] .po-theme-seg-btn {
-    color: #0369a1 !important;
+.po-theme-seg-btn.is-active {
+    background: #38bdf8;
+    color: #070b14;
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
 }
 
-html[data-theme="cat"] .po-theme-seg-btn {
-    color: #9a3412 !important;
-}
-
-.po-theme-seg-btn[data-theme-opt="dark"].is-active {
-    background: #38bdf8 !important;
-    color: #040711 !important;
-    box-shadow: 0 2px 6px rgba(56, 189, 248, 0.35) !important;
-}
-
-.po-theme-seg-btn[data-theme-opt="stitch"].is-active {
-    background: #0284c7 !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35) !important;
-}
-
-.po-theme-seg-btn[data-theme-opt="cat"].is-active {
-    background: #ea580c !important;
-    color: #ffffff !important;
-    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35) !important;
-}
-
-/* KARAKTER ROAMING & MASKOT BAWAH */
-.po-stitch-roam-box {
+/* ==========================================
+   MASKOT FLOATING POJOK BAWAH (STITCH & MOCHI)
+   ========================================== */
+.po-stitch-mascot {
     display: none;
+    position: fixed;
+    right: 16px;
+    bottom: 34px;
+    z-index: 9998;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+}
+
+html[data-theme="stitch"] .po-stitch-mascot,
+html[data-theme="cat"] .po-stitch-mascot {
+    display: flex;
+}
+
+.po-stitch-avatar-btn {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+    pointer-events: auto;
+    animation: poStitchFloat 3.2s ease-in-out infinite;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    flex-shrink: 0;
+}
+
+html[data-theme="stitch"] .po-stitch-avatar-btn {
+    background: radial-gradient(circle at 35% 30%, #e0f2fe 0%, #7dd3fc 65%, #38bdf8 100%);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 10px 24px rgba(2, 132, 199, 0.35);
+}
+
+html[data-theme="cat"] .po-stitch-avatar-btn {
+    background: radial-gradient(circle at 35% 30%, #fff7ed 0%, #fed7aa 65%, #fb923c 100%);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 10px 24px rgba(234, 88, 12, 0.35);
+}
+
+.po-stitch-avatar-btn:hover {
+    transform: scale(1.07);
+}
+
+.po-stitch-avatar-btn:active {
+    transform: scale(0.95);
+}
+
+.po-stitch-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+html[data-theme="stitch"] .po-stitch-img {
+    transform: scale(2.45) translateY(-1%);
+    transform-origin: 50% 48%;
+}
+
+html[data-theme="cat"] .po-stitch-img {
+    transform: scale(1.06);
+    transform-origin: center center;
+}
+
+.po-eye-lid {
+    position: absolute;
+    top: 43%;
+    width: 12px;
+    height: 7px;
+    border-radius: 999px;
+    transform: scaleY(0);
+    transform-origin: top center;
+    opacity: 0;
+    pointer-events: none;
+    animation: poStitchBlink 4.6s infinite;
+    z-index: 3;
+}
+
+html[data-theme="stitch"] .po-eye-lid {
+    background: #1d4ed8;
+}
+
+html[data-theme="cat"] .po-eye-lid {
+    background: #9a3412;
+}
+
+.po-eye-lid.left { left: 26%; }
+.po-eye-lid.right { right: 26%; }
+
+.po-speech-bubble {
+    max-width: 215px;
+    padding: 9px 13px;
+    border-radius: 16px 16px 4px 16px;
+    font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', cursive, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    pointer-events: none;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+html[data-theme="stitch"] .po-speech-bubble {
+    background: #ffffff;
+    color: #0f172a;
+    border: 2px solid #7dd3fc;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.2);
+}
+
+html[data-theme="cat"] .po-speech-bubble {
+    background: #fffdf9;
+    color: #431407;
+    border: 2px solid #fdba74;
+    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.2);
+}
+
+@keyframes poStitchFloat {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+@keyframes poStitchBlink {
+    0%, 92%, 100% { transform: scaleY(0); opacity: 0; }
+    94%, 97% { transform: scaleY(1); opacity: 0.92; }
+}
+
+/* ==========================================
+   MASKOT BERGERAK DI KOTAK CUACA (STITCH & MOCHI)
+   ========================================== */
+html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchRoamBox,
+html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchRoamBubble {
+    display: none !important;
+}
+
+html[data-theme="stitch"] #poStitchRoamBox,
+html[data-theme="cat"] #poStitchRoamBox {
+    display: block;
     position: absolute;
     left: 12px;
     top: 12px;
-    width: auto;
-    height: auto;
-    z-index: 6;
+    width: 105px;
+    height: 116px;
+    z-index: 45;
     pointer-events: none;
-    user-select: none;
-    -webkit-user-select: none;
-    background: transparent !important;
-    border: none !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    outline: none !important;
-    transition: left 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
-                top 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95),
-                transform 0.2s ease;
-    will-change: left, top, transform;
-}
-
-html[data-theme="stitch"] .po-stitch-roam-box,
-html[data-theme="cat"] .po-stitch-roam-box {
-    display: inline-block !important;
+    transition: left 2.2s cubic-bezier(0.22, 1, 0.36, 1), top 2.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .po-stitch-roam-inner {
     position: relative;
-    display: inline-block;
-    animation: poStitchRoamBob 1.6s ease-in-out infinite;
-    transition: transform 0.25s ease;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.22s ease;
+    transform-origin: center center;
 }
 
 .po-stitch-roam-inner.facing-left {
@@ -1494,430 +1833,171 @@ html[data-theme="cat"] .po-stitch-roam-box {
 }
 
 .po-stitch-roam-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
     display: block;
-    height: 116px;
-    width: auto;
     pointer-events: auto;
     cursor: pointer;
     -webkit-user-drag: none;
-    filter: drop-shadow(0 6px 12px rgba(2, 132, 199, 0.24));
+    animation: poStitchWalkHop 0.65s ease-in-out infinite;
+    transform-origin: bottom center;
+}
+
+html[data-theme="stitch"] .po-stitch-roam-img {
+    filter: drop-shadow(0 6px 10px rgba(2, 132, 199, 0.32));
 }
 
 html[data-theme="cat"] .po-stitch-roam-img {
-    border-radius: 16px;
-    filter: drop-shadow(0 6px 12px rgba(234, 88, 12, 0.24));
-}
-
-@media (min-width: 640px) {
-    .po-stitch-roam-img {
-        height: 132px;
-    }
+    filter: drop-shadow(0 6px 10px rgba(234, 88, 12, 0.32));
 }
 
 .po-stitch-roam-lid {
     position: absolute;
-    top: 30%;
-    width: 11%;
-    height: 6.5%;
-    background: #13254c;
-    border-radius: 50%;
+    top: 31%;
+    width: 11px;
+    height: 6px;
+    border-radius: 999px;
     transform: scaleY(0);
     transform-origin: top center;
+    opacity: 0;
     pointer-events: none;
+    animation: poStitchBlink 4.2s infinite;
     z-index: 3;
-    animation: poEyeBlink 4.4s infinite;
+}
+
+html[data-theme="stitch"] .po-stitch-roam-lid {
+    background: #1d4ed8;
 }
 
 html[data-theme="cat"] .po-stitch-roam-lid {
-    background: #7c2d12;
+    background: #9a3412;
 }
 
-.po-stitch-roam-lid.left { left: 36.8%; }
-.po-stitch-roam-lid.right { right: 36.8%; }
+.po-stitch-roam-lid.left { left: 37%; }
+.po-stitch-roam-lid.right { left: 53%; }
 
-@keyframes poStitchRoamBob {
-    0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-    50% { transform: translateY(-4px) rotate(1.5deg); }
+@keyframes poStitchWalkHop {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    25% { transform: translateY(-4px) rotate(-3deg); }
+    75% { transform: translateY(-4px) rotate(3deg); }
 }
 
 .po-stitch-roam-bubble {
-    position: fixed;
     display: none;
+    position: fixed;
+    z-index: 2147483640;
     max-width: 195px;
     padding: 7px 11px;
     border-radius: 12px;
-    background: #f0f9ff;
-    color: #0c4a6e;
-    border: 2px solid #38bdf8;
-    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.25);
-    font-family: monospace;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.35;
-    z-index: 2147483646;
+    font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', cursive, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
     pointer-events: none;
     opacity: 0;
-    transform: translateY(4px) scale(0.96);
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    transition: opacity 0.18s ease;
+    box-sizing: border-box;
+    text-align: center;
 }
 
-html[data-theme="stitch"] .po-stitch-roam-bubble.show,
-html[data-theme="cat"] .po-stitch-roam-bubble.show {
-    display: block;
-    opacity: 1;
-    transform: translateY(0) scale(1);
+html[data-theme="stitch"] .po-stitch-roam-bubble {
+    background: #ffffff;
+    color: #0369a1;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 8px 18px rgba(2, 132, 199, 0.25);
 }
 
 html[data-theme="cat"] .po-stitch-roam-bubble {
-    background: #fff7ed;
-    color: #431407;
-    border-color: #f97316;
-    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.22);
+    background: #fffdf9;
+    color: #c2410c;
+    border: 2px solid #fb923c;
+    box-shadow: 0 8px 18px rgba(234, 88, 12, 0.25);
 }
 
-html:not([data-theme="stitch"]):not([data-theme="cat"]) .po-stitch-roam-box,
-html:not([data-theme="stitch"]):not([data-theme="cat"]) .po-stitch-mascot,
-html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchRoamBubble,
-html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchBubble {
-    display: none !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
+.po-stitch-roam-bubble.show {
+    display: block;
+    opacity: 1;
 }
 
-.po-stitch-mascot {
-    display: none;
-    position: fixed;
-    bottom: 20px;
-    left: 16px;
-    right: 80px;
-    z-index: 2147483639;
-    user-select: none;
-    -webkit-user-select: none;
-    pointer-events: none;
+/* ==========================================
+   TEMA STITCH (CERAH + FONT KARAKTER)
+   ========================================== */
+html[data-theme="stitch"] body,
+body.theme-stitch {
+    background:
+        radial-gradient(circle at 12% 10%, rgba(125, 211, 252, 0.48), transparent 42%),
+        radial-gradient(circle at 88% 14%, rgba(165, 243, 252, 0.45), transparent 40%),
+        linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 55%, #e0f2fe 100%) !important;
+    color: #0f172a !important;
 }
 
-html[data-theme="stitch"] #poStitchMascotWrap.po-stitch-mascot,
-html[data-theme="cat"] #poStitchMascotWrap.po-stitch-mascot {
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px !important;
-}
-
-.po-stitch-avatar-btn {
-    pointer-events: auto;
-    position: relative;
-    width: 72px !important;
-    height: 72px !important;
-    padding: 0;
-    margin: 0;
-    border-radius: 20px !important;
-    overflow: hidden;
-    background: #040711;
-    border: 2px solid #38bdf8;
-    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35), 0 0 12px rgba(251, 113, 133, 0.25);
-    animation: poStitchFloat 3.4s ease-in-out infinite;
-    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-html[data-theme="cat"] .po-stitch-avatar-btn {
-    background: #fff7ed;
-    border-color: #f97316;
-    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.28), 0 0 12px rgba(251, 146, 60, 0.25);
-}
-
-.po-stitch-avatar-btn:hover {
-    transform: scale(1.06);
-}
-
-.po-stitch-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform: scale(2.35) translateY(-1.5%);
-    transform-origin: 50% 49%;
-    pointer-events: none;
-    -webkit-user-drag: none;
-}
-
-html[data-theme="cat"] .po-stitch-img {
-    transform: scale(1.08);
-    transform-origin: center center;
-}
-
-.po-eye-lid {
-    position: absolute;
-    top: 43.5%;
-    width: 15%;
-    height: 11%;
-    background: #13254c;
-    border-radius: 50%;
-    transform: scaleY(0);
-    transform-origin: top center;
-    pointer-events: none;
-    z-index: 3;
-    animation: poEyeBlink 4.2s infinite;
-}
-
-html[data-theme="cat"] .po-eye-lid {
-    background: #7c2d12;
-}
-
-.po-eye-lid.left { left: 33.2%; }
-.po-eye-lid.right { right: 33.2%; }
-
-@keyframes poStitchFloat {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-4px); }
-}
-
-@keyframes poEyeBlink {
-    0%, 91%, 100% { transform: scaleY(0); }
-    94% { transform: scaleY(1.05); }
-    96.5% { transform: scaleY(0); }
-}
-
-.po-speech-bubble {
-    max-width: calc(100vw - 165px) !important;
-    padding: 11px 15px !important;
-    border-radius: 16px !important;
-    border-bottom-left-radius: 4px !important;
-    background: #f0f9ff;
-    color: #0c4a6e;
-    border: 2px solid #22c55e;
-    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.22);
-    font-size: 13.5px !important;
-    font-weight: 700;
-    line-height: 1.35 !important;
-    margin-bottom: 0;
-    pointer-events: none;
-}
-
-html[data-theme="cat"] .po-speech-bubble {
-    background: #fff7ed;
-    color: #431407;
-    border-color: #f97316;
-    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.22);
-}
-
-@media (min-width: 640px) {
-    .po-stitch-avatar-btn {
-        width: 78px !important;
-        height: 78px !important;
-    }
-    .po-stitch-mascot {
-        bottom: 24px;
-        left: 24px;
-        right: 92px;
-    }
-    .po-speech-bubble {
-        max-width: 280px !important;
-        font-size: 14px !important;
-        padding: 12px 16px !important;
-    }
-}
-
-/* TOMBOL AKSI RIWAYAT PO */
-.riwayat-aksi-col {
-    width: 74px !important;
-    min-width: 74px !important;
-    white-space: nowrap !important;
-    text-align: center !important;
-    padding: 8px 6px !important;
-}
-
-.riwayat-aksi-wrap {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    gap: 6px !important;
-    flex-wrap: nowrap !important;
-}
-
-.btn-aksi-icon {
-    width: 28px !important;
-    height: 28px !important;
-    min-width: 28px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border-radius: 6px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 11px !important;
-    line-height: 1 !important;
-    cursor: pointer;
-    border: none !important;
-    flex: 0 0 auto !important;
-}
-
-.btn-aksi-icon.edit {
-    background: #3b82f6 !important;
-    color: #ffffff !important;
-}
-
-.btn-aksi-icon.hapus {
-    background: #ef4444 !important;
-    color: #ffffff !important;
-}
-
-.footer-app {
-    margin-top: 20px;
-    text-align: center;
-    font-size: 12px;
-    color: #64748b;
-}
-
-.spinner {
-    display: inline-block !important;
-    width: 16px !important;
-    height: 16px !important;
-    border: 2.5px solid rgba(255, 255, 255, 0.3) !important;
-    border-radius: 50% !important;
-    border-top-color: #ffffff !important;
-    animation: spin 0.7s linear infinite !important;
-    margin-right: 8px !important;
-    vertical-align: middle !important;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-/* SOCIAL AREA */
-.social-area {
-    margin-top: 24px !important;
-    text-align: center !important;
-    padding-top: 15px !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
-}
-
-.social-label {
-    font-size: 11px !important;
-    color: #94a3b8 !important;
-    margin-bottom: 12px !important;
-    font-weight: 500 !important;
-    letter-spacing: 0.5px !important;
-    text-transform: uppercase !important;
-}
-
-.social-list {
-    display: flex !important;
-    justify-content: center !important;
-    list-style: none !important;
-    gap: 12px !important;
-    padding: 0 !important;
-    margin: 0 auto 10px auto !important;
-}
-
-.social-list li {
-    position: relative !important;
-    width: 42px !important;
-    height: 42px !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    cursor: pointer !important;
-    transition: 0.5s !important;
-}
-
-.social-list li::before {
-    content: '' !important;
-    position: absolute !important;
-    inset: 0px !important;
-    border: 2px solid rgba(255, 255, 255, 0.1) !important;
-    background: rgba(255, 255, 255, 0.03) !important;
-    transition: 0.5s !important;
-    border-radius: 10px !important;
-}
-
-.social-list li:hover::before {
-    inset: -4px !important;
-    box-shadow: 0 0 10px var(--clr), 0 0 20px var(--clr) !important;
-    border-color: var(--clr) !important;
-}
-
-.social-list li a {
-    position: relative !important;
-    font-size: 18px !important;
-    color: #fff !important;
-    transition: 0.5s !important;
-    text-decoration: none !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    width: 100% !important;
-    height: 100% !important;
-}
-
-.social-list li:hover a {
-    color: var(--clr) !important;
-    transform: scale(1.15) !important;
-}
-
-/* ============================================================
-   🌺 TEMA STITCH PUTIH TERANG & BERSIH (html[data-theme="stitch"])
-   ============================================================ */
-html[data-theme="stitch"],
-html[data-theme="stitch"] body {
-    background: linear-gradient(155deg, #e0f2fe 0%, #f0f9ff 52%, #ffffff 100%) !important;
-    color: #0c4a6e !important;
+html[data-theme="stitch"] body,
+html[data-theme="stitch"] input,
+html[data-theme="stitch"] button,
+html[data-theme="stitch"] label,
+html[data-theme="stitch"] select,
+html[data-theme="stitch"] textarea,
+html[data-theme="stitch"] .subtitle,
+html[data-theme="stitch"] .user-greeting,
+html[data-theme="stitch"] .scanner-text-title {
+    font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', cursive, sans-serif !important;
 }
 
 html[data-theme="stitch"] .login-box,
-html[data-theme="stitch"] #loginSection,
 html[data-theme="stitch"] #poSection {
-    background: rgba(255, 255, 255, 0.96) !important;
-    border: 1.5px solid #7dd3fc !important;
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 2px solid rgba(56, 189, 248, 0.35) !important;
     box-shadow: 0 14px 32px rgba(2, 132, 199, 0.14) !important;
-    color: #0c4a6e !important;
+    color: #0f172a !important;
 }
 
-html[data-theme="stitch"] .po-header-badge {
-    background: #e0f2fe !important;
-    border-color: #7dd3fc !important;
+html[data-theme="stitch"] h2,
+html[data-theme="stitch"] .modal-title-sm,
+html[data-theme="stitch"] .custom-modal-title,
+html[data-theme="stitch"] .scanner-text-title {
+    color: #0f172a !important;
 }
 
-html[data-theme="stitch"] .po-header-badge span {
-    color: #0369a1 !important;
-}
-
-html[data-theme="stitch"] .po-main-title,
-html[data-theme="stitch"] .header-login h2 {
+html[data-theme="stitch"] .po-main-title {
     background: linear-gradient(90deg, #0284c7 0%, #2563eb 50%, #0284c7 100%) !important;
+    background-size: 200% auto !important;
     -webkit-background-clip: text !important;
     background-clip: text !important;
     color: transparent !important;
 }
 
-html[data-theme="stitch"] .clock {
+html[data-theme="stitch"] .subtitle,
+html[data-theme="stitch"] .form-group label,
+html[data-theme="stitch"] .custom-modal-message {
+    color: #334155 !important;
+}
+
+html[data-theme="stitch"] .auth-mode-switch {
     background: #e0f2fe !important;
-    border: 1px solid #7dd3fc !important;
+    border-color: #7dd3fc !important;
+}
+
+html[data-theme="stitch"] .auth-mode-btn {
     color: #0369a1 !important;
 }
 
-html[data-theme="stitch"] .user-greeting {
-    color: #0369a1 !important;
-}
-
-html[data-theme="stitch"] .subtitle {
-    color: #475569 !important;
-}
-
-html[data-theme="stitch"] .form-group label {
-    color: #0f172a !important;
-    font-weight: 600 !important;
+html[data-theme="stitch"] .auth-mode-btn.is-active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
 }
 
 html[data-theme="stitch"] input[type="text"],
 html[data-theme="stitch"] input[type="email"],
 html[data-theme="stitch"] input[type="password"],
 html[data-theme="stitch"] input[type="date"],
-html[data-theme="stitch"] input[type="number"] {
-    background: #ffffff !important;
-    border: 1.5px solid #bae6fd !important;
+html[data-theme="stitch"] input[type="number"],
+html[data-theme="stitch"] .btn-modal-trigger,
+html[data-theme="stitch"] .btn-quick-qty,
+html[data-theme="stitch"] .btn-scanner-toggle,
+html[data-theme="stitch"] .clock {
+    background: #f0f9ff !important;
+    border-color: #7dd3fc !important;
     color: #0f172a !important;
 }
 
@@ -1925,148 +2005,95 @@ html[data-theme="stitch"] input[type="text"]::placeholder,
 html[data-theme="stitch"] input[type="email"]::placeholder,
 html[data-theme="stitch"] input[type="password"]::placeholder,
 html[data-theme="stitch"] input[type="number"]::placeholder {
-    color: #94a3b8 !important;
-    opacity: 1 !important;
+    color: #64748b !important;
 }
 
 html[data-theme="stitch"] input:-webkit-autofill,
 html[data-theme="stitch"] input:-webkit-autofill:hover,
-html[data-theme="stitch"] input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+html[data-theme="stitch"] input:-webkit-autofill:focus,
+html[data-theme="stitch"] input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #f0f9ff inset !important;
     -webkit-text-fill-color: #0f172a !important;
-}
-
-html[data-theme="stitch"] .input-with-icon .input-icon,
-html[data-theme="stitch"] .input-with-icon .eye-icon {
-    color: #0284c7 !important;
-}
-
-html[data-theme="stitch"] #btnLogin,
-html[data-theme="stitch"] #btnRegister,
-html[data-theme="stitch"] #btnSubmit {
-    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
-    border: 1px solid #38bdf8 !important;
-    color: #ffffff !important;
-    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25) !important;
-}
-
-html[data-theme="stitch"] #btnGoogleLogin {
-    background: #f0f9ff !important;
-    border: 1.5px solid #7dd3fc !important;
-    color: #0369a1 !important;
-}
-
-html[data-theme="stitch"] .robot-bubble {
-    background: #e0f2fe !important;
-    color: #0c4a6e !important;
-    border: 1.5px solid #38bdf8 !important;
-    font-weight: 700 !important;
+    caret-color: #0f172a;
 }
 
 html[data-theme="stitch"] input[readonly] {
     background: #e0f2fe !important;
-    border-color: #bae6fd !important;
-    color: #0369a1 !important;
-    font-weight: 600 !important;
-}
-
-html[data-theme="stitch"] .btn-modal-trigger {
-    background: #f0f9ff !important;
-    border: 1.5px solid #7dd3fc !important;
-    color: #0369a1 !important;
-    font-weight: 600 !important;
-}
-
-html[data-theme="stitch"] .btn-quick-qty {
-    background: #e0f2fe !important;
-    border: 1px solid #7dd3fc !important;
-    color: #0369a1 !important;
-    font-weight: 700 !important;
-}
-
-html[data-theme="stitch"] .btn-scanner-toggle {
-    background: #ecfdf5 !important;
-    border: 1.5px solid #10b981 !important;
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.14) !important;
-}
-
-html[data-theme="stitch"] .scanner-text-title {
-    color: #065f46 !important;
-}
-
-html[data-theme="stitch"] .btn-riwayat {
-    background: #f0f9ff !important;
-    border: 1.5px solid #7dd3fc !important;
     color: #0369a1 !important;
 }
 
-html[data-theme="stitch"] .social-area {
-    border-top-color: #bae6fd !important;
-}
-
-html[data-theme="stitch"] .social-label {
-    color: #0369a1 !important;
-}
-
-html[data-theme="stitch"] .social-list li::before {
-    border-color: #7dd3fc !important;
-    background: #e0f2fe !important;
-}
-
-html[data-theme="stitch"] .social-list li a,
-html[data-theme="stitch"] .social-list li a i {
+html[data-theme="stitch"] .clock {
     color: #0284c7 !important;
 }
 
+html[data-theme="stitch"] .btn-riwayat {
+    background: #e0f2fe !important;
+    border-color: #7dd3fc !important;
+    color: #0369a1 !important;
+}
+
+html[data-theme="stitch"] .btn-riwayat:hover {
+    background: #bae6fd !important;
+}
+
+html[data-theme="stitch"] .po-theme-switch-group {
+    background: #e0f2fe !important;
+    border-color: #7dd3fc !important;
+}
+
+html[data-theme="stitch"] .po-theme-seg-btn {
+    color: #0369a1 !important;
+}
+
+html[data-theme="stitch"] .po-theme-seg-btn.is-active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="stitch"] .robot-bubble {
+    background: #ffffff !important;
+    border-color: #7dd3fc !important;
+    color: #0f172a !important;
+}
+
 html[data-theme="stitch"] .po-weather-card {
-    overflow: visible !important;
     background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%) !important;
-    border: 1.5px solid #7dd3fc !important;
+    border: 2px solid #7dd3fc !important;
     box-shadow: 0 10px 24px rgba(2, 132, 199, 0.14) !important;
     color: #0f172a !important;
 }
 
 html[data-theme="stitch"] .po-wx-dial {
-    background: #ffffff !important;
-    border: 2px solid #0284c7 !important;
-    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18) !important;
+    background: #f0f9ff !important;
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 14px rgba(2, 132, 199, 0.18) !important;
 }
 
 html[data-theme="stitch"] .po-wx-dial .po-wx-day-mini,
-html[data-theme="stitch"] .po-wx-dial .po-wx-sec-mini {
-    color: #0369a1 !important;
-    font-weight: 700 !important;
+html[data-theme="stitch"] .po-wx-hum-wind,
+html[data-theme="stitch"] .po-wx-minmax,
+html[data-theme="stitch"] .po-wx-temp-unit,
+html[data-theme="stitch"] .po-wx-pill-label {
+    color: #475569 !important;
 }
 
-html[data-theme="stitch"] .po-wx-dial .po-wx-time-mini {
-    color: #0c4a6e !important;
-}
-
+html[data-theme="stitch"] .po-wx-dial .po-wx-time-mini,
 html[data-theme="stitch"] .po-wx-date-full,
+html[data-theme="stitch"] .po-wx-temp-now,
 html[data-theme="stitch"] .po-wx-cond-label,
 html[data-theme="stitch"] .po-wx-pill-val {
     color: #0f172a !important;
 }
 
+html[data-theme="stitch"] .po-wx-dial .po-wx-sec-mini,
 html[data-theme="stitch"] .po-wx-loc-text {
     color: #0284c7 !important;
-    font-weight: 700 !important;
-}
-
-html[data-theme="stitch"] .po-wx-hum-wind,
-html[data-theme="stitch"] .po-wx-minmax,
-html[data-theme="stitch"] .po-wx-pill-label {
-    color: #475569 !important;
 }
 
 html[data-theme="stitch"] .po-wx-now-box,
 html[data-theme="stitch"] .po-wx-pill {
-    background: rgba(255, 255, 255, 0.92) !important;
-    border: 1px solid #bae6fd !important;
-}
-
-html[data-theme="stitch"] .po-wx-temp-now {
-    color: #0284c7 !important;
+    background: rgba(255, 255, 255, 0.85) !important;
+    border-color: #bae6fd !important;
 }
 
 html[data-theme="stitch"] .po-wx-forecast {
@@ -2077,30 +2104,19 @@ html[data-theme="stitch"] .po-wx-gps-btn {
     background: #e0f2fe !important;
     border-color: #38bdf8 !important;
     color: #0369a1 !important;
-    font-weight: 700 !important;
 }
 
 html[data-theme="stitch"] .modal-content {
     background: #ffffff !important;
-    border: 1.5px solid #7dd3fc !important;
+    border: 2px solid #7dd3fc !important;
     color: #0f172a !important;
 }
 
-html[data-theme="stitch"] .modal-content h3 {
-    color: #0369a1 !important;
-}
-
-html[data-theme="stitch"] .search-input-modal {
-    background: #f0f9ff !important;
-    border: 1.5px solid #7dd3fc !important;
-    color: #0f172a !important;
-}
-
+html[data-theme="stitch"] .search-input-modal,
 html[data-theme="stitch"] .item-list-container,
-html[data-theme="stitch"] .riwayat-table-wrap,
-html[data-theme="stitch"] .riwayat-table {
-    background: #f8fafc !important;
-    border-color: #bae6fd !important;
+html[data-theme="stitch"] .riwayat-table-wrap {
+    background: #f0f9ff !important;
+    border-color: #7dd3fc !important;
     color: #0f172a !important;
 }
 
@@ -2112,77 +2128,105 @@ html[data-theme="stitch"] .item-pilihan:hover {
     background: #e0f2fe !important;
 }
 
-html[data-theme="stitch"] .item-kode {
-    color: #0284c7 !important;
+html[data-theme="stitch"] .item-nama {
+    color: #0f172a !important;
 }
 
-html[data-theme="stitch"] .item-nama,
-html[data-theme="stitch"] .riwayat-table td {
+html[data-theme="stitch"] .riwayat-table {
     color: #0f172a !important;
 }
 
 html[data-theme="stitch"] .riwayat-table thead tr {
-    background: #e0f2fe !important;
-    color: #0369a1 !important;
+    background: #bae6fd !important;
+    color: #0f172a !important;
 }
 
-html[data-theme="stitch"] .footer-app {
-    color: #0369a1 !important;
-    font-weight: 600 !important;
+html[data-theme="stitch"] .riwayat-table th {
+    border-bottom-color: #7dd3fc !important;
 }
 
-/* ============================================================
-   🐱 TEMA MOCHI / KUCING (html[data-theme="cat"])
-   ============================================================ */
-html[data-theme="cat"],
-html[data-theme="cat"] body {
-    background: linear-gradient(155deg, #fed7aa 0%, #ffedd5 52%, #fffaf5 100%) !important;
+html[data-theme="stitch"] .riwayat-table td {
+    color: #0f172a !important;
+}
+
+/* ==========================================
+   TEMA KUCING MOCHI (CERAH HANGAT + FONT KARAKTER)
+   ========================================== */
+html[data-theme="cat"] body,
+body.theme-cat {
+    background:
+        radial-gradient(circle at 14% 12%, rgba(253, 186, 116, 0.45), transparent 42%),
+        radial-gradient(circle at 86% 16%, rgba(254, 215, 170, 0.5), transparent 40%),
+        linear-gradient(180deg, #fff7ed 0%, #ffedd5 55%, #fff7ed 100%) !important;
     color: #431407 !important;
 }
 
+html[data-theme="cat"] body,
+html[data-theme="cat"] input,
+html[data-theme="cat"] button,
+html[data-theme="cat"] label,
+html[data-theme="cat"] select,
+html[data-theme="cat"] textarea,
+html[data-theme="cat"] .subtitle,
+html[data-theme="cat"] .user-greeting,
+html[data-theme="cat"] .scanner-text-title {
+    font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', cursive, sans-serif !important;
+}
+
 html[data-theme="cat"] .login-box,
-html[data-theme="cat"] #loginSection,
 html[data-theme="cat"] #poSection {
-    background: rgba(255, 253, 249, 0.96) !important;
-    border: 1.5px solid #fdba74 !important;
+    background: rgba(255, 253, 249, 0.92) !important;
+    border: 2px solid rgba(251, 146, 60, 0.38) !important;
     box-shadow: 0 14px 32px rgba(234, 88, 12, 0.14) !important;
     color: #431407 !important;
 }
 
-html[data-theme="cat"] .po-header-badge {
-    background: #ffedd5 !important;
-    border-color: #fdba74 !important;
+html[data-theme="cat"] h2,
+html[data-theme="cat"] .modal-title-sm,
+html[data-theme="cat"] .custom-modal-title,
+html[data-theme="cat"] .scanner-text-title {
+    color: #431407 !important;
 }
 
-html[data-theme="cat"] .po-header-badge span {
-    color: #c2410c !important;
-}
-
-html[data-theme="cat"] .po-main-title,
-html[data-theme="cat"] .header-login h2 {
-    background: linear-gradient(90deg, #ea580c 0%, #c2410c 50%, #f97316 100%) !important;
+html[data-theme="cat"] .po-main-title {
+    background: linear-gradient(90deg, #ea580c 0%, #c2410c 50%, #ea580c 100%) !important;
+    background-size: 200% auto !important;
     -webkit-background-clip: text !important;
     background-clip: text !important;
     color: transparent !important;
 }
 
-html[data-theme="cat"] .clock {
-    background: #ffedd5 !important;
-    border: 1px solid #fdba74 !important;
-    color: #c2410c !important;
+html[data-theme="cat"] .subtitle,
+html[data-theme="cat"] .form-group label,
+html[data-theme="cat"] .custom-modal-message {
+    color: #7c2d12 !important;
 }
 
 html[data-theme="cat"] .user-greeting {
     color: #c2410c !important;
 }
 
-html[data-theme="cat"] .subtitle {
-    color: #9a3412 !important;
+html[data-theme="cat"] .po-header-badge {
+    background: rgba(249, 115, 22, 0.14) !important;
+    border-color: rgba(249, 115, 22, 0.35) !important;
 }
 
-html[data-theme="cat"] .form-group label {
-    color: #431407 !important;
-    font-weight: 600 !important;
+html[data-theme="cat"] .po-header-badge span {
+    color: #c2410c !important;
+}
+
+html[data-theme="cat"] .auth-mode-switch {
+    background: #ffedd5 !important;
+    border-color: #fdba74 !important;
+}
+
+html[data-theme="cat"] .auth-mode-btn {
+    color: #c2410c !important;
+}
+
+html[data-theme="cat"] .auth-mode-btn.is-active {
+    background: #ea580c !important;
+    color: #ffffff !important;
 }
 
 html[data-theme="cat"] input[type="text"],
@@ -2190,11 +2234,12 @@ html[data-theme="cat"] input[type="email"],
 html[data-theme="cat"] input[type="password"],
 html[data-theme="cat"] input[type="date"],
 html[data-theme="cat"] input[type="number"],
-html[data-theme="cat"] select,
-html[data-theme="cat"] textarea,
-html[data-theme="cat"] .btn-modal-trigger {
-    background: #ffffff !important;
-    border: 1.5px solid #fed7aa !important;
+html[data-theme="cat"] .btn-modal-trigger,
+html[data-theme="cat"] .btn-quick-qty,
+html[data-theme="cat"] .btn-scanner-toggle,
+html[data-theme="cat"] .clock {
+    background: #fff7ed !important;
+    border-color: #fdba74 !important;
     color: #431407 !important;
 }
 
@@ -2202,156 +2247,119 @@ html[data-theme="cat"] input[type="text"]::placeholder,
 html[data-theme="cat"] input[type="email"]::placeholder,
 html[data-theme="cat"] input[type="password"]::placeholder,
 html[data-theme="cat"] input[type="number"]::placeholder {
-    color: #a8a29e !important;
-    opacity: 1 !important;
+    color: #9a3412 !important;
+    opacity: 0.72;
 }
 
 html[data-theme="cat"] input:-webkit-autofill,
 html[data-theme="cat"] input:-webkit-autofill:hover,
-html[data-theme="cat"] input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+html[data-theme="cat"] input:-webkit-autofill:focus,
+html[data-theme="cat"] input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px #fff7ed inset !important;
     -webkit-text-fill-color: #431407 !important;
-}
-
-html[data-theme="cat"] .input-with-icon .input-icon,
-html[data-theme="cat"] .input-with-icon .eye-icon {
-    color: #ea580c !important;
-}
-
-html[data-theme="cat"] #btnLogin,
-html[data-theme="cat"] #btnRegister,
-html[data-theme="cat"] #btnSubmit {
-    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%) !important;
-    border: 1px solid #fb923c !important;
-    color: #ffffff !important;
-    box-shadow: 0 6px 18px rgba(234, 88, 12, 0.28) !important;
-}
-
-html[data-theme="cat"] #btnGoogleLogin {
-    background: #fff7ed !important;
-    border: 1.5px solid #fdba74 !important;
-    color: #c2410c !important;
-}
-
-html[data-theme="cat"] .robot-bubble {
-    background: #ffedd5 !important;
-    color: #431407 !important;
-    border: 1.5px solid #fb923c !important;
-    font-weight: 700 !important;
+    caret-color: #431407;
 }
 
 html[data-theme="cat"] input[readonly] {
     background: #ffedd5 !important;
-    border-color: #fdba74 !important;
     color: #9a3412 !important;
-    font-weight: 600 !important;
 }
 
-html[data-theme="cat"] .btn-quick-qty {
-    background: #ffedd5 !important;
-    border: 1px solid #fdba74 !important;
-    color: #c2410c !important;
-    font-weight: 700 !important;
-}
-
-html[data-theme="cat"] .btn-scanner-toggle {
-    background: #ecfdf5 !important;
-    border: 1.5px solid #10b981 !important;
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.14) !important;
-}
-
-html[data-theme="cat"] .scanner-text-title {
-    color: #065f46 !important;
+html[data-theme="cat"] .clock {
+    color: #ea580c !important;
 }
 
 html[data-theme="cat"] .btn-riwayat {
-    background: #fff7ed !important;
-    border: 1.5px solid #fdba74 !important;
-    color: #c2410c !important;
-}
-
-html[data-theme="cat"] .social-area {
-    border-top-color: #fed7aa !important;
-}
-
-html[data-theme="cat"] .social-label {
-    color: #c2410c !important;
-}
-
-html[data-theme="cat"] .social-list li::before {
-    border-color: #fdba74 !important;
     background: #ffedd5 !important;
+    border-color: #fdba74 !important;
+    color: #c2410c !important;
 }
 
-html[data-theme="cat"] .social-list li a,
-html[data-theme="cat"] .social-list li a i {
+html[data-theme="cat"] .btn-riwayat:hover {
+    background: #fed7aa !important;
+}
+
+html[data-theme="cat"] .po-theme-switch-group {
+    background: #ffedd5 !important;
+    border-color: #fdba74 !important;
+}
+
+html[data-theme="cat"] .po-theme-seg-btn {
     color: #c2410c !important;
+}
+
+html[data-theme="cat"] .po-theme-seg-btn.is-active {
+    background: #ea580c !important;
+    color: #ffffff !important;
+}
+
+html[data-theme="cat"] .robot-bubble {
+    background: #fffdf9 !important;
+    border-color: #fdba74 !important;
+    color: #431407 !important;
 }
 
 html[data-theme="cat"] .po-weather-card {
-    overflow: visible !important;
-    background: linear-gradient(135deg, #fffaf5 0%, #ffedd5 100%) !important;
-    border: 1.5px solid #fdba74 !important;
+    background: linear-gradient(135deg, #fffdf9 0%, #ffedd5 100%) !important;
+    border: 2px solid #fdba74 !important;
     box-shadow: 0 10px 24px rgba(234, 88, 12, 0.14) !important;
     color: #431407 !important;
 }
 
 html[data-theme="cat"] .po-wx-dial {
-    background: #ffffff !important;
-    border: 2px solid #ea580c !important;
-    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.18) !important;
+    background: #fff7ed !important;
+    border-color: #ea580c !important;
+    box-shadow: 0 0 14px rgba(234, 88, 12, 0.18) !important;
 }
 
-html[data-theme="cat"] .po-wx-dial .po-wx-day-mini { color: #9a3412; }
-html[data-theme="cat"] .po-wx-dial .po-wx-time-mini { color: #431407; }
-html[data-theme="cat"] .po-wx-dial .po-wx-sec-mini { color: #ea580c; }
-
-html[data-theme="cat"] .po-wx-now-box,
-html[data-theme="cat"] .po-wx-pill {
-    background: rgba(255, 255, 255, 0.78) !important;
-    border: 1px solid rgba(251, 146, 60, 0.35) !important;
+html[data-theme="cat"] .po-wx-dial .po-wx-day-mini,
+html[data-theme="cat"] .po-wx-hum-wind,
+html[data-theme="cat"] .po-wx-minmax,
+html[data-theme="cat"] .po-wx-temp-unit,
+html[data-theme="cat"] .po-wx-pill-label {
+    color: #7c2d12 !important;
 }
 
-html[data-theme="cat"] #poWxTempNow,
-html[data-theme="cat"] #poWxConditionLabel,
-html[data-theme="cat"] #poWxDateFull,
-html[data-theme="cat"] #poWxMinMaxToday,
-html[data-theme="cat"] #poWxHumidityWind,
-html[data-theme="cat"] .po-wx-pill div {
+html[data-theme="cat"] .po-wx-dial .po-wx-time-mini,
+html[data-theme="cat"] .po-wx-date-full,
+html[data-theme="cat"] .po-wx-temp-now,
+html[data-theme="cat"] .po-wx-cond-label,
+html[data-theme="cat"] .po-wx-pill-val {
     color: #431407 !important;
 }
 
-html[data-theme="cat"] #poWxLocationText {
-    color: #c2410c !important;
+html[data-theme="cat"] .po-wx-dial .po-wx-sec-mini,
+html[data-theme="cat"] .po-wx-loc-text {
+    color: #ea580c !important;
+}
+
+html[data-theme="cat"] .po-wx-now-box,
+html[data-theme="cat"] .po-wx-pill {
+    background: rgba(255, 255, 255, 0.85) !important;
+    border-color: #fed7aa !important;
+}
+
+html[data-theme="cat"] .po-wx-forecast {
+    border-top-color: #fed7aa !important;
 }
 
 html[data-theme="cat"] .po-wx-gps-btn {
-    background: rgba(249, 115, 22, 0.14) !important;
-    border: 1px solid rgba(249, 115, 22, 0.45) !important;
+    background: #ffedd5 !important;
+    border-color: #fb923c !important;
     color: #c2410c !important;
 }
 
 html[data-theme="cat"] .modal-content {
     background: #fffdf9 !important;
-    border: 1.5px solid #fdba74 !important;
+    border: 2px solid #fdba74 !important;
     color: #431407 !important;
 }
 
-html[data-theme="cat"] .modal-content h3 {
-    color: #c2410c !important;
-}
-
-html[data-theme="cat"] .search-input-modal {
-    background: #fff7ed !important;
-    border: 1.5px solid #fdba74 !important;
-    color: #431407 !important;
-}
-
+html[data-theme="cat"] .search-input-modal,
 html[data-theme="cat"] .item-list-container,
-html[data-theme="cat"] .riwayat-table-wrap,
-html[data-theme="cat"] .riwayat-table {
-    background: #fffaf5 !important;
-    border-color: #fed7aa !important;
+html[data-theme="cat"] .riwayat-table-wrap {
+    background: #fff7ed !important;
+    border-color: #fdba74 !important;
     color: #431407 !important;
 }
 
@@ -2363,187 +2371,287 @@ html[data-theme="cat"] .item-pilihan:hover {
     background: #ffedd5 !important;
 }
 
-html[data-theme="cat"] .item-kode {
-    color: #ea580c !important;
+html[data-theme="cat"] .item-nama {
+    color: #431407 !important;
 }
 
-html[data-theme="cat"] .item-nama,
-html[data-theme="cat"] .riwayat-table td {
+html[data-theme="cat"] .riwayat-table {
     color: #431407 !important;
 }
 
 html[data-theme="cat"] .riwayat-table thead tr {
-    background: #ffedd5 !important;
-    color: #c2410c !important;
+    background: #fed7aa !important;
+    color: #431407 !important;
 }
 
-html[data-theme="cat"] .footer-app {
-    color: #c2410c !important;
-    font-weight: 600 !important;
+html[data-theme="cat"] .riwayat-table th {
+    border-bottom-color: #fdba74 !important;
 }
 
-/* ============================================================
-   🐾 IKON PAW & FONT KHUSUS TEMA STITCH / MOCHI
-   ============================================================ */
-html[data-theme="stitch"] .input-with-icon .input-icon i,
-html[data-theme="stitch"] .input-with-icon .input-icon i::before,
-html[data-theme="cat"] .input-with-icon .input-icon i,
-html[data-theme="cat"] .input-with-icon .input-icon i::before {
-    font-family: "Font Awesome 6 Free" !important;
-    font-weight: 900 !important;
-    content: "\f1b0" !important;
+html[data-theme="cat"] .riwayat-table td {
+    color: #431407 !important;
 }
 
-html[data-theme="stitch"] .input-with-icon .input-icon {
-    color: #0284c7 !important;
-    font-size: 16px !important;
+/* ==========================================
+   KOLOM AKSI RIWAYAT PO (EDIT & HAPUS ICON)
+   ========================================== */
+.riwayat-aksi-col {
+    padding: 8px 6px !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    width: 74px !important;
+    min-width: 74px !important;
+    vertical-align: middle !important;
 }
 
-html[data-theme="cat"] .input-with-icon .input-icon {
-    color: #ea580c !important;
-    font-size: 16px !important;
+.riwayat-aksi-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
 }
 
-html[data-theme="stitch"],
-html[data-theme="stitch"] *,
-html[data-theme="stitch"] body,
-html[data-theme="stitch"] input,
-html[data-theme="stitch"] textarea,
-html[data-theme="stitch"] select,
-html[data-theme="stitch"] button,
-html[data-theme="stitch"] table,
-html[data-theme="stitch"] .po-weather-card,
-html[data-theme="stitch"] .po-theme-seg-btn,
-html[data-theme="stitch"] .po-speech-bubble,
-html[data-theme="stitch"] #modalUlasanPo,
-html[data-theme="cat"],
-html[data-theme="cat"] *,
-html[data-theme="cat"] body,
-html[data-theme="cat"] input,
-html[data-theme="cat"] textarea,
-html[data-theme="cat"] select,
-html[data-theme="cat"] button,
-html[data-theme="cat"] table,
-html[data-theme="cat"] .po-weather-card,
-html[data-theme="cat"] .po-theme-seg-btn,
-html[data-theme="cat"] .po-speech-bubble,
-html[data-theme="cat"] #modalUlasanPo {
-    font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif !important;
+.btn-aksi-icon {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 7px !important;
+    border: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-html[data-theme="stitch"] .fa,
-html[data-theme="stitch"] .fas,
-html[data-theme="stitch"] .far,
-html[data-theme="stitch"] .fal,
-html[data-theme="stitch"] .fad,
-html[data-theme="stitch"] .fab,
-html[data-theme="stitch"] [class^="fa-"],
-html[data-theme="stitch"] [class*=" fa-"],
-html[data-theme="cat"] .fa,
-html[data-theme="cat"] .fas,
-html[data-theme="cat"] .far,
-html[data-theme="cat"] .fal,
-html[data-theme="cat"] .fad,
-html[data-theme="cat"] .fab,
-html[data-theme="cat"] [class^="fa-"],
-html[data-theme="cat"] [class*=" fa-"] {
-    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands" !important;
+.btn-aksi-icon:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
 }
 
-html[data-theme="stitch"] h2,
-html[data-theme="stitch"] h3,
-html[data-theme="stitch"] .po-wx-time-mini,
-html[data-theme="stitch"] #poWxTempNow,
-html[data-theme="cat"] h2,
-html[data-theme="cat"] h3,
-html[data-theme="cat"] .po-wx-time-mini,
-html[data-theme="cat"] #poWxTempNow {
+.btn-aksi-icon.edit {
+    background: #f59e0b !important;
+    color: #0f172a !important;
+}
+
+.btn-aksi-icon.hapus {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================
+   SOCIAL MEDIA SECTION (IKON SAJA, TANPA KOTAK)
+   ========================================== */
+.social-area {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.social-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+.social-list {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.social-list li {
+    list-style: none;
+}
+
+.social-list li a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    color: var(--clr);
+    font-size: 20px;
+    text-decoration: none;
+    transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.social-list li a:hover {
+    transform: translateY(-3px) scale(1.15);
+    filter: brightness(1.12);
+}
+
+html[data-theme="stitch"] .social-area,
+body.theme-stitch .social-area {
+    border-top-color: rgba(2, 132, 199, 0.22);
+}
+
+html[data-theme="stitch"] .social-label,
+body.theme-stitch .social-label {
+    color: #0369a1;
+}
+
+html[data-theme="cat"] .social-area,
+body.theme-cat .social-area {
+    border-top-color: rgba(234, 88, 12, 0.22);
+}
+
+html[data-theme="cat"] .social-label,
+body.theme-cat .social-label {
+    color: #c2410c;
+}
+
+/* ==========================================
+   FOOTER COPYRIGHT
+   ========================================== */
+.footer-app {
+    width: 100%;
+    text-align: center;
+    padding: 12px 16px 18px;
+    font-size: 11px;
+    color: #94a3b8;
     letter-spacing: 0.3px;
+    margin-top: auto;
 }
 
-html[data-theme="stitch"] .po-weather-card,
-html[data-theme="stitch"] .po-speech-bubble,
-html[data-theme="cat"] .po-weather-card,
-html[data-theme="cat"] .po-speech-bubble {
-    font-size: 13.5px !important;
+html[data-theme="stitch"] .footer-app,
+body.theme-stitch .footer-app {
+    color: #0369a1;
 }
 
-/* ============================================================
-   📱 OPTIMASI LAYAR HP (MOBILE)
-   ============================================================ */
-@media (max-width: 480px) {
+html[data-theme="cat"] .footer-app,
+body.theme-cat .footer-app {
+    color: #c2410c;
+}
+
+/* ==========================================
+   RESPONSIVE MOBILE
+   ========================================== */
+@media (max-width: 560px) {
     .container {
         padding: 12px;
     }
 
     .login-box,
     #poSection {
-        padding: 18px 15px 124px 15px;
+        padding: 20px 16px 104px 16px;
         border-radius: 16px;
     }
 
-    h2 {
-        font-size: 21px;
-    }
-
-    .po-main-title {
-        font-size: 18.5px;
-    }
-
-    .form-group {
-        margin-bottom: 12px;
-    }
-
-    input[type="text"],
-    input[type="email"],
-    input[type="password"],
-    input[type="date"],
-    input[type="number"],
-    .btn-modal-trigger {
-        min-height: 44px;
-        font-size: 14px;
-    }
-
-    #btnLogin,
-    #btnRegister,
-    #btnSubmit,
-    .btn-google-login {
-        min-height: 46px;
-        font-size: 14px;
-    }
-
     .header-po {
-        gap: 6px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
     }
 
-    .header-po .po-header-badge {
-        padding: 3px 6px;
+    .header-po-left {
+        width: 100%;
+        max-width: 100%;
     }
 
-    .header-po .po-header-badge span {
-        font-size: 7.8px !important;
-        letter-spacing: 0.15px !important;
+    .po-header-actions {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .header-po-top-bar {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .po-theme-switch-group {
+        width: 100%;
+        justify-content: space-between;
     }
 
     .po-theme-seg-btn {
-        padding: 0 6.5px !important;
-        font-size: 9.5px !important;
-        height: 23px !important;
+        flex: 1 1 0;
+        text-align: center;
+        white-space: nowrap;
     }
 
-    html[data-theme="stitch"] .po-stitch-avatar-btn,
-    html[data-theme="cat"] .po-stitch-avatar-btn {
-        width: 72px !important;
-        height: 72px !important;
-        border-radius: 20px !important;
+    .po-periode-bar {
+        font-size: 10.5px;
+        padding: 4px 6px 4px 9px;
     }
 
-    html[data-theme="stitch"] .po-speech-bubble,
-    html[data-theme="cat"] .po-speech-bubble {
-        max-width: calc(100vw - 165px) !important;
-        font-size: 13.5px !important;
-        line-height: 1.35 !important;
-        padding: 11px 15px !important;
-        border-radius: 16px !important;
+    .po-periode-change-btn {
+        padding: 2px 8px;
+        font-size: 9.5px;
+    }
+
+    .po-stitch-mascot {
+        right: 12px;
+        bottom: 28px;
+        gap: 8px;
+    }
+
+    .po-stitch-avatar-btn {
+        width: 56px;
+        height: 56px;
+    }
+
+    .po-speech-bubble {
+        max-width: 170px;
+        font-size: 11px;
+        padding: 8px 11px;
+    }
+
+    .social-list {
+        gap: 14px;
+    }
+
+    .social-list li a {
+        width: 26px;
+        height: 26px;
+        font-size: 18px;
+    }
+
+    .riwayat-modal-content {
+        padding: 14px 12px;
+        border-radius: 14px;
+    }
+
+    .riwayat-table {
+        font-size: 10.5px;
+    }
+
+    .riwayat-table th,
+    .riwayat-table td {
+        padding: 8px 6px;
+    }
+
+    .riwayat-aksi-col {
+        padding: 6px 4px !important;
+        width: 64px !important;
+        min-width: 64px !important;
+    }
+
+    .riwayat-aksi-wrap {
+        gap: 4px;
+    }
+
+    .btn-aksi-icon {
+        width: 25px !important;
+        height: 25px !important;
+        min-width: 25px !important;
+        font-size: 11px !important;
+        border-radius: 6px !important;
     }
 }
