@@ -56,10 +56,16 @@ function perbaruiTampilanPeriodeAktif(labelBaru) {
     }
 
     const headerLabelEl = document.getElementById("poActivePeriodeLabel");
-    if (headerLabelEl) headerLabelEl.textContent = activePeriodeLabel;
+    if (headerLabelEl) {
+        headerLabelEl.textContent = activePeriodeLabel;
+        headerLabelEl.style.fontFamily = "'Nunito', sans-serif";
+    }
 
     const riwayatSubEl = document.getElementById("riwayatPeriodeSubLabel");
-    if (riwayatSubEl) riwayatSubEl.textContent = `Periode: ${activePeriodeLabel}`;
+    if (riwayatSubEl) {
+        riwayatSubEl.textContent = `Periode: ${activePeriodeLabel}`;
+        riwayatSubEl.style.fontFamily = "'Nunito', sans-serif";
+    }
 }
 
 function getSiklusBukaBukuSaatIni(dateObj = new Date()) {
@@ -174,10 +180,11 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         position: fixed; inset: 0; background: rgba(7, 11, 20, 0.88);
         backdrop-filter: blur(8px); display: flex; justify-content: center;
         align-items: center; z-index: 2147483647; padding: 18px; box-sizing: border-box;
+        font-family: 'Nunito', sans-serif;
     `;
 
     modal.innerHTML = `
-        <div style="background: ${cardBg}; border: 1.5px solid ${cardBorder}; border-radius: 20px; width: 100%; max-width: 420px; padding: 24px 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.5); color: ${titleColor};">
+        <div style="background: ${cardBg}; border: 1.5px solid ${cardBorder}; border-radius: 20px; width: 100%; max-width: 420px; padding: 24px 20px; box-shadow: 0 25px 60px rgba(0,0,0,0.5); color: ${titleColor}; font-family: 'Nunito', sans-serif;">
             <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
                 <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); border: 1px solid #38bdf8; display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 18px; flex-shrink: 0;">
                     <i class="fa-solid fa-calendar-check"></i>
@@ -195,17 +202,17 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             </p>
 
             <select id="selectPeriodePOBulanan"
-                style="width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #38bdf8; background: ${selectBg}; color: ${selectText}; font-size: 13px; font-weight: 700; margin-bottom: 8px; outline: none;">
+                style="width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #38bdf8; background: ${selectBg}; color: ${selectText}; font-size: 13px; font-weight: 700; margin-bottom: 8px; outline: none; font-family: 'Nunito', sans-serif;">
                 ${optionsHtml}
             </select>
 
             <div id="errRotasiPeriodePO" style="font-size: 11.5px; color: #ef4444; min-height: 16px; margin-bottom: 12px;"></div>
 
             <div style="display: flex; gap: 10px;">
-                <button type="button" id="btnNantiRotasiPO" style="flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #64748b; background: transparent; color: #94a3b8; font-weight: 600; font-size: 12.5px; cursor: pointer;">
+                <button type="button" id="btnNantiRotasiPO" style="flex: 1; padding: 11px; border-radius: 10px; border: 1px solid #64748b; background: transparent; color: #94a3b8; font-weight: 600; font-size: 12.5px; cursor: pointer; font-family: 'Nunito', sans-serif;">
                     ${isManual ? "Tutup" : "Nanti Saja"}
                 </button>
-                <button type="button" id="btnAktifkanPeriodePO" style="flex: 2; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer;">
+                <button type="button" id="btnAktifkanPeriodePO" style="flex: 2; padding: 11px; border-radius: 10px; border: none; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: 'Nunito', sans-serif;">
                     Aktifkan Periode Ini
                 </button>
             </div>
