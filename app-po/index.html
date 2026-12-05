@@ -8,279 +8,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="../nx-guard.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261127">
+    <link rel="stylesheet" href="style.css?v=20261205">
     <link rel="icon" type="image/png" href="Favicon/Logo.png">
     <!-- Font Awesome CDN untuk seluruh ikon -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="manifest" href="manifest.json">
     <!-- Html5-qrcode library untuk scanner -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-
-    <!-- Nuansa Kali Linux Root yang Halus di Splash Screen -->
-    <style>
-        .splash-screen.root-splash {
-            background:
-                radial-gradient(circle at 50% 20%, rgba(14, 165, 233, 0.14), transparent 55%),
-                linear-gradient(180deg, #070b14 0%, #0b1120 100%);
-            color: #e2e8f0;
-            font-family: 'Nunito', sans-serif;
-        }
-
-        .root-splash .root-splash-card {
-            width: min(92vw, 390px);
-            padding: 22px 20px 24px;
-            border-radius: 18px;
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(56, 189, 248, 0.28);
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-            transform: translateZ(0);
-        }
-
-        .root-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 16px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 11px;
-            color: #94a3b8;
-        }
-
-        .root-dots {
-            display: inline-flex;
-            gap: 6px;
-        }
-
-        .root-dots i {
-            display: inline-block;
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-        }
-
-        .root-dots .dot-r { background: #ef4444; }
-        .root-dots .dot-y { background: #f59e0b; }
-        .root-dots .dot-g { background: #22c55e; }
-
-        .root-logo-ring {
-            padding: 8px;
-            border-radius: 20px;
-            background: rgba(56, 189, 248, 0.08);
-            border: 1px solid rgba(56, 189, 248, 0.22);
-        }
-
-        .root-cmd-box {
-            margin: 10px auto 8px;
-            padding: 8px 12px;
-            border-radius: 10px;
-            background: #020617;
-            border: 1px solid rgba(51, 65, 85, 0.85);
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 12px;
-            text-align: left;
-            overflow-x: auto;
-            white-space: nowrap;
-        }
-
-        .root-prompt { color: #38bdf8; font-weight: 700; }
-        .root-colon  { color: #94a3b8; }
-        .root-path   { color: #60a5fa; font-weight: 600; }
-        .root-hash   { color: #f8fafc; margin-right: 6px; }
-        .root-cmd    { color: #f1f5f9; }
-
-        .root-status-line {
-            font-size: 12.5px;
-            color: #cbd5e1;
-        }
-
-        .root-ok {
-            color: #22c55e;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-weight: 700;
-            margin-right: 4px;
-        }
-
-        /* Spinner busur biru ala GitHub / Android yang dihaluskan */
-        .root-spinner {
-            width: 28px;
-            height: 28px;
-            margin: 14px auto 0;
-            border: none !important;
-            border-top-color: transparent !important;
-            background: transparent !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transform: translateZ(0);
-            animation: none !important;
-        }
-
-        .root-spinner .gh-spinner-svg {
-            width: 28px;
-            height: 28px;
-            display: block;
-            overflow: visible;
-            transform: translateZ(0);
-            transform-origin: 50% 50%;
-            will-change: transform;
-            animation: ghSpinnerRotate 0.9s linear infinite;
-        }
-
-        .root-spinner .gh-spinner-arc {
-            fill: none;
-            stroke: #3b82f6;
-            stroke-width: 2.6;
-            stroke-linecap: round;
-            stroke-dasharray: 62.83;
-            stroke-dashoffset: 48;
-            transform: translateZ(0);
-            transform-origin: 12px 12px;
-            will-change: stroke-dashoffset;
-            animation: ghSpinnerArc 1.35s ease-in-out infinite;
-        }
-
-        @keyframes ghSpinnerRotate {
-            0% {
-                transform: rotate(0deg) translateZ(0);
-            }
-            100% {
-                transform: rotate(360deg) translateZ(0);
-            }
-        }
-
-        @keyframes ghSpinnerArc {
-            0% {
-                stroke-dashoffset: 54;
-            }
-            50% {
-                stroke-dashoffset: 18;
-            }
-            100% {
-                stroke-dashoffset: 54;
-            }
-        }
-
-        /* Badge Periode PO Aktif - Clean, Ramping & Sesuai Tema */
-        .po-periode-bar {
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 6px !important;
-            flex-wrap: nowrap !important;
-            max-width: 100% !important;
-            width: fit-content !important;
-            margin-top: 6px !important;
-            padding: 4px 6px 4px 10px !important;
-            border-radius: 999px !important;
-            background: rgba(56, 189, 248, 0.14) !important;
-            border: 1px solid rgba(56, 189, 248, 0.35) !important;
-            font-family: 'Nunito', sans-serif !important;
-            font-size: 11px !important;
-            font-weight: 700 !important;
-            line-height: 1.2 !important;
-            color: #38bdf8 !important;
-            box-sizing: border-box !important;
-        }
-
-        .po-periode-bar span {
-            white-space: nowrap !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-            flex-shrink: 0 !important;
-        }
-
-        .po-periode-change-btn {
-            background: rgba(59, 130, 246, 0.28) !important;
-            border: 1px solid rgba(59, 130, 246, 0.5) !important;
-            color: #f0f9ff !important;
-            border-radius: 999px !important;
-            padding: 3px 9px !important;
-            font-family: 'Nunito', sans-serif !important;
-            font-size: 10px !important;
-            font-weight: 700 !important;
-            line-height: 1.2 !important;
-            cursor: pointer !important;
-            flex-shrink: 0 !important;
-            transition: all 0.15s ease;
-        }
-
-        .po-periode-change-btn:hover {
-            background: rgba(59, 130, 246, 0.45) !important;
-        }
-
-        html[data-theme="stitch"] .po-periode-bar,
-        body.theme-stitch .po-periode-bar {
-            background: rgba(2, 132, 199, 0.1) !important;
-            border-color: rgba(2, 132, 199, 0.32) !important;
-            color: #0369a1 !important;
-        }
-
-        html[data-theme="stitch"] .po-periode-change-btn,
-        body.theme-stitch .po-periode-change-btn {
-            background: #0284c7 !important;
-            border-color: #0284c7 !important;
-            color: #ffffff !important;
-        }
-
-        html[data-theme="cat"] .po-periode-bar,
-        body.theme-cat .po-periode-bar {
-            background: rgba(234, 88, 12, 0.12) !important;
-            border-color: rgba(234, 88, 12, 0.34) !important;
-            color: #c2410c !important;
-        }
-
-        html[data-theme="cat"] .po-periode-change-btn,
-        body.theme-cat .po-periode-change-btn {
-            background: #ea580c !important;
-            border-color: #ea580c !important;
-            color: #ffffff !important;
-        }
-
-        @media (max-width: 560px) {
-            .header-po {
-                flex-direction: column !important;
-                align-items: stretch !important;
-                gap: 10px !important;
-            }
-
-            .header-po-left {
-                width: 100% !important;
-                max-width: 100% !important;
-            }
-
-            .po-header-actions {
-                width: 100% !important;
-                align-items: stretch !important;
-            }
-
-            .header-po-top-bar {
-                width: 100% !important;
-                justify-content: space-between !important;
-            }
-
-            .po-theme-switch-group {
-                width: 100% !important;
-                justify-content: space-between !important;
-            }
-
-            .po-theme-seg-btn {
-                flex: 1 1 0 !important;
-                text-align: center !important;
-                white-space: nowrap !important;
-            }
-
-            .po-periode-bar {
-                font-size: 10.5px !important;
-                padding: 4px 6px 4px 9px !important;
-            }
-
-            .po-periode-change-btn {
-                padding: 2px 8px !important;
-                font-size: 9.5px !important;
-            }
-        }
-    </style>
 
     <!-- Terapkan Tema & Nama Karakter sejak awal sebelum halaman dirender -->
     <script>
@@ -581,11 +315,11 @@
                 <div class="social-area">
                     <div class="social-label">Sosial Media</div>
                     <ul class="social-list">
-                        <li style="--clr: #1877f2;"><a href="https://www.facebook.com/share/19SnivRaFn/" target="_blank"><i class="fab fa-facebook-f"></i></a></li>
-                        <li style="--clr: #e1306c;"><a href="https://www.instagram.com/novan.arifki?stkn=MWIxczdzMDNqb2JvMg==" target="_blank"><i class="fab fa-instagram"></i></a></li>
-                        <li style="--clr: #ff0050;"><a href="https://www.tiktok.com/@novanarifki2?_r=1&_t=ZS-99inoYcem1t" target="_blank"><i class="fab fa-tiktok"></i></a></li>
-                        <li style="--clr: #ff0000;"><a href="https://youtube.com/@tkreggaemusic?si=4VlILbHVgAQ4IThP" target="_blank"><i class="fab fa-youtube"></i></a></li>
-                        <li style="--clr: #25d366;"><a href="Https://wa.me/6287762756779" target="_blank"><i class="fab fa-whatsapp"></i></a></li>
+                        <li style="--clr: #1877f2;"><a href="https://www.facebook.com/share/19SnivRaFn/" target="_blank" rel="noopener"><i class="fab fa-facebook-f"></i></a></li>
+                        <li style="--clr: #e1306c;"><a href="https://www.instagram.com/novan.arifki?stkn=MWIxczdzMDNqb2JvMg==" target="_blank" rel="noopener"><i class="fab fa-instagram"></i></a></li>
+                        <li style="--clr: #ff0050;"><a href="https://www.tiktok.com/@novanarifki2?_r=1&_t=ZS-99inoYcem1t" target="_blank" rel="noopener"><i class="fab fa-tiktok"></i></a></li>
+                        <li style="--clr: #ff0000;"><a href="https://youtube.com/@tkreggaemusic?si=4VlILbHVgAQ4IThP" target="_blank" rel="noopener"><i class="fab fa-youtube"></i></a></li>
+                        <li style="--clr: #25d366;"><a href="https://wa.me/6287762756779" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i></a></li>
                     </ul>
                 </div>
             </div>
@@ -711,13 +445,28 @@
                 </div>
 
                 <form id="poForm" onsubmit="submitPO(event)">
-                    <div class="form-group"><label>Tanggal</label><input type="date" id="poTanggal" required></div>
-                    <div class="form-group"><label>Pilih Barang (Cari / Ketik)</label><button type="button" id="triggerModal" class="btn-modal-trigger">-- Pilih Barang dari Master --</button></div>
-                    <div class="form-group"><label>Kode Barang</label><input type="text" id="poKode" readonly placeholder="Otomatis terisi"></div>
-                    <div class="form-group"><label>Nama Barang</label><input type="text" id="poNama" readonly placeholder="Otomatis terisi"></div>
-                    <div class="form-group"><label>PIC</label><input type="text" id="poPic" readonly placeholder="Otomatis terisi"></div>
                     <div class="form-group">
-                        <label>Jumlah PO</label>
+                        <label for="poTanggal">Tanggal</label>
+                        <input type="date" id="poTanggal" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Pilih Barang (Cari / Ketik)</label>
+                        <button type="button" id="triggerModal" class="btn-modal-trigger">-- Pilih Barang dari Master --</button>
+                    </div>
+                    <div class="form-group">
+                        <label for="poKode">Kode Barang</label>
+                        <input type="text" id="poKode" readonly placeholder="Otomatis terisi">
+                    </div>
+                    <div class="form-group">
+                        <label for="poNama">Nama Barang</label>
+                        <input type="text" id="poNama" readonly placeholder="Otomatis terisi">
+                    </div>
+                    <div class="form-group">
+                        <label for="poPic">PIC</label>
+                        <input type="text" id="poPic" readonly placeholder="Otomatis terisi">
+                    </div>
+                    <div class="form-group">
+                        <label for="poJumlah">Jumlah PO</label>
                         <input type="number" id="poJumlah" min="1" placeholder="Masukkan jumlah" required>
                         <div class="quick-qty-group">
                             <button type="button" class="btn-quick-qty" onclick="tambahJumlah(50)">+50</button>
@@ -727,7 +476,9 @@
                     </div>
 
                     <button type="submit" id="btnSubmit">Kirim</button>
-                    <button type="button" class="btn-riwayat" onclick="openRiwayatModal()"><i class="fa-solid fa-folder-open" style="margin-right: 6px;"></i> Lihat Riwayat PO</button>
+                    <button type="button" class="btn-riwayat" onclick="openRiwayatModal()">
+                        <i class="fa-solid fa-folder-open" style="margin-right: 6px;"></i> Lihat Riwayat PO
+                    </button>
                     <div id="poMessage" class="success-msg"></div>
                 </form>
             </div>
@@ -766,13 +517,13 @@
                 <span data-star="5" onclick="pilihBintangPo(5)">☆</span>
             </div>
 
-            <label class="ulasan-field-label ulasan-label-plus">Kelebihan Aplikasi:</label>
+            <label class="ulasan-field-label ulasan-label-plus" for="poUlasanKelebihan">Kelebihan Aplikasi:</label>
             <input type="text" id="poUlasanKelebihan" class="ulasan-input" placeholder="Contoh: Cepat, mudah input PO, QR lancar...">
 
-            <label class="ulasan-field-label ulasan-label-minus">Kekurangan / Kendala:</label>
+            <label class="ulasan-field-label ulasan-label-minus" for="poUlasanKekurangan">Kekurangan / Kendala:</label>
             <input type="text" id="poUlasanKekurangan" class="ulasan-input" placeholder="Contoh: Ada bagian yang perlu diperbaiki...">
 
-            <label class="ulasan-field-label ulasan-label-note">Komentar / Masukan Lain:</label>
+            <label class="ulasan-field-label ulasan-label-note" for="poUlasanKomentar">Komentar / Masukan Lain:</label>
             <textarea id="poUlasanKomentar" rows="3" class="ulasan-textarea" placeholder="Tulis komentar tambahan untuk pengembangan aplikasi..."></textarea>
 
             <div class="ulasan-actions">
@@ -800,7 +551,7 @@
             <div class="modal-header-row">
                 <div>
                     <h3 class="modal-title-sm">Riwayat Data Form PO</h3>
-                    <div id="riwayatPeriodeSubLabel" style="font-size: 11px; color: #38bdf8; font-weight: 700; margin-top: 2px; font-family: 'Nunito', sans-serif;">Periode: PO DESEMBER</div>
+                    <div id="riwayatPeriodeSubLabel" class="riwayat-periode-sub">Periode: PO DESEMBER</div>
                 </div>
                 <button type="button" id="btnCloseRiwayat" class="btn-close-modal" onclick="closeRiwayatModal()">&times;</button>
             </div>
@@ -829,32 +580,28 @@
 
     <!-- Modal Pemberitahuan Keamanan Sistem Login -->
     <div id="modalKeamananLogin" class="modal-overlay" style="display: none; z-index: 2147483640; padding: 18px; box-sizing: border-box;">
-        <div id="modalKeamananLoginCard" class="modal-content" style="max-width: 420px; width: 100%; border-radius: 20px; padding: 24px 20px; background: linear-gradient(145deg, #0f172a, #1e293b); border: 1.5px solid rgba(56, 189, 248, 0.45); box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65); color: #f8fafc;">
-            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 12px;">
-                <div style="display: flex; align-items: center; gap: 11px;">
-                    <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.45); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
+        <div id="modalKeamananLoginCard" class="modal-content keamanan-modal-card">
+            <div class="keamanan-modal-header">
+                <div class="keamanan-modal-title-wrap">
+                    <div class="keamanan-modal-icon">
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
-                    <h3 id="modalKeamananLoginTitle" style="margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3;">
-                        Pemberitahuan Keamanan Sistem Login
-                    </h3>
+                    <h3 id="modalKeamananLoginTitle">Pemberitahuan Keamanan Sistem Login</h3>
                 </div>
-                <button type="button" onclick="tutupModalKeamananLogin(false)" aria-label="Tutup" style="background: transparent; border: none; color: #94a3b8; font-size: 22px; line-height: 1; cursor: pointer; padding: 2px 6px;">
-                    &times;
-                </button>
+                <button type="button" onclick="tutupModalKeamananLogin(false)" aria-label="Tutup" class="keamanan-modal-close">&times;</button>
             </div>
 
-            <p id="modalKeamananLoginLead" style="font-size: 13px; color: #e2e8f0; line-height: 1.6; margin: 0 0 12px 0;">
+            <p id="modalKeamananLoginLead" class="keamanan-modal-lead">
                 Halo tim gudang! Demi keamanan sistem <b>PO Gudang</b>, proses login sekarang <b>tidak lagi mencocokkan data melalui spreadsheet (Sheet Login)</b>.
             </p>
 
-            <ul id="modalKeamananLoginList" style="font-size: 12.5px; color: #cbd5e1; line-height: 1.65; padding-left: 18px; margin: 0 0 18px 0;">
-                <li style="margin-bottom: 6px;">Akun lama di spreadsheet sudah tidak dipakai lagi untuk masuk ke aplikasi.</li>
-                <li style="margin-bottom: 6px;"><b>Silakan daftar akun terlebih dahulu</b> melalui tab <b>Daftar Akun</b> untuk membuat akun baru di sistem ini.</li>
+            <ul id="modalKeamananLoginList" class="keamanan-modal-list">
+                <li>Akun lama di spreadsheet sudah tidak dipakai lagi untuk masuk ke aplikasi.</li>
+                <li><b>Silakan daftar akun terlebih dahulu</b> melalui tab <b>Daftar Akun</b> untuk membuat akun baru di sistem ini.</li>
                 <li>Setelah akun berhasil dibuat, baru gunakan data akun tersebut untuk login atau hubungi admin kalau ada kendala.</li>
             </ul>
 
-            <button type="button" id="btnKeamananDaftarDulu" onclick="tutupModalKeamananLogin(true)" style="width: 100%; min-height: 44px; border: none; border-radius: 12px; background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: #ffffff; font-weight: 700; font-size: 13.5px; cursor: pointer; box-shadow: 0 6px 18px rgba(59, 130, 246, 0.35);">
+            <button type="button" id="btnKeamananDaftarDulu" onclick="tutupModalKeamananLogin(true)" class="keamanan-modal-btn">
                 Mengerti, Daftar Akun Dulu
             </button>
         </div>
@@ -1247,740 +994,745 @@
     </script>
 
     <script>
-  document.addEventListener("DOMContentLoaded", function() {
-    const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const modulName = "App PO";
+        document.addEventListener("DOMContentLoaded", function() {
+            const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
+            const modulName = "App PO";
 
-    function deteksiTipePerangkatPo() {
-      const ua = navigator.userAgent || "";
-      const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-      const isSmallScreen = typeof window !== "undefined" && window.innerWidth <= 768;
-      return (isMobileUa || isSmallScreen) ? "Mobile" : "Desktop";
-    }
-
-    const PO_WX_STORAGE_KEY = "gudang_weather_coords";
-    let poWxCoords = { lat: -7.2575, lon: 112.7521, label: "Surabaya" };
-
-    try {
-      const savedWx = localStorage.getItem(PO_WX_STORAGE_KEY);
-      if (savedWx) {
-        const parsedWx = JSON.parse(savedWx);
-        if (typeof parsedWx.lat === "number" && typeof parsedWx.lon === "number") {
-          poWxCoords = parsedWx;
-        }
-      }
-    } catch (e) {}
-
-    function poRenderWeatherSvg(code, size = 50) {
-      if ([95, 96, 99].includes(code)) {
-        return `
-          <svg viewBox="0 0 64 64" width="${size}" height="${size}">
-            <path class="po-wx-anim-cloud" fill="#94a3b8" d="M20 40h25a10 10 0 0 0 1.4-19.9A14 14 0 0 0 19.6 17 11 11 0 0 0 20 40z"/>
-            <polygon class="po-wx-anim-bolt" fill="#facc15" points="32,33 25,46 32,46 29,57 41,42 34,42"/>
-          </svg>`;
-      }
-      if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-        return `
-          <svg viewBox="0 0 64 64" width="${size}" height="${size}">
-            <path class="po-wx-anim-cloud" fill="#64748b" d="M20 36h25a10 10 0 0 0 1.4-19.9A14 14 0 0 0 19.6 13 11 11 0 0 0 20 36z"/>
-            <line class="po-wx-anim-rain" x1="24" y1="42" x2="22" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
-            <line class="po-wx-anim-rain" x1="33" y1="42" x2="31" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" style="animation-delay:0.35s"/>
-            <line class="po-wx-anim-rain" x1="42" y1="42" x2="40" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" style="animation-delay:0.7s"/>
-          </svg>`;
-      }
-      if (code === 0) {
-        return `
-          <svg viewBox="0 0 64 64" width="${size}" height="${size}">
-            <g class="po-wx-anim-sun" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
-              <circle cx="32" cy="32" r="11" fill="#fbbf24"/>
-              <line x1="32" y1="8" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="56"/>
-              <line x1="8" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="56" y2="32"/>
-              <line x1="15" y1="15" x2="19" y2="19"/><line x1="45" y1="45" x2="49" y2="49"/>
-              <line x1="49" y1="15" x2="45" y2="19"/><line x1="19" y1="45" x2="15" y2="49"/>
-            </g>
-          </svg>`;
-      }
-      return `
-        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
-          <circle cx="42" cy="20" r="8" fill="#fbbf24" opacity="0.9"/>
-          <path class="po-wx-anim-cloud" fill="#cbd5e1" d="M18 44h27a9.5 9.5 0 0 0 1.2-18.9A13.5 13.5 0 0 0 20 21 10.5 10.5 0 0 0 18 44z"/>
-        </svg>`;
-    }
-
-    function poMapWeatherDesc(code) {
-      if (code === 0) return "Cerah";
-      if (code <= 2) return "Cerah Berawan";
-      if (code === 3) return "Mendung";
-      if (code <= 48) return "Berkabut";
-      if (code <= 57) return "Gerimis";
-      if (code <= 67 || (code >= 80 && code <= 82)) return "Hujan";
-      if (code >= 95) return "Badai Petir";
-      return "Berawan";
-    }
-
-    function updatePoWeatherClock() {
-      const now = new Date();
-      const dayShort = now.toLocaleDateString("id-ID", { weekday: "short" });
-      const dateFull = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      const ss = String(now.getSeconds()).padStart(2, "0");
-
-      const elDay = document.getElementById("poWxDayShort");
-      const elTime = document.getElementById("poWxTimeMain");
-      const elSec = document.getElementById("poWxTimeSec");
-      const elDate = document.getElementById("poWxDateFull");
-      if (elDay) elDay.textContent = dayShort;
-      if (elTime) elTime.textContent = `${hh}:${mm}`;
-      if (elSec) elSec.textContent = `:${ss}`;
-      if (elDate) elDate.textContent = dateFull;
-    }
-
-    async function fetchPoLiveWeather() {
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${poWxCoords.lat}&longitude=${poWxCoords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!data || !data.current) return;
-
-        const tempNow = Math.round(data.current.temperature_2m);
-        const codeNow = data.current.weather_code;
-        const hum = data.current.relative_humidity_2m ?? "--";
-        const wind = Math.round(data.current.wind_speed_10m ?? 0);
-
-        document.getElementById("poWxTempNow").textContent = `${tempNow}°`;
-        document.getElementById("poWxConditionLabel").textContent = poMapWeatherDesc(codeNow);
-        document.getElementById("poWxLocationText").innerHTML = `<i class="fa-solid fa-location-dot"></i> ${poWxCoords.label}`;
-        document.getElementById("poWxHumidityWind").textContent = `Kelembapan ${hum}% • Angin ${wind} km/j`;
-        document.getElementById("poWxAnimatedIconBox").innerHTML = poRenderWeatherSvg(codeNow, 50);
-
-        const daily = data.daily || {};
-        const times = daily.time || [];
-        const maxArr = daily.temperature_2m_max || [];
-        const minArr = daily.temperature_2m_min || [];
-        const codesArr = daily.weather_code || [];
-
-        if (minArr.length > 0 && maxArr.length > 0) {
-          document.getElementById("poWxMinMaxToday").textContent = `Min ${Math.round(minArr[0])}° / Maks ${Math.round(maxArr[0])}°`;
-        }
-
-        const stripEl = document.getElementById("poWxForecastStrip");
-        if (stripEl && times.length >= 4) {
-          stripEl.innerHTML = [1, 2, 3].map(idx => {
-            const dObj = new Date(times[idx] + "T00:00:00");
-            const dayName = dObj.toLocaleDateString("id-ID", { weekday: "short", day: "numeric" });
-            return `
-              <div class="po-wx-pill">
-                <div class="po-wx-pill-label">${dayName}</div>
-                <div class="po-wx-pill-icon">${poRenderWeatherSvg(codesArr[idx], 24)}</div>
-                <div class="po-wx-pill-val">${Math.round(minArr[idx])}° / ${Math.round(maxArr[idx])}°</div>
-              </div>
-            `;
-          }).join("");
-        }
-      } catch (e) {
-        const condEl = document.getElementById("poWxConditionLabel");
-        if (condEl) condEl.textContent = "Cuaca offline";
-      }
-    }
-
-    window.deteksiLokasiCuacaPoGps = function() {
-      if (!navigator.geolocation) {
-        notifPo("GPS tidak didukung browser ini.", "error");
-        return;
-      }
-      notifPo("Mendeteksi koordinat lokasi...", "info", 1800);
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = Number(pos.coords.latitude.toFixed(4));
-          const lon = Number(pos.coords.longitude.toFixed(4));
-          let placeLabel = `${lat}, ${lon}`;
-          try {
-            const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
-            const geoJson = await geoRes.json();
-            const addr = geoJson.address || {};
-            placeLabel = addr.suburb || addr.village || addr.city_district || addr.city || addr.town || placeLabel;
-          } catch (e) {}
-
-          poWxCoords = { lat, lon, label: placeLabel };
-          localStorage.setItem(PO_WX_STORAGE_KEY, JSON.stringify(poWxCoords));
-          fetchPoLiveWeather();
-          notifPo(`Lokasi cuaca diperbarui: <b>${placeLabel}</b>`, "success", 2400);
-        },
-        () => {
-          notifPo("Izin lokasi ditolak, tetap pakai lokasi tersimpan.", "error");
-        },
-        { timeout: 8000 }
-      );
-    };
-
-    updatePoWeatherClock();
-    fetchPoLiveWeather();
-    setInterval(updatePoWeatherClock, 1000);
-    setInterval(fetchPoLiveWeather, 15 * 60 * 1000);
-
-    let staffName = localStorage.getItem('gudang_staff_name');
-    let safeStaffKey = staffName ? staffName.replace(/[^a-zA-Z0-9_-]/g, '_') : null;
-
-    function notifPo(pesan, tipe = "info", durasi = 2400) {
-      if (typeof tampilkanGuardToast === "function") {
-        tampilkanGuardToast(pesan, tipe, durasi);
-      } else {
-        alert(pesan.replace(/<[^>]*>/g, ""));
-      }
-    }
-
-    async function konfirmasiPo(options) {
-      if (typeof tampilkanGuardConfirm === "function") {
-        return await tampilkanGuardConfirm(options);
-      }
-      return confirm(options.message || "Apakah Anda yakin?");
-    }
-
-    function catatSesiMasukOtomatis(namaStaf) {
-        const currentTime = Date.now();
-        const safeKey = namaStaf.replace(/[^a-zA-Z0-9_-]/g, '_');
-        const deviceType = deteksiTipePerangkatPo();
-
-        fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: namaStaf,
-                modul: modulName,
-                device: deviceType,
-                loginTime: currentTime,
-                time: currentTime
-            })
-        }).catch(e => {});
-
-        fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/login_history.json`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: namaStaf,
-                modul: modulName,
-                device: deviceType,
-                timestamp: currentTime
-            })
-        }).catch(e => {});
-    }
-
-    function sendHeartbeat(isOffline = false) {
-      let currentStaff = localStorage.getItem('gudang_staff_name');
-      if (!currentStaff) return;
-
-      const safeKey = currentStaff.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const endpoint = `${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`;
-      const deviceType = deteksiTipePerangkatPo();
-
-      const payload = isOffline ? {
-        name: currentStaff,
-        modul: "Offline",
-        device: deviceType,
-        loginTime: 0,
-        time: Date.now() - 1000000
-      } : {
-        name: currentStaff,
-        modul: modulName,
-        device: deviceType,
-        time: Date.now()
-      };
-
-      if (isOffline && navigator.sendBeacon) {
-        navigator.sendBeacon(endpoint, JSON.stringify(payload));
-      } else {
-        fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          keepalive: true
-        }).catch(e => {});
-      }
-    }
-
-    if (staffName && staffName.trim()) {
-      catatSesiMasukOtomatis(staffName.trim());
-      sendHeartbeat(false);
-      setInterval(() => sendHeartbeat(false), 5000);
-
-      document.addEventListener('visibilitychange', function() {
-        if (document.visibilityState === 'hidden') {
-          sendHeartbeat(true);
-        } else if (document.visibilityState === 'visible') {
-          sendHeartbeat(false);
-        }
-      });
-      window.addEventListener('pagehide', () => sendHeartbeat(true));
-      window.addEventListener('beforeunload', () => sendHeartbeat(true));
-
-      inisialisasiLiveChatStaf(staffName.trim());
-    } else {
-      const modalOverlay = document.createElement('div');
-      modalOverlay.style.cssText = `
-        position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-        background: rgba(7, 11, 20, 0.95); backdrop-filter: blur(14px);
-        display: flex; justify-content: center; align-items: center; z-index: 2147483647; padding: 20px;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      `;
-
-      modalOverlay.innerHTML = `
-        <div style="background: #0f172a; border: 1px solid #38bdf8; padding: 30px; border-radius: 20px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.9); font-family: monospace;">
-          <div style="font-size: 28px; color: #38bdf8; margin-bottom: 8px;">🛡️</div>
-          <h3 style="color: #fff; margin: 0 0 5px 0; font-size: 16px;">IDENTIFIKASI STAF</h3>
-          <p style="font-size: 11px; color: #94a3b8; margin-bottom: 15px;">Masukkan nama Anda untuk absensi online:</p>
-          <input type="text" id="customStaffInput" placeholder="Contoh: Budi - PO" style="width: 100%; padding: 12px; background: #020617; border: 1px solid #334155; color: #38bdf8; font-size: 14px; border-radius: 10px; outline: none; text-align: center; margin-bottom: 15px; box-sizing: border-box; font-family: monospace;">
-          <button id="customStaffSubmit" style="width: 100%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; color: white; padding: 12px; border-radius: 10px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px;">
-            ✔ SIMPAN & MASUK MODUL
-          </button>
-        </div>
-      `;
-
-      document.body.appendChild(modalOverlay);
-      const inputEl = document.getElementById('customStaffInput');
-      const submitBtn = document.getElementById('customStaffSubmit');
-      setTimeout(() => inputEl.focus(), 100);
-
-      function handleSubmission() {
-        const val = inputEl.value.trim();
-        if (!val) { inputEl.style.borderColor = '#ef4444'; return; }
-        localStorage.setItem('gudang_staff_name', val);
-        modalOverlay.remove();
-
-        catatSesiMasukOtomatis(val);
-        sendHeartbeat(false);
-        setInterval(() => sendHeartbeat(false), 5000);
-        inisialisasiLiveChatStaf(val);
-      }
-
-      submitBtn.addEventListener('click', handleSubmission);
-      inputEl.addEventListener('keypress', e => { if (e.key === 'Enter') handleSubmission(); });
-    }
-
-    let chatPollInterval = null;
-    let staffTypingTimeout = null;
-
-    async function inisialisasiLiveChatStaf(name) {
-      safeStaffKey = name.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const oldBtn = document.getElementById('floatingChatBtn');
-      if (oldBtn) oldBtn.style.display = 'none';
-
-      await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/staffName.json`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name)
-      });
-
-      const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`);
-      const msgs = await res.json();
-      if (!msgs) {
-        const botWelcome = {
-          sender: 'bot',
-          text: `Halo ${name}, saya Asisten Virtual Gudang Nuhsantara. Ada kendala operasional PO yang bisa saya bantu?`,
-          time: Date.now(),
-          read: true
-        };
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
-        });
-      }
-
-      muatPesanChatStaf();
-      clearInterval(chatPollInterval);
-      chatPollInterval = setInterval(muatPesanChatStaf, 3000);
-    }
-
-    window.toggleChatWidget = function() {
-      const box = document.getElementById('chatWidgetBox');
-      if (!box) return;
-      box.style.display = 'none';
-    };
-
-    window.salinTokenChat = function(kodeToken) {
-        let tokenBersih = kodeToken.trim();
-        const beriNotif = () => {
-          notifPo(
-            `<b style="color:#38bdf8;">Token berhasil disalin</b><div style="margin-top:3px; font-size:10.5px; color:#cbd5e1; word-break:break-all;">${tokenBersih}</div>`,
-            "info",
-            2800
-          );
-        };
-        navigator.clipboard.writeText(tokenBersih).then(beriNotif).catch(err => {
-            console.error('Gagal menyalin:', err);
-            notifPo("Gagal menyalin token ke clipboard.", "error");
-        });
-    };
-
-    window.tarikPesanStaf = async function(messageKey) {
-      if (!safeStaffKey) return;
-      const yakin = await konfirmasiPo({
-        title: "TARIK PESAN",
-        message: "Tarik atau hapus pesan ini dari percakapan?",
-        confirmText: "Tarik Pesan",
-        cancelText: "Batal",
-        danger: true
-      });
-      if (!yakin) return;
-      try {
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages/${messageKey}.json`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: "🚫 Pesan ini telah ditarik" })
-        });
-        notifPo("Pesan berhasil ditarik.", "info", 2000);
-        muatPesanChatStaf();
-      } catch (e) {
-        console.error(e);
-        notifPo("Gagal menarik pesan.", "error");
-      }
-    };
-
-    window.hapusSemuaChatStaf = async function() {
-      if (!safeStaffKey) return;
-      const yakin = await konfirmasiPo({
-        title: "HAPUS RIWAYAT CHAT",
-        message: "Hapus semua riwayat percakapan ini?",
-        confirmText: "Hapus Semua",
-        cancelText: "Batal",
-        danger: true
-      });
-      if (!yakin) return;
-      try {
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-          method: 'DELETE'
-        });
-        const botWelcome = {
-          sender: 'bot',
-          text: `Riwayat dibersihkan. Halo, ada yang bisa dibantu lagi?`,
-          time: Date.now(),
-          read: true
-        };
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
-        });
-        notifPo("Semua riwayat percakapan berhasil dihapus.", "success", 2200);
-        muatPesanChatStaf();
-      } catch (e) {
-        console.error(e);
-        notifPo("Gagal menghapus riwayat percakapan.", "error");
-      }
-    };
-
-    async function muatPesanChatStaf() {
-      if (!safeStaffKey) return;
-      try {
-        const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}.json?t=` + Date.now());
-        const data = await res.json();
-        if (!data) return;
-
-        const messages = data.messages || {};
-        const isSystemTyping = data.typingSystem || false;
-        const container = document.getElementById('chatWidgetMessagesContainer');
-        const typingEl = document.getElementById('typingIndicatorPo');
-        const badgeEl = document.getElementById('chatUnreadBadgePo');
-        if (!container) return;
-
-        if (typingEl) typingEl.style.display = isSystemTyping ? 'block' : 'none';
-
-        let html = "";
-        let unreadFromSystem = 0;
-        let systemUpdates = {};
-
-        Object.keys(messages).forEach(k => {
-          const m = messages[k];
-          let bubbleClass = "left";
-          let deleteBtn = "";
-          let chatContentHtml = "";
-
-          const rawText = m.text || "";
-          const isTokenMessage = (m.sender === 'bot' || m.sender === 'system' || m.sender === 'system_admin') &&
-                                 (rawText.includes("NX") || (rawText.length > 25 && (rawText.includes("Token") || rawText.includes("🔑") || rawText.includes("aktif"))));
-
-          if (m.sender === 'staff') {
-            bubbleClass = "right";
-            if (m.text !== "🚫 Pesan ini telah ditarik") {
-              deleteBtn = `<i class="fa-solid fa-trash-can" onclick="tarikPesanStaf('${k}')" style="cursor: pointer; font-size: 10px; margin-left: 6px; opacity: 0.7;" title="Tarik Pesan"></i>`;
+            function deteksiTipePerangkatPo() {
+                const ua = navigator.userAgent || "";
+                const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+                const isSmallScreen = typeof window !== "undefined" && window.innerWidth <= 768;
+                return (isMobileUa || isSmallScreen) ? "Mobile" : "Desktop";
             }
-          } else if (m.sender === 'bot') {
-            bubbleClass = "bot";
-          } else {
-            bubbleClass = "left";
-            if (!m.read) {
-              unreadFromSystem++;
-              systemUpdates[`${k}/read`] = true;
-            }
-          }
 
-          if (isTokenMessage) {
-              let extractedToken = rawText.trim();
-              const lines = rawText.split('\n');
-              for (let line of lines) {
-                  let cleanLine = line.trim();
-                  if (cleanLine.length > 8 && !cleanLine.toLowerCase().includes("akses") && !cleanLine.toLowerCase().includes("token resmi")) {
-                      extractedToken = cleanLine;
-                      break;
-                  }
-              }
-              if (extractedToken.includes('\n')) {
-                  const subLines = extractedToken.split('\n');
-                  extractedToken = subLines[subLines.length - 1].trim();
-              }
+            const PO_WX_STORAGE_KEY = "gudang_weather_coords";
+            let poWxCoords = { lat: -7.2575, lon: 112.7521, label: "Surabaya" };
 
-              const escapedToken = extractedToken.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-              chatContentHtml = `
-                <div style="font-weight: 600; margin-bottom: 4px; color: #38bdf8;"><i class="fa-solid fa-key"></i> Akses Token Resmi</div>
-                <div style="font-size: 11px; margin-bottom: 8px; opacity: 0.9; word-break: break-all;">${rawText}</div>
-                <div style="font-family: monospace; width: 100%; background: #020617; border: 1px solid #38bdf8; border-radius: 8px; padding: 8px; box-sizing: border-box;">
-                  <div style="color: #38bdf8; font-size: 11.5px; font-family: monospace; word-break: break-all; margin-bottom: 8px; user-select: all; background: rgba(56, 189, 248, 0.08); padding: 6px; border-radius: 6px;">
-                    ${extractedToken}
-                  </div>
-                  <button type="button" onclick="salinTokenChat('${escapedToken}')" style="width: 100%; background: #38bdf8; border: none; color: #070b14; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;" title="Salin Token">
-                    <i class="fa-solid fa-copy"></i> Salin Token Sekarang
-                  </button>
-                </div>
-              `;
-          } else {
-              chatContentHtml = `<div>${m.text}</div>`;
-          }
-
-          let tickMark = "";
-          if (m.sender === 'staff') {
-            tickMark = m.read ? `<span style="color: #38bdf8; font-size: 11px; margin-left: 4px;" title="Dibaca System">✓✓</span>` : `<span style="color: #94a3b8; font-size: 11px; margin-left: 4px;" title="Terkirim">✓✓</span>`;
-          }
-
-          html += `
-            <div class="chat-bubble-po ${bubbleClass}">
-              <div style="font-size: 9px; opacity: 0.7; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center;">
-                <span>${m.sender.toUpperCase()}</span>
-                ${deleteBtn}
-              </div>
-              ${chatContentHtml}
-              <div style="font-size: 9px; text-align: right; margin-top: 3px; opacity: 0.6;">
-                ${new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${tickMark}
-              </div>
-            </div>
-          `;
-        });
-
-        container.innerHTML = html || `<div style="color: #94a3b8; text-align: center; margin: auto;">Mulai percakapan...</div>`;
-        container.scrollTop = container.scrollHeight;
-
-        const chatBoxEl = document.getElementById('chatWidgetBox');
-        if (badgeEl) {
-          if (unreadFromSystem > 0 && chatBoxEl && chatBoxEl.style.display === 'flex') {
-            badgeEl.innerText = unreadFromSystem;
-          }
-          badgeEl.style.display = 'none';
-        }
-
-        if (chatBoxEl && chatBoxEl.style.display === 'flex' && Object.keys(systemUpdates).length > 0) {
-          await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(systemUpdates)
-          });
-        }
-      } catch (e) { console.error(e); }
-    }
-
-    async function cekDanProsesBotAi(textPesan, currentStaffName) {
-      const textLower = textPesan.toLowerCase();
-      const isKeywordKendala = textLower.includes("token") || textLower.includes("expired") || textLower.includes("habis") || textLower.includes("terkunci") || textLower.includes("mati");
-
-      try {
-        const reqRes = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`);
-        const currentReq = await reqRes.json();
-
-        if (isKeywordKendala) {
-          setTimeout(async () => {
-            const botReply = {
-              sender: 'bot',
-              text: `Halo ${currentStaffName}, terdeteksi kendala token/aplikasi terkunci. Butuh perpanjangan masa aktif berapa lama? (Contoh: 1 Minggu, 1 Bulan, atau 1 Tahun)`,
-              time: Date.now(),
-              read: true
-            };
-            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botReply)
-            });
-
-            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
-              method: 'PUT', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: "waiting_duration", timestamp: Date.now() })
-            });
-            muatPesanChatStaf();
-          }, 800);
-
-        } else if (currentReq && currentReq.status === "waiting_duration") {
-          const durasiDiminta = textPesan;
-          setTimeout(async () => {
-            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
-              method: 'PUT', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: "pending", requested_duration: durasiDiminta, timestamp: Date.now() })
-            });
-
-            const botConfirm = {
-              sender: 'bot',
-              text: `Permintaan durasi **${durasiDiminta}** sudah dikirim ke System. Mohon tunggu sebentar, System sedang meninjau dan memproses persetujuannya ya...`,
-              time: Date.now(),
-              read: true
-            };
-            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botConfirm)
-            });
-            muatPesanChatStaf();
-          }, 800);
-        }
-      } catch (err) {}
-    }
-
-    window.kirimPesanStaff = async function() {
-      const inputEl = document.getElementById('inputChatPo');
-      if (!inputEl) return;
-      const text = inputEl.value.trim();
-      if (!text || !safeStaffKey) return;
-
-      const newMsg = { sender: 'staff', text: text, time: Date.now(), read: false };
-      try {
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newMsg)
-        });
-        inputEl.value = "";
-        muatPesanChatStaf();
-        cekDanProsesBotAi(text, staffName);
-      } catch (e) {}
-    };
-
-    window.handleStaffTyping = async function() {
-      if (!safeStaffKey) return;
-      try {
-        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(true)
-        });
-        clearTimeout(staffTypingTimeout);
-        staffTypingTimeout = setTimeout(async () => {
-          await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
-            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(false)
-          });
-        }, 1500);
-      } catch (e) {}
-    };
-
-    function playAlertSoundAndVibrate() {
-        if ("vibrate" in navigator) {
-            try { navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
-        }
-        try {
-            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc1 = audioCtx.createOscillator();
-            const gain1 = audioCtx.createGain();
-            osc1.type = 'sine';
-            osc1.frequency.setValueAtTime(587.33, audioCtx.currentTime);
-            osc1.frequency.setValueAtTime(880, audioCtx.currentTime + 0.15);
-            gain1.gain.setValueAtTime(0.15, audioCtx.currentTime);
-            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
-            osc1.connect(gain1);
-            gain1.connect(audioCtx.destination);
-            osc1.start();
-            osc1.stop(audioCtx.currentTime + 0.6);
-        } catch (e) {}
-    }
-
-    function tampilkanPopupWhatsApp(data) {
-        const existingBanner = document.getElementById('nx-live-broadcast-banner');
-        if (existingBanner) existingBanner.remove();
-
-        playAlertSoundAndVibrate();
-
-        const banner = document.createElement('div');
-        banner.id = 'nx-live-broadcast-banner';
-        banner.style.cssText = `
-          position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-50px);
-          width: 92%; max-width: 460px; background: rgba(15, 23, 42, 0.98);
-          border: 2px solid #ef4444; backdrop-filter: blur(14px);
-          border-radius: 18px; padding: 20px; z-index: 2147483647;
-          box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px rgba(239, 68, 68, 0.4);
-          font-family: monospace; color: #f8fafc; opacity: 0;
-          transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        `;
-
-        const waktuPesan = new Date(data.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        const escapedMessage = (data.message || "").replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-        banner.innerHTML = `
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(239, 68, 68, 0.3); padding-bottom: 8px;">
-            <span style="font-size: 11.5px; color: #ef4444; font-weight: bold; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
-              <i class="fa-solid fa-triangle-exclamation fa-bounce"><b> PENGUMUMAN PENTING SYSTEM</b></i>
-            </span>
-            <span style="font-size: 10px; color: #94a3b8;">${waktuPesan} WIB</span>
-          </div>
-
-          <div style="font-size: 13.5px; line-height: 1.6; color: #fff; word-wrap: break-word; margin-bottom: 18px; background: rgba(239, 68, 68, 0.08); padding: 12px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.2);">
-            ${data.message}
-          </div>
-
-          <div style="display: flex; gap: 10px;">
-            <button type="button" onclick="tandaiBroadcastDibaca('${data.timestamp}')" style="flex: 1; background: #334155; border: 1px solid #475569; color: #cbd5e1; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11.5px; font-family: monospace;">
-              ✔ Tandai Dibaca
-            </button>
-            <button type="button" onclick="bukaChatDariBroadcast('${data.timestamp}', '${escapedMessage}')" style="flex: 1; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; color: white; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11.5px; font-family: monospace; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);">
-              💬 Buka / Balas Chat
-            </button>
-          </div>
-        `;
-
-        document.body.appendChild(banner);
-
-        setTimeout(() => {
-          banner.style.transform = 'translateX(-50%) translateY(0)';
-          banner.style.opacity = '1';
-        }, 50);
-    }
-
-    window.tandaiBroadcastDibaca = function(timestamp) {
-        localStorage.setItem('gudang_last_broadcast_ts', String(timestamp));
-        const banner = document.getElementById('nx-live-broadcast-banner');
-        if (banner) {
-            banner.style.transform = 'translateX(-50%) translateY(-30px)';
-            banner.style.opacity = '0';
-            setTimeout(() => banner.remove(), 400);
-        }
-    };
-
-    window.bukaChatDariBroadcast = async function(timestamp, messageText) {
-        tandaiBroadcastDibaca(timestamp);
-        if (typeof toggleChatWidget === 'function') toggleChatWidget();
-
-        if (safeStaffKey) {
-            const autoMsg = {
-                sender: 'system',
-                text: `📢 [Broadcast System]: "${messageText || 'Pengumuman penting sistem.'}"`,
-                time: Date.now(),
-                read: true
-            };
             try {
-                await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(autoMsg)
-                });
-                if (typeof muatPesanChatStaf === 'function') muatPesanChatStaf();
+                const savedWx = localStorage.getItem(PO_WX_STORAGE_KEY);
+                if (savedWx) {
+                    const parsedWx = JSON.parse(savedWx);
+                    if (typeof parsedWx.lat === "number" && typeof parsedWx.lon === "number") {
+                        poWxCoords = parsedWx;
+                    }
+                }
             } catch (e) {}
-        }
-    };
 
-    async function cekBroadcastPusat() {
-      try {
-        const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/broadcast.json?t=` + Date.now());
-        const data = await res.json();
-        if (!data || !data.message || !data.timestamp) return;
+            function poRenderWeatherSvg(code, size = 50) {
+                if ([95, 96, 99].includes(code)) {
+                    return `
+                        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                            <path class="po-wx-anim-cloud" fill="#94a3b8" d="M20 40h25a10 10 0 0 0 1.4-19.9A14 14 0 0 0 19.6 17 11 11 0 0 0 20 40z"/>
+                            <polygon class="po-wx-anim-bolt" fill="#facc15" points="32,33 25,46 32,46 29,57 41,42 34,42"/>
+                        </svg>`;
+                }
+                if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+                    return `
+                        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                            <path class="po-wx-anim-cloud" fill="#64748b" d="M20 36h25a10 10 0 0 0 1.4-19.9A14 14 0 0 0 19.6 13 11 11 0 0 0 20 36z"/>
+                            <line class="po-wx-anim-rain" x1="24" y1="42" x2="22" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                            <line class="po-wx-anim-rain" x1="33" y1="42" x2="31" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" style="animation-delay:0.35s"/>
+                            <line class="po-wx-anim-rain" x1="42" y1="42" x2="40" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" style="animation-delay:0.7s"/>
+                        </svg>`;
+                }
+                if (code === 0) {
+                    return `
+                        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                            <g class="po-wx-anim-sun" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
+                                <circle cx="32" cy="32" r="11" fill="#fbbf24"/>
+                                <line x1="32" y1="8" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="56"/>
+                                <line x1="8" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="56" y2="32"/>
+                                <line x1="15" y1="15" x2="19" y2="19"/><line x1="45" y1="45" x2="49" y2="49"/>
+                                <line x1="49" y1="15" x2="45" y2="19"/><line x1="19" y1="45" x2="15" y2="49"/>
+                            </g>
+                        </svg>`;
+                }
+                return `
+                    <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                        <circle cx="42" cy="20" r="8" fill="#fbbf24" opacity="0.9"/>
+                        <path class="po-wx-anim-cloud" fill="#cbd5e1" d="M18 44h27a9.5 9.5 0 0 0 1.2-18.9A13.5 13.5 0 0 0 20 21 10.5 10.5 0 0 0 18 44z"/>
+                    </svg>`;
+            }
 
-        const lastRead = localStorage.getItem('gudang_last_broadcast_ts');
-        if (lastRead !== String(data.timestamp) && !document.getElementById('nx-live-broadcast-banner')) {
-          tampilkanPopupWhatsApp(data);
-        }
-      } catch (e) {}
-    }
+            function poMapWeatherDesc(code) {
+                if (code === 0) return "Cerah";
+                if (code <= 2) return "Cerah Berawan";
+                if (code === 3) return "Mendung";
+                if (code <= 48) return "Berkabut";
+                if (code <= 57) return "Gerimis";
+                if (code <= 67 || (code >= 80 && code <= 82)) return "Hujan";
+                if (code >= 95) return "Badai Petir";
+                return "Berawan";
+            }
 
-    cekBroadcastPusat();
-    setInterval(cekBroadcastPusat, 1000);
-    window.addEventListener('focus', cekBroadcastPusat);
-  });
-</script>
+            function updatePoWeatherClock() {
+                const now = new Date();
+                const dayShort = now.toLocaleDateString("id-ID", { weekday: "short" });
+                const dateFull = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+                const hh = String(now.getHours()).padStart(2, "0");
+                const mm = String(now.getMinutes()).padStart(2, "0");
+                const ss = String(now.getSeconds()).padStart(2, "0");
+
+                const elDay = document.getElementById("poWxDayShort");
+                const elTime = document.getElementById("poWxTimeMain");
+                const elSec = document.getElementById("poWxTimeSec");
+                const elDate = document.getElementById("poWxDateFull");
+                if (elDay) elDay.textContent = dayShort;
+                if (elTime) elTime.textContent = `${hh}:${mm}`;
+                if (elSec) elSec.textContent = `:${ss}`;
+                if (elDate) elDate.textContent = dateFull;
+            }
+
+            async function fetchPoLiveWeather() {
+                try {
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${poWxCoords.lat}&longitude=${poWxCoords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (!data || !data.current) return;
+
+                    const tempNow = Math.round(data.current.temperature_2m);
+                    const codeNow = data.current.weather_code;
+                    const hum = data.current.relative_humidity_2m ?? "--";
+                    const wind = Math.round(data.current.wind_speed_10m ?? 0);
+
+                    const elTemp = document.getElementById("poWxTempNow");
+                    const elCond = document.getElementById("poWxConditionLabel");
+                    const elLoc = document.getElementById("poWxLocationText");
+                    const elHumWind = document.getElementById("poWxHumidityWind");
+                    const elIcon = document.getElementById("poWxAnimatedIconBox");
+
+                    if (elTemp) elTemp.textContent = `${tempNow}°`;
+                    if (elCond) elCond.textContent = poMapWeatherDesc(codeNow);
+                    if (elLoc) elLoc.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${poWxCoords.label}`;
+                    if (elHumWind) elHumWind.textContent = `Kelembapan ${hum}% • Angin ${wind} km/j`;
+                    if (elIcon) elIcon.innerHTML = poRenderWeatherSvg(codeNow, 50);
+
+                    const daily = data.daily || {};
+                    const times = daily.time || [];
+                    const maxArr = daily.temperature_2m_max || [];
+                    const minArr = daily.temperature_2m_min || [];
+                    const codesArr = daily.weather_code || [];
+
+                    const elMinMax = document.getElementById("poWxMinMaxToday");
+                    if (elMinMax && minArr.length > 0 && maxArr.length > 0) {
+                        elMinMax.textContent = `Min ${Math.round(minArr[0])}° / Maks ${Math.round(maxArr[0])}°`;
+                    }
+
+                    const stripEl = document.getElementById("poWxForecastStrip");
+                    if (stripEl && times.length >= 4) {
+                        stripEl.innerHTML = [1, 2, 3].map(idx => {
+                            const dObj = new Date(times[idx] + "T00:00:00");
+                            const dayName = dObj.toLocaleDateString("id-ID", { weekday: "short", day: "numeric" });
+                            return `
+                                <div class="po-wx-pill">
+                                    <div class="po-wx-pill-label">${dayName}</div>
+                                    <div class="po-wx-pill-icon">${poRenderWeatherSvg(codesArr[idx], 24)}</div>
+                                    <div class="po-wx-pill-val">${Math.round(minArr[idx])}° / ${Math.round(maxArr[idx])}°</div>
+                                </div>
+                            `;
+                        }).join("");
+                    }
+                } catch (e) {
+                    const condEl = document.getElementById("poWxConditionLabel");
+                    if (condEl) condEl.textContent = "Cuaca offline";
+                }
+            }
+
+            window.deteksiLokasiCuacaPoGps = function() {
+                if (!navigator.geolocation) {
+                    notifPo("GPS tidak didukung browser ini.", "error");
+                    return;
+                }
+                notifPo("Mendeteksi koordinat lokasi...", "info", 1800);
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        const lat = Number(pos.coords.latitude.toFixed(4));
+                        const lon = Number(pos.coords.longitude.toFixed(4));
+                        let placeLabel = `${lat}, ${lon}`;
+                        try {
+                            const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+                            const geoJson = await geoRes.json();
+                            const addr = geoJson.address || {};
+                            placeLabel = addr.suburb || addr.village || addr.city_district || addr.city || addr.town || placeLabel;
+                        } catch (e) {}
+
+                        poWxCoords = { lat, lon, label: placeLabel };
+                        localStorage.setItem(PO_WX_STORAGE_KEY, JSON.stringify(poWxCoords));
+                        fetchPoLiveWeather();
+                        notifPo(`Lokasi cuaca diperbarui: <b>${placeLabel}</b>`, "success", 2400);
+                    },
+                    () => {
+                        notifPo("Izin lokasi ditolak, tetap pakai lokasi tersimpan.", "error");
+                    },
+                    { timeout: 8000 }
+                );
+            };
+
+            updatePoWeatherClock();
+            fetchPoLiveWeather();
+            setInterval(updatePoWeatherClock, 1000);
+            setInterval(fetchPoLiveWeather, 15 * 60 * 1000);
+
+            let staffName = localStorage.getItem('gudang_staff_name');
+            let safeStaffKey = staffName ? staffName.replace(/[^a-zA-Z0-9_-]/g, '_') : null;
+
+            function notifPo(pesan, tipe = "info", durasi = 2400) {
+                if (typeof tampilkanGuardToast === "function") {
+                    tampilkanGuardToast(pesan, tipe, durasi);
+                } else {
+                    alert(pesan.replace(/<[^>]*>/g, ""));
+                }
+            }
+
+            async function konfirmasiPo(options) {
+                if (typeof tampilkanGuardConfirm === "function") {
+                    return await tampilkanGuardConfirm(options);
+                }
+                return confirm(options.message || "Apakah Anda yakin?");
+            }
+
+            function catatSesiMasukOtomatis(namaStaf) {
+                const currentTime = Date.now();
+                const safeKey = namaStaf.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const deviceType = deteksiTipePerangkatPo();
+
+                fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: namaStaf,
+                        modul: modulName,
+                        device: deviceType,
+                        loginTime: currentTime,
+                        time: currentTime
+                    })
+                }).catch(() => {});
+
+                fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/login_history.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: namaStaf,
+                        modul: modulName,
+                        device: deviceType,
+                        timestamp: currentTime
+                    })
+                }).catch(() => {});
+            }
+
+            function sendHeartbeat(isOffline = false) {
+                const currentStaff = localStorage.getItem('gudang_staff_name');
+                if (!currentStaff) return;
+
+                const safeKey = currentStaff.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const endpoint = `${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`;
+                const deviceType = deteksiTipePerangkatPo();
+
+                const payload = isOffline ? {
+                    name: currentStaff,
+                    modul: "Offline",
+                    device: deviceType,
+                    loginTime: 0,
+                    time: Date.now() - 1000000
+                } : {
+                    name: currentStaff,
+                    modul: modulName,
+                    device: deviceType,
+                    time: Date.now()
+                };
+
+                if (isOffline && navigator.sendBeacon) {
+                    navigator.sendBeacon(endpoint, JSON.stringify(payload));
+                } else {
+                    fetch(endpoint, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        keepalive: true
+                    }).catch(() => {});
+                }
+            }
+
+            function mulaiSesiStaf(namaBersih) {
+                staffName = namaBersih;
+                safeStaffKey = namaBersih.replace(/[^a-zA-Z0-9_-]/g, '_');
+                catatSesiMasukOtomatis(namaBersih);
+                sendHeartbeat(false);
+                setInterval(() => sendHeartbeat(false), 5000);
+                inisialisasiLiveChatStaf(namaBersih);
+            }
+
+            if (staffName && staffName.trim()) {
+                mulaiSesiStaf(staffName.trim());
+                document.addEventListener('visibilitychange', function() {
+                    if (document.visibilityState === 'hidden') {
+                        sendHeartbeat(true);
+                    } else if (document.visibilityState === 'visible') {
+                        sendHeartbeat(false);
+                    }
+                });
+                window.addEventListener('pagehide', () => sendHeartbeat(true));
+                window.addEventListener('beforeunload', () => sendHeartbeat(true));
+            } else {
+                const modalOverlay = document.createElement('div');
+                modalOverlay.style.cssText = `
+                    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+                    background: rgba(7, 11, 20, 0.95); backdrop-filter: blur(14px);
+                    display: flex; justify-content: center; align-items: center; z-index: 2147483647; padding: 20px;
+                    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                `;
+
+                modalOverlay.innerHTML = `
+                    <div style="background: #0f172a; border: 1px solid #38bdf8; padding: 30px; border-radius: 20px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.9); font-family: monospace;">
+                        <div style="font-size: 28px; color: #38bdf8; margin-bottom: 8px;">🛡️</div>
+                        <h3 style="color: #fff; margin: 0 0 5px 0; font-size: 16px;">IDENTIFIKASI STAF</h3>
+                        <p style="font-size: 11px; color: #94a3b8; margin-bottom: 15px;">Masukkan nama Anda untuk absensi online:</p>
+                        <input type="text" id="customStaffInput" placeholder="Contoh: Budi - PO" style="width: 100%; padding: 12px; background: #020617; border: 1px solid #334155; color: #38bdf8; font-size: 14px; border-radius: 10px; outline: none; text-align: center; margin-bottom: 15px; box-sizing: border-box; font-family: monospace;">
+                        <button id="customStaffSubmit" style="width: 100%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; color: white; padding: 12px; border-radius: 10px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px;">
+                            ✔ SIMPAN & MASUK MODUL
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(modalOverlay);
+                const inputEl = document.getElementById('customStaffInput');
+                const submitBtn = document.getElementById('customStaffSubmit');
+                setTimeout(() => inputEl.focus(), 100);
+
+                function handleSubmission() {
+                    const val = inputEl.value.trim();
+                    if (!val) { inputEl.style.borderColor = '#ef4444'; return; }
+                    localStorage.setItem('gudang_staff_name', val);
+                    modalOverlay.remove();
+                    mulaiSesiStaf(val);
+                }
+
+                submitBtn.addEventListener('click', handleSubmission);
+                inputEl.addEventListener('keypress', e => { if (e.key === 'Enter') handleSubmission(); });
+            }
+
+            let chatPollInterval = null;
+            let staffTypingTimeout = null;
+
+            async function inisialisasiLiveChatStaf(name) {
+                safeStaffKey = name.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const oldBtn = document.getElementById('floatingChatBtn');
+                if (oldBtn) oldBtn.style.display = 'none';
+
+                await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/staffName.json`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name)
+                }).catch(() => {});
+
+                const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`).catch(() => null);
+                const msgs = res ? await res.json().catch(() => null) : null;
+                if (!msgs) {
+                    const botWelcome = {
+                        sender: 'bot',
+                        text: `Halo ${name}, saya Asisten Virtual Gudang Nuhsantara. Ada kendala operasional PO yang bisa saya bantu?`,
+                        time: Date.now(),
+                        read: true
+                    };
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
+                    }).catch(() => {});
+                }
+
+                muatPesanChatStaf();
+                clearInterval(chatPollInterval);
+                chatPollInterval = setInterval(muatPesanChatStaf, 4000);
+            }
+
+            window.toggleChatWidget = function() {
+                const box = document.getElementById('chatWidgetBox');
+                if (!box) return;
+                box.style.display = 'none';
+            };
+
+            window.salinTokenChat = function(kodeToken) {
+                const tokenBersih = kodeToken.trim();
+                const beriNotif = () => {
+                    notifPo(
+                        `<b style="color:#38bdf8;">Token berhasil disalin</b><div style="margin-top:3px; font-size:10.5px; color:#cbd5e1; word-break:break-all;">${tokenBersih}</div>`,
+                        "info",
+                        2800
+                    );
+                };
+                navigator.clipboard.writeText(tokenBersih).then(beriNotif).catch(() => {
+                    notifPo("Gagal menyalin token ke clipboard.", "error");
+                });
+            };
+
+            window.tarikPesanStaf = async function(messageKey) {
+                if (!safeStaffKey) return;
+                const yakin = await konfirmasiPo({
+                    title: "TARIK PESAN",
+                    message: "Tarik atau hapus pesan ini dari percakapan?",
+                    confirmText: "Tarik Pesan",
+                    cancelText: "Batal",
+                    danger: true
+                });
+                if (!yakin) return;
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages/${messageKey}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text: "🚫 Pesan ini telah ditarik" })
+                    });
+                    notifPo("Pesan berhasil ditarik.", "info", 2000);
+                    muatPesanChatStaf();
+                } catch (e) {
+                    notifPo("Gagal menarik pesan.", "error");
+                }
+            };
+
+            window.hapusSemuaChatStaf = async function() {
+                if (!safeStaffKey) return;
+                const yakin = await konfirmasiPo({
+                    title: "HAPUS RIWAYAT CHAT",
+                    message: "Hapus semua riwayat percakapan ini?",
+                    confirmText: "Hapus Semua",
+                    cancelText: "Batal",
+                    danger: true
+                });
+                if (!yakin) return;
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'DELETE'
+                    });
+                    const botWelcome = {
+                        sender: 'bot',
+                        text: `Riwayat dibersihkan. Halo, ada yang bisa dibantu lagi?`,
+                        time: Date.now(),
+                        read: true
+                    };
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
+                    });
+                    notifPo("Semua riwayat percakapan berhasil dihapus.", "success", 2200);
+                    muatPesanChatStaf();
+                } catch (e) {
+                    notifPo("Gagal menghapus riwayat percakapan.", "error");
+                }
+            };
+
+            async function muatPesanChatStaf() {
+                if (!safeStaffKey) return;
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}.json?t=` + Date.now());
+                    const data = await res.json();
+                    if (!data) return;
+
+                    const messages = data.messages || {};
+                    const isSystemTyping = data.typingSystem || false;
+                    const container = document.getElementById('chatWidgetMessagesContainer');
+                    const typingEl = document.getElementById('typingIndicatorPo');
+                    const badgeEl = document.getElementById('chatUnreadBadgePo');
+                    if (!container) return;
+
+                    if (typingEl) typingEl.style.display = isSystemTyping ? 'block' : 'none';
+
+                    let html = "";
+                    let unreadFromSystem = 0;
+                    const systemUpdates = {};
+
+                    Object.keys(messages).forEach(k => {
+                        const m = messages[k];
+                        let bubbleClass = "left";
+                        let deleteBtn = "";
+                        let chatContentHtml = "";
+
+                        const rawText = m.text || "";
+                        const isTokenMessage = (m.sender === 'bot' || m.sender === 'system' || m.sender === 'system_admin') &&
+                                               (rawText.includes("NX") || (rawText.length > 25 && (rawText.includes("Token") || rawText.includes("🔑") || rawText.includes("aktif"))));
+
+                        if (m.sender === 'staff') {
+                            bubbleClass = "right";
+                            if (m.text !== "🚫 Pesan ini telah ditarik") {
+                                deleteBtn = `<i class="fa-solid fa-trash-can" onclick="tarikPesanStaf('${k}')" style="cursor: pointer; font-size: 10px; margin-left: 6px; opacity: 0.7;" title="Tarik Pesan"></i>`;
+                            }
+                        } else if (m.sender === 'bot') {
+                            bubbleClass = "bot";
+                        } else {
+                            bubbleClass = "left";
+                            if (!m.read) {
+                                unreadFromSystem++;
+                                systemUpdates[`${k}/read`] = true;
+                            }
+                        }
+
+                        if (isTokenMessage) {
+                            let extractedToken = rawText.trim();
+                            const lines = rawText.split('\n');
+                            for (const line of lines) {
+                                const cleanLine = line.trim();
+                                if (cleanLine.length > 8 && !cleanLine.toLowerCase().includes("akses") && !cleanLine.toLowerCase().includes("token resmi")) {
+                                    extractedToken = cleanLine;
+                                    break;
+                                }
+                            }
+                            if (extractedToken.includes('\n')) {
+                                const subLines = extractedToken.split('\n');
+                                extractedToken = subLines[subLines.length - 1].trim();
+                            }
+
+                            const escapedToken = extractedToken.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                            chatContentHtml = `
+                                <div style="font-weight: 600; margin-bottom: 4px; color: #38bdf8;"><i class="fa-solid fa-key"></i> Akses Token Resmi</div>
+                                <div style="font-size: 11px; margin-bottom: 8px; opacity: 0.9; word-break: break-all;">${rawText}</div>
+                                <div style="font-family: monospace; width: 100%; background: #020617; border: 1px solid #38bdf8; border-radius: 8px; padding: 8px; box-sizing: border-box;">
+                                    <div style="color: #38bdf8; font-size: 11.5px; font-family: monospace; word-break: break-all; margin-bottom: 8px; user-select: all; background: rgba(56, 189, 248, 0.08); padding: 6px; border-radius: 6px;">
+                                        ${extractedToken}
+                                    </div>
+                                    <button type="button" onclick="salinTokenChat('${escapedToken}')" style="width: 100%; background: #38bdf8; border: none; color: #070b14; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;" title="Salin Token">
+                                        <i class="fa-solid fa-copy"></i> Salin Token Sekarang
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            chatContentHtml = `<div>${m.text}</div>`;
+                        }
+
+                        let tickMark = "";
+                        if (m.sender === 'staff') {
+                            tickMark = m.read
+                                ? `<span style="color: #38bdf8; font-size: 11px; margin-left: 4px;" title="Dibaca System">✓✓</span>`
+                                : `<span style="color: #94a3b8; font-size: 11px; margin-left: 4px;" title="Terkirim">✓✓</span>`;
+                        }
+
+                        html += `
+                            <div class="chat-bubble-po ${bubbleClass}">
+                                <div style="font-size: 9px; opacity: 0.7; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center;">
+                                    <span>${m.sender.toUpperCase()}</span>
+                                    ${deleteBtn}
+                                </div>
+                                ${chatContentHtml}
+                                <div style="font-size: 9px; text-align: right; margin-top: 3px; opacity: 0.6;">
+                                    ${new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${tickMark}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    container.innerHTML = html || `<div style="color: #94a3b8; text-align: center; margin: auto;">Mulai percakapan...</div>`;
+                    container.scrollTop = container.scrollHeight;
+
+                    const chatBoxEl = document.getElementById('chatWidgetBox');
+                    if (badgeEl) {
+                        if (unreadFromSystem > 0 && chatBoxEl && chatBoxEl.style.display === 'flex') {
+                            badgeEl.innerText = unreadFromSystem;
+                        }
+                        badgeEl.style.display = 'none';
+                    }
+
+                    if (chatBoxEl && chatBoxEl.style.display === 'flex' && Object.keys(systemUpdates).length > 0) {
+                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(systemUpdates)
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            async function cekDanProsesBotAi(textPesan, currentStaffName) {
+                const textLower = textPesan.toLowerCase();
+                const isKeywordKendala = textLower.includes("token") || textLower.includes("expired") || textLower.includes("habis") || textLower.includes("terkunci") || textLower.includes("mati");
+
+                try {
+                    const reqRes = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`);
+                    const currentReq = await reqRes.json();
+
+                    if (isKeywordKendala) {
+                        setTimeout(async () => {
+                            const botReply = {
+                                sender: 'bot',
+                                text: `Halo ${currentStaffName}, terdeteksi kendala token/aplikasi terkunci. Butuh perpanjangan masa aktif berapa lama? (Contoh: 1 Minggu, 1 Bulan, atau 1 Tahun)`,
+                                time: Date.now(),
+                                read: true
+                            };
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botReply)
+                            });
+
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ status: "waiting_duration", timestamp: Date.now() })
+                            });
+                            muatPesanChatStaf();
+                        }, 800);
+                    } else if (currentReq && currentReq.status === "waiting_duration") {
+                        const durasiDiminta = textPesan;
+                        setTimeout(async () => {
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ status: "pending", requested_duration: durasiDiminta, timestamp: Date.now() })
+                            });
+
+                            const botConfirm = {
+                                sender: 'bot',
+                                text: `Permintaan durasi **${durasiDiminta}** sudah dikirim ke System. Mohon tunggu sebentar, System sedang meninjau dan memproses persetujuannya ya...`,
+                                time: Date.now(),
+                                read: true
+                            };
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botConfirm)
+                            });
+                            muatPesanChatStaf();
+                        }, 800);
+                    }
+                } catch (err) {}
+            }
+
+            window.kirimPesanStaff = async function() {
+                const inputEl = document.getElementById('inputChatPo');
+                if (!inputEl) return;
+                const text = inputEl.value.trim();
+                if (!text || !safeStaffKey) return;
+
+                const newMsg = { sender: 'staff', text: text, time: Date.now(), read: false };
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newMsg)
+                    });
+                    inputEl.value = "";
+                    muatPesanChatStaf();
+                    cekDanProsesBotAi(text, staffName);
+                } catch (e) {}
+            };
+
+            window.handleStaffTyping = async function() {
+                if (!safeStaffKey) return;
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
+                        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(true)
+                    });
+                    clearTimeout(staffTypingTimeout);
+                    staffTypingTimeout = setTimeout(async () => {
+                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
+                            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(false)
+                        });
+                    }, 1500);
+                } catch (e) {}
+            };
+
+            function playAlertSoundAndVibrate() {
+                if ("vibrate" in navigator) {
+                    try { navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
+                }
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc1 = audioCtx.createOscillator();
+                    const gain1 = audioCtx.createGain();
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+                    osc1.frequency.setValueAtTime(880, audioCtx.currentTime + 0.15);
+                    gain1.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                    osc1.connect(gain1);
+                    gain1.connect(audioCtx.destination);
+                    osc1.start();
+                    osc1.stop(audioCtx.currentTime + 0.6);
+                } catch (e) {}
+            }
+
+            function tampilkanPopupWhatsApp(data) {
+                const existingBanner = document.getElementById('nx-live-broadcast-banner');
+                if (existingBanner) existingBanner.remove();
+
+                playAlertSoundAndVibrate();
+
+                const banner = document.createElement('div');
+                banner.id = 'nx-live-broadcast-banner';
+                banner.style.cssText = `
+                    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-50px);
+                    width: 92%; max-width: 460px; background: rgba(15, 23, 42, 0.98);
+                    border: 2px solid #ef4444; backdrop-filter: blur(14px);
+                    border-radius: 18px; padding: 20px; z-index: 2147483647;
+                    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px rgba(239, 68, 68, 0.4);
+                    font-family: monospace; color: #f8fafc; opacity: 0;
+                    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+                `;
+
+                const waktuPesan = new Date(data.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const escapedMessage = (data.message || "").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                banner.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(239, 68, 68, 0.3); padding-bottom: 8px;">
+                        <span style="font-size: 11.5px; color: #ef4444; font-weight: bold; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-triangle-exclamation fa-bounce"><b> PENGUMUMAN PENTING SYSTEM</b></i>
+                        </span>
+                        <span style="font-size: 10px; color: #94a3b8;">${waktuPesan} WIB</span>
+                    </div>
+
+                    <div style="font-size: 13.5px; line-height: 1.6; color: #fff; word-wrap: break-word; margin-bottom: 18px; background: rgba(239, 68, 68, 0.08); padding: 12px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.2);">
+                        ${data.message}
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" onclick="tandaiBroadcastDibaca('${data.timestamp}')" style="flex: 1; background: #334155; border: 1px solid #475569; color: #cbd5e1; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11.5px; font-family: monospace;">
+                            ✔ Tandai Dibaca
+                        </button>
+                        <button type="button" onclick="bukaChatDariBroadcast('${data.timestamp}', '${escapedMessage}')" style="flex: 1; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; color: white; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11.5px; font-family: monospace; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);">
+                            💬 Buka / Balas Chat
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(banner);
+
+                setTimeout(() => {
+                    banner.style.transform = 'translateX(-50%) translateY(0)';
+                    banner.style.opacity = '1';
+                }, 50);
+            }
+
+            window.tandaiBroadcastDibaca = function(timestamp) {
+                localStorage.setItem('gudang_last_broadcast_ts', String(timestamp));
+                const banner = document.getElementById('nx-live-broadcast-banner');
+                if (banner) {
+                    banner.style.transform = 'translateX(-50%) translateY(-30px)';
+                    banner.style.opacity = '0';
+                    setTimeout(() => banner.remove(), 400);
+                }
+            };
+
+            window.bukaChatDariBroadcast = async function(timestamp, messageText) {
+                tandaiBroadcastDibaca(timestamp);
+                if (typeof toggleChatWidget === 'function') toggleChatWidget();
+
+                if (safeStaffKey) {
+                    const autoMsg = {
+                        sender: 'system',
+                        text: `📢 [Broadcast System]: "${messageText || 'Pengumuman penting sistem.'}"`,
+                        time: Date.now(),
+                        read: true
+                    };
+                    try {
+                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(autoMsg)
+                        });
+                        if (typeof muatPesanChatStaf === 'function') muatPesanChatStaf();
+                    } catch (e) {}
+                }
+            };
+
+            async function cekBroadcastPusat() {
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/broadcast.json?t=` + Date.now());
+                    const data = await res.json();
+                    if (!data || !data.message || !data.timestamp) return;
+
+                    const lastRead = localStorage.getItem('gudang_last_broadcast_ts');
+                    if (lastRead !== String(data.timestamp) && !document.getElementById('nx-live-broadcast-banner')) {
+                        tampilkanPopupWhatsApp(data);
+                    }
+                } catch (e) {}
+            }
+
+            cekBroadcastPusat();
+            setInterval(cekBroadcastPusat, 3000);
+            window.addEventListener('focus', cekBroadcastPusat);
+        });
+    </script>
 
 </body>
 </html>
