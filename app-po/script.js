@@ -1,9 +1,8 @@
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwrrMFDOw4kRI8ePfJ82TSALHQ3_p6M9IoTysUe1rhaoWB3vstTnrSG6PDdCD57_fxs/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwMxaPzNaYATNn-zMyx36NvjYQ1iwjwKYbmpezRMxE_OYWUd-JveOUbFGVMApS1ZZDdvw/exec";
 const FIREBASE_RTDB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
 const CURRENT_APP_VERSION = "v1.2.3";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
-const SPLASH_SCREEN_DURATION_MS = 3800; // Durasi splash screen (ms) agar animasi putaran spinner terlihat jelas
 
 // ==========================================
 // 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
@@ -116,7 +115,7 @@ function initKeamananLoginModal() {
     setTimeout(() => {
         clearInterval(timer);
         cekMuncul();
-    }, SPLASH_SCREEN_DURATION_MS + 3200);
+    }, 4000);
 }
 
 // ==========================================
@@ -620,7 +619,7 @@ window.onload = function() {
             localStorage.removeItem('po_login_date');
             tampilkanLogin();
         }
-    }, SPLASH_SCREEN_DURATION_MS);
+    }, 800);
 
     initRobotAnimation();
     initEventListeners();
@@ -976,7 +975,7 @@ async function handleLogin() {
         }
 
         if (errDiv) errDiv.innerText = "";
-        tampilkanFormpo(displayName);
+        tampilkanFormPO(displayName);
     } catch (err) {
         if (errDiv) {
             errDiv.style.color = "#ef4444";
@@ -1096,7 +1095,7 @@ async function loadRiwayatPOData() {
     try {
         const response = await fetch(WEB_APP_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'getFormPOData' })
+            body: JSON.stringify({ action: 'getFormPoData' })
         });
         const result = await response.json();
 
