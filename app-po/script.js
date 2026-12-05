@@ -1,4 +1,4 @@
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyb6KV6BOR91YaHB65MZKxgEfpn1j7WiSUbUfveSV1_M_52CjQcgd37rA19qzI8_POz/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwMxaPzNaYATNn-zMyx36NvjYQ1iwjwKYbmpezRMxE_OYWUd-JveOUbFGVMApS1ZZDdvw/exec";
 const FIREBASE_RTDB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
 const CURRENT_APP_VERSION = "v1.2.3";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
