@@ -5,8 +5,8 @@ const CURRENT_APP_VERSION = "v1.2.4";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 
-// 🧪 MODE TES SIMULASI TUTUP BUKU TGL 6 DESEMBER 2026 -> BUKA BUKU TGL 7
-// Setelah selesai tes, ubah kembali angka 7 di bawah ini menjadi 26!
+// 🧪 MODE TES SIMULASI TUTUP BUKU TGL 6 -> BUKA BUKU TGL 7
+// Nanti di versi fiks tutup buku tgl 25 -> buka buku tgl 26, ubah angka 7 menjadi 26!
 const TANGGAL_BUKA_BUKU_TEST = 7;
 
 // ==========================================
@@ -173,7 +173,7 @@ function perbaruiBannerKunciPeriodeUI() {
             padding: 12px 14px;
             margin-bottom: 14px;
             font-size: 12px;
-            line-height: 1.5;
+            line-height: 1.45;
             display: flex;
             flex-direction: column;
             gap: 8px;
@@ -186,23 +186,24 @@ function perbaruiBannerKunciPeriodeUI() {
             <div style="display:flex; align-items:flex-start; gap:9px;">
                 <i class="fa-solid fa-lock" style="color:#f87171; font-size:15px; margin-top:2px;"></i>
                 <div>
-                    <strong style="color:#fca5a5; display:block; font-size:12.5px;">INPUT PO DIKUNCI SEMENTARA (TUTUP BUKU TGL ${tglTutup})</strong>
-                    <span>Hari ini sudah memasuki periode baru (<b>${escapeHtml(rekomendasi.label)}</b>), tetapi sistem masih aktif di <b>${escapeHtml(activePeriodeLabel)}</b>. Aktifkan periode baru dulu agar PO tidak masuk ke bulan lalu.</span>
+                    <strong style="color:#fca5a5; display:block; font-size:12.5px;">INPUT PO DIKUNCI (TUTUP BUKU TGL ${tglTutup})</strong>
+                    <span>Periode aktif masih <b>${escapeHtml(activePeriodeLabel)}</b>. Aktifkan <b>${escapeHtml(rekomendasi.label)}</b> agar PO tidak masuk ke bulan lalu.</span>
                 </div>
             </div>
             <button type="button" onclick="bukaPopupGantiPeriodeManual(event)" style="
-                background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-                color: #fff;
-                border: none;
+                background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+                color: #ffffff;
+                border: 1px solid rgba(254, 202, 202, 0.35);
                 border-radius: 8px;
                 padding: 9px 12px;
                 font-size: 12px;
                 font-weight: 700;
                 cursor: pointer;
                 width: 100%;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
                 box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
             ">
-                <i class="fa-solid fa-calendar-check" style="margin-right:6px;"></i>Aktifkan ${escapeHtml(rekomendasi.label)} Sekarang
+                <i class="fa-solid fa-calendar-check" style="margin-right:6px;"></i>Aktifkan ${escapeHtml(rekomendasi.label)}
             </button>
         `;
     }
@@ -414,18 +415,18 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             const badgeRekom = isRekom
                 ? `<span style="
                     display: inline-block;
-                    margin-top: 4px;
-                    padding: 2px 7px;
-                    font-size: 9px;
+                    padding: 1.5px 6.5px;
+                    font-size: 8.5px;
                     font-weight: 900;
-                    letter-spacing: 0.7px;
+                    letter-spacing: 0.6px;
                     text-transform: uppercase;
                     color: #ffffff;
-                    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-                    border: 1px solid #6ee7b7;
+                    background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+                    border: 1px solid #a7f3d0;
                     border-radius: 999px;
-                    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.45);
-                    line-height: 1.1;
+                    box-shadow: 0 2px 5px rgba(16, 185, 129, 0.4);
+                    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+                    line-height: 1.15;
                 ">BARU</span>`
                 : "";
 
@@ -438,8 +439,8 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                     class="po-month-chip ${isSelected ? "is-selected" : ""}"
                     data-month-key="${escapeHtml(item.key)}"
                     title="${escapeHtml(item.label)}"
-                    style="display:flex; flex-direction:column; align-items:center; justify-content:center; ${ekstraHighlightRekom}">
-                    <span>${shortName}</span>${badgeRekom}
+                    style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding-top:7px; padding-bottom:7px; ${ekstraHighlightRekom}">
+                    <span style="line-height:1.15;">${shortName}</span>${badgeRekom}
                 </button>
             `;
         }).join("");
@@ -449,7 +450,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         ? `
             <div style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; line-height: 1.45; color: ${isLight ? '#92400e' : '#fde68a'}; text-align: left;">
                 <strong style="display:block; margin-bottom:2px;">⚠️ Tutup Buku Tgl ${tglTutup} Selesai — Wajib Pindah Periode</strong>
-                Periode aktif saat ini masih <b>${escapeHtml(activePeriodeLabel)}</b>. Pilih &amp; aktifkan <b>${escapeHtml(rekomendasi.label)}</b> sekarang agar data PO tidak masuk ke bulan sebelumnya.
+                Periode aktif masih <b>${escapeHtml(activePeriodeLabel)}</b>. Aktifkan <b>${escapeHtml(rekomendasi.label)}</b> agar PO tidak masuk ke bulan lalu.
             </div>
         `
         : "";
@@ -481,8 +482,15 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                         ${isManual ? "Batal" : "Nanti"}
                     </button>
                 `}
-                <button type="button" id="btnAktifkanPeriodePO" class="po-periode-btn-primary" style="${wajibGanti ? 'width:100%;' : ''}">
-                    Aktifkan ${escapeHtml(rekomendasi.label)} &amp; Refresh
+                <button type="button" id="btnAktifkanPeriodePO" class="po-periode-btn-primary" style="
+                    ${wajibGanti ? 'width:100%;' : ''}
+                    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+                    color: #ffffff;
+                    font-weight: 700;
+                    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+                    box-shadow: 0 6px 16px rgba(29, 78, 216, 0.45);
+                ">
+                    Aktifkan ${escapeHtml(rekomendasi.label)}
                 </button>
             </div>
         </div>
@@ -512,7 +520,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         if (errEl) errEl.textContent = "";
         gridEl.innerHTML = renderGridButtons();
         if (btnSimpan && itemDipilih) {
-            btnSimpan.innerHTML = `Aktifkan ${escapeHtml(itemDipilih.label)} &amp; Refresh`;
+            btnSimpan.innerHTML = `Aktifkan ${escapeHtml(itemDipilih.label)}`;
         }
         if (isLight && typeof window.playStitchSound === "function") {
             window.playStitchSound("tap");
@@ -647,7 +655,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             tutupLoadingAktivasiPeriode();
             if (errEl) errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
             btnSimpan.disabled = false;
-            btnSimpan.innerHTML = `Aktifkan ${escapeHtml(dipilih.label)} &amp; Refresh`;
+            btnSimpan.innerHTML = `Aktifkan ${escapeHtml(dipilih.label)}`;
         }
     };
 }
@@ -2580,3 +2588,4 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./firebase-messaging-sw.js').catch(() => {});
     });
 }
+
