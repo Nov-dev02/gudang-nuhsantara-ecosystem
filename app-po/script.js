@@ -1,7 +1,7 @@
 let WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwMxaPzNaYATNn-zMyx36NvjYQ1iwjwKYbmpezRMxE_OYWUd-JveOUbFGVMApS1ZZDdvw/exec";
 const FIREBASE_RTDB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
 const PO_CONFIG_FIREBASE_PATH = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/config/po_web_app.json`;
-const CURRENT_APP_VERSION = "v1.2.3";
+const CURRENT_APP_VERSION = "v1.2.4";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 
@@ -40,6 +40,8 @@ let stitchAudioCtx = null;
 let currentEditRowIndex = null;
 let currentAuthMode = "login";
 let activePeriodeLabel = "PO DESEMBER";
+let activeCycleIdServer = "";
+let isPeriodeTerkunciTanggal26 = false;
 
 function isValidAppsScriptExecUrl(url) {
     const trimmed = String(url || "").trim();
@@ -125,6 +127,87 @@ function getRekomendasiPeriodeBulan(dateObj = new Date()) {
     return DAFTAR_PERIODE_PO_BULANAN[idxBulan] || DAFTAR_PERIODE_PO_BULANAN[0];
 }
 
+function evaluasiKunciPeriodeTanggal26(cfg = null, dateObj = new Date()) {
+    const tanggalHariIni = dateObj.getDate();
+    if (tanggalHariIni < 26) {
+        isPeriodeTerkunciTanggal26 = false;
+        return false;
+    }
+
+    const siklusAktif = getSiklusBukaBukuSaatIni(dateObj);
+    const rekomendasi = getRekomendasiPeriodeBulan(dateObj);
+
+    const serverCycle = cfg?.cycleId || activeCycleIdServer || "";
+    const serverLabel = String(cfg?.label || activePeriodeLabel || "").trim().toUpperCase();
+    const serverUrl = cfg?.url || WEB_APP_URL;
+
+    const sudahCocokSiklus =
+        (serverCycle === siklusAktif && isValidAppsScriptExecUrl(serverUrl)) ||
+        (serverLabel === rekomendasi.label.toUpperCase() && isValidAppsScriptExecUrl(serverUrl));
+
+    isPeriodeTerkunciTanggal26 = !sudahCocokSiklus;
+    return isPeriodeTerkunciTanggal26;
+}
+
+function perbaruiBannerKunciPeriodeUI() {
+    const formEl = document.getElementById("poForm");
+    let banner = document.getElementById("bannerKunciPeriodeTgl26");
+
+    if (!isPeriodeTerkunciTanggal26) {
+        if (banner) banner.remove();
+        checkFormValidity();
+        return;
+    }
+
+    const rekomendasi = getRekomendasiPeriodeBulan(new Date());
+    if (!banner && formEl) {
+        banner = document.createElement("div");
+        banner.id = "bannerKunciPeriodeTgl26";
+        banner.style.cssText = `
+            background: rgba(239, 68, 68, 0.14);
+            border: 1.5px solid rgba(239, 68, 68, 0.55);
+            color: #fecaca;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        `;
+        formEl.parentNode.insertBefore(banner, formEl);
+    }
+
+    if (banner) {
+        banner.innerHTML = `
+            <div style="display:flex; align-items:flex-start; gap:9px;">
+                <i class="fa-solid fa-lock" style="color:#f87171; font-size:15px; margin-top:2px;"></i>
+                <div>
+                    <strong style="color:#fca5a5; display:block; font-size:12.5px;">INPUT PO DIKUNCI SEMENTARA (TUTUP BUKU TGL 25)</strong>
+                    <span>Hari ini sudah memasuki periode baru (<b>${escapeHtml(rekomendasi.label)}</b>), tetapi sistem masih aktif di <b>${escapeHtml(activePeriodeLabel)}</b>. Aktifkan periode baru dulu agar PO tidak masuk ke bulan lalu.</span>
+                </div>
+            </div>
+            <button type="button" onclick="bukaPopupGantiPeriodeManual(event)" style="
+                background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+                color: #fff;
+                border: none;
+                border-radius: 8px;
+                padding: 9px 12px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                width: 100%;
+                box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+            ">
+                <i class="fa-solid fa-calendar-check" style="margin-right:6px;"></i>Aktifkan ${escapeHtml(rekomendasi.label)} Sekarang
+            </button>
+        `;
+    }
+
+    checkFormValidity();
+}
+
 async function muatWebAppUrlAktif() {
     try {
         const cachedUrl = localStorage.getItem("gudang_po_active_webapp_url");
@@ -142,17 +225,23 @@ async function muatWebAppUrlAktif() {
         const cfg = await res.json();
         if (cfg && isValidAppsScriptExecUrl(cfg.url)) {
             WEB_APP_URL = cfg.url.trim();
+            activeCycleIdServer = cfg.cycleId || "";
             try {
                 localStorage.setItem("gudang_po_active_webapp_url", WEB_APP_URL);
             } catch (e) {}
             if (cfg.label) {
                 perbaruiTampilanPeriodeAktif(cfg.label);
             }
+            evaluasiKunciPeriodeTanggal26(cfg, new Date());
+            perbaruiBannerKunciPeriodeUI();
             return cfg;
         }
     } catch (err) {
         console.log("Gagal memuat konfigurasi WEB_APP_URL dari Firebase:", err);
     }
+
+    evaluasiKunciPeriodeTanggal26(null, new Date());
+    perbaruiBannerKunciPeriodeUI();
     return null;
 }
 
@@ -163,23 +252,26 @@ async function cekPopupRotasiPeriodeTanggal26() {
     const tanggalHariIni = now.getDate();
 
     // Hanya otomatis muncul saat masuk tanggal 26 ke atas (sesudah tutup buku tgl 25)
-    if (tanggalHariIni < 26) return;
+    if (tanggalHariIni < 26) {
+        isPeriodeTerkunciTanggal26 = false;
+        perbaruiBannerKunciPeriodeUI();
+        return;
+    }
 
     const siklusAktif = getSiklusBukaBukuSaatIni(now);
     const kunciLokal = `po_rotasi_done_${siklusAktif}`;
+    const masihTerkunci = evaluasiKunciPeriodeTanggal26(cfg, now);
+    perbaruiBannerKunciPeriodeUI();
 
-    try {
-        if (localStorage.getItem(kunciLokal) === "true") return;
-    } catch (e) {}
-
-    if (cfg && cfg.cycleId === siklusAktif && isValidAppsScriptExecUrl(cfg.url)) {
+    if (!masihTerkunci) {
         try {
             localStorage.setItem(kunciLokal, "true");
         } catch (e) {}
         return;
     }
 
-    tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: false });
+    // Jika periode di Firebase belum pindah ke bulan baru pada tgl 26+, PAKSA popup muncul (abaikan kunciLokal lama)
+    tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: false, isWajibBlocking: true });
 }
 
 window.bukaPopupGantiPeriodeManual = function(event) {
@@ -190,12 +282,20 @@ window.bukaPopupGantiPeriodeManual = function(event) {
     const now = new Date();
     const siklusAktif = getSiklusBukaBukuSaatIni(now);
     const kunciLokal = `po_rotasi_done_${siklusAktif}`;
-    tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: true });
+    tampilkanPopupPilihBulanPO({
+        siklusAktif,
+        kunciLokal,
+        now,
+        isManual: !isPeriodeTerkunciTanggal26,
+        isWajibBlocking: isPeriodeTerkunciTanggal26
+    });
 };
 
-function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(), isManual = false }) {
+function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(), isManual = false, isWajibBlocking = false }) {
     const existing = document.getElementById("modalRotasiPeriodePO");
     if (existing) existing.remove();
+
+    const wajibGanti = Boolean(isWajibBlocking || (!isManual && isPeriodeTerkunciTanggal26));
 
     const temaAktif = typeof getActivePoTheme === "function" ? getActivePoTheme() : "dark";
     const isCat = temaAktif === "cat";
@@ -204,7 +304,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
     const rekomendasi = getRekomendasiPeriodeBulan(now);
     const itemAktifSekarang = DAFTAR_PERIODE_PO_BULANAN.find(it => it.label === activePeriodeLabel);
-    let selectedKey = isManual && itemAktifSekarang ? itemAktifSekarang.key : rekomendasi.key;
+    let selectedKey = (!wajibGanti && isManual && itemAktifSekarang) ? itemAktifSekarang.key : rekomendasi.key;
 
     const modal = document.createElement("div");
     modal.id = "modalRotasiPeriodePO";
@@ -213,30 +313,45 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
     const renderGridButtons = () => {
         return DAFTAR_PERIODE_PO_BULANAN.map(item => {
             const isSelected = item.key === selectedKey;
+            const isRekom = item.key === rekomendasi.key;
             const shortName = escapeHtml(item.label.replace(/^PO\s+/i, ""));
+            const badgeRekom = (wajibGanti && isRekom)
+                ? `<span style="display:block; font-size:9px; font-weight:800; color:#10b981; letter-spacing:0.4px; margin-top:2px;">BARU</span>`
+                : "";
             return `
                 <button type="button"
                     class="po-month-chip ${isSelected ? "is-selected" : ""}"
                     data-month-key="${escapeHtml(item.key)}"
                     title="${escapeHtml(item.label)}">
-                    ${shortName}
+                    ${shortName}${badgeRekom}
                 </button>
             `;
         }).join("");
     };
 
+    const noticeWajibHtml = wajibGanti
+        ? `
+            <div style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; line-height: 1.45; color: ${isLight ? '#92400e' : '#fde68a'}; text-align: left;">
+                <strong style="display:block; margin-bottom:2px;">⚠️ Tutup Buku Tgl 25 Selesai — Wajib Pindah Periode</strong>
+                Periode aktif saat ini masih <b>${escapeHtml(activePeriodeLabel)}</b>. Pilih &amp; aktifkan <b>${escapeHtml(rekomendasi.label)}</b> sekarang agar data PO tidak masuk ke bulan sebelumnya.
+            </div>
+        `
+        : "";
+
     modal.innerHTML = `
         <div class="po-periode-picker-card">
             <div class="po-periode-picker-head">
                 <div class="po-periode-picker-icon">
-                    <i class="fa-solid fa-calendar-check"></i>
+                    <i class="fa-solid ${wajibGanti ? 'fa-lock' : 'fa-calendar-check'}"></i>
                 </div>
                 <div class="po-periode-picker-titles">
-                    <h3>${isManual ? "Pilih Periode PO" : "Buka Buku PO Baru"}</h3>
-                    <span>${isManual ? "Klik bulan lalu aktifkan" : "Tutup buku tgl 25 → buka tgl 26"}</span>
+                    <h3>${wajibGanti ? "Wajib Aktifkan Periode Baru" : isManual ? "Pilih Periode PO" : "Buka Buku PO Baru"}</h3>
+                    <span>${wajibGanti ? `Tutup buku tgl 25 → buka ${escapeHtml(rekomendasi.label)}` : isManual ? "Klik bulan lalu aktifkan" : "Tutup buku tgl 25 → buka tgl 26"}</span>
                 </div>
-                <button type="button" class="po-periode-picker-x" id="btnClosePickerX" aria-label="Tutup">&times;</button>
+                ${wajibGanti ? "" : `<button type="button" class="po-periode-picker-x" id="btnClosePickerX" aria-label="Tutup">&times;</button>`}
             </div>
+
+            ${noticeWajibHtml}
 
             <div class="po-month-grid" id="poMonthChipGrid">
                 ${renderGridButtons()}
@@ -245,11 +360,13 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             <div id="errRotasiPeriodePO" class="po-periode-picker-err"></div>
 
             <div class="po-periode-picker-foot">
-                <button type="button" id="btnNantiRotasiPO" class="po-periode-btn-secondary">
-                    ${isManual ? "Batal" : "Nanti"}
-                </button>
-                <button type="button" id="btnAktifkanPeriodePO" class="po-periode-btn-primary">
-                    Aktifkan &amp; Refresh
+                ${wajibGanti ? "" : `
+                    <button type="button" id="btnNantiRotasiPO" class="po-periode-btn-secondary">
+                        ${isManual ? "Batal" : "Nanti"}
+                    </button>
+                `}
+                <button type="button" id="btnAktifkanPeriodePO" class="po-periode-btn-primary" style="${wajibGanti ? 'width:100%;' : ''}">
+                    Aktifkan ${escapeHtml(rekomendasi.label)} &amp; Refresh
                 </button>
             </div>
         </div>
@@ -275,14 +392,27 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         const chip = e.target.closest(".po-month-chip");
         if (!chip) return;
         selectedKey = chip.getAttribute("data-month-key");
+        const itemDipilih = DAFTAR_PERIODE_PO_BULANAN.find(it => it.key === selectedKey);
         if (errEl) errEl.textContent = "";
         gridEl.innerHTML = renderGridButtons();
+        if (btnSimpan && itemDipilih) {
+            btnSimpan.innerHTML = `Aktifkan ${escapeHtml(itemDipilih.label)} &amp; Refresh`;
+        }
         if (isLight && typeof window.playStitchSound === "function") {
             window.playStitchSound("tap");
         }
     });
 
     const tutupPopup = () => {
+        if (wajibGanti) {
+            if (errEl) {
+                errEl.textContent = `Tidak bisa ditutup sebelum ${rekomendasi.label} diaktifkan!`;
+            }
+            if (isLight && typeof window.playStitchSound === "function") {
+                window.playStitchSound("warn");
+            }
+            return;
+        }
         if (!isManual) {
             try {
                 localStorage.setItem(kunciLokal, "true");
@@ -291,14 +421,18 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         modal.remove();
     };
 
-    btnNanti.onclick = (e) => {
-        e.stopPropagation();
-        tutupPopup();
-    };
-    btnCloseX.onclick = (e) => {
-        e.stopPropagation();
-        tutupPopup();
-    };
+    if (btnNanti) {
+        btnNanti.onclick = (e) => {
+            e.stopPropagation();
+            tutupPopup();
+        };
+    }
+    if (btnCloseX) {
+        btnCloseX.onclick = (e) => {
+            e.stopPropagation();
+            tutupPopup();
+        };
+    }
     modal.addEventListener("click", (e) => {
         if (e.target === modal) tutupPopup();
     });
@@ -309,6 +443,18 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         if (!dipilih) {
             if (errEl) errEl.textContent = "Pilih salah satu bulan PO dulu.";
             return;
+        }
+
+        if (wajibGanti && dipilih.key !== rekomendasi.key) {
+            const lanjutBulanLain = await showCustomModal({
+                title: "Konfirmasi Bulan Periode",
+                message: `Sistem mendeteksi periode baru seharusnya ${rekomendasi.label}. Yakin ingin mengaktifkan ${dipilih.label}?`,
+                type: "warning",
+                showCancel: true,
+                confirmText: `Ya, Pakai ${dipilih.label}`,
+                cancelText: "Pilih Ulang"
+            });
+            if (!lanjutBulanLain) return;
         }
 
         const hasValidExec = isValidAppsScriptExecUrl(dipilih.url);
@@ -325,7 +471,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             const operator = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Tim Gudang";
             const urlAktif = hasValidExec ? dipilih.url.trim() : WEB_APP_URL;
 
-            await fetch(PO_CONFIG_FIREBASE_PATH, {
+            const putRes = await fetch(PO_CONFIG_FIREBASE_PATH, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -336,7 +482,11 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                     updatedBy: operator,
                     updatedAt: Date.now()
                 })
-            }).catch(() => {});
+            });
+
+            if (!putRes.ok) {
+                throw new Error("Gagal sinkron ke Firebase");
+            }
 
             if (hasValidExec) {
                 WEB_APP_URL = urlAktif;
@@ -345,7 +495,11 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 } catch (errStorage) {}
             }
 
+            activeCycleIdServer = siklusAktif;
             perbaruiTampilanPeriodeAktif(dipilih.label);
+            isPeriodeTerkunciTanggal26 = false;
+            perbaruiBannerKunciPeriodeUI();
+
             try {
                 localStorage.setItem(kunciLokal, "true");
             } catch (errStorage2) {}
@@ -369,7 +523,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         } catch (err) {
             if (errEl) errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
             btnSimpan.disabled = false;
-            btnSimpan.innerHTML = "Aktifkan &amp; Refresh";
+            btnSimpan.innerHTML = `Aktifkan ${escapeHtml(dipilih.label)} &amp; Refresh`;
         }
     };
 }
@@ -995,10 +1149,12 @@ function tampilkanFormPO(username) {
     applyPoTheme(savedTheme, false);
 
     perbaruiTampilanPeriodeAktif(activePeriodeLabel);
+    perbaruiBannerKunciPeriodeUI();
     setDynamicGreeting(username);
     loadMasterBarang();
     cekRekapOtomatis();
     setTimeout(checkAndForceNotification, 1500);
+    setTimeout(cekPopupRotasiPeriodeTanggal26, 600);
 }
 
 // ==========================================
@@ -1710,6 +1866,18 @@ function checkFormValidity() {
 
     if (!btnSubmit) return;
 
+    if (isPeriodeTerkunciTanggal26) {
+        btnSubmit.disabled = true;
+        btnSubmit.style.opacity = "0.55";
+        btnSubmit.style.cursor = "not-allowed";
+        btnSubmit.innerHTML = "🔒 Aktifkan Periode Baru Dulu";
+        return;
+    }
+
+    if (btnSubmit.innerHTML.includes("Aktifkan Periode Baru Dulu")) {
+        btnSubmit.innerHTML = currentEditRowIndex !== null ? "💾 Update Data PO" : "Kirim";
+    }
+
     if (kode && kode !== "" && jumlah !== "" && parseInt(jumlah, 10) > 0) {
         btnSubmit.disabled = false;
         btnSubmit.style.opacity = "1";
@@ -1820,6 +1988,17 @@ function onScanFailure(error) {}
 
 async function submitPO(e) {
     if (e) e.preventDefault();
+
+    // Cek ulang periode tgl 26+ langsung ke server sebelum kirim agar data tidak nyasar ke bulan lama
+    await muatWebAppUrlAktif();
+    if (isPeriodeTerkunciTanggal26) {
+        const now = new Date();
+        const siklusAktif = getSiklusBukaBukuSaatIni(now);
+        const kunciLokal = `po_rotasi_done_${siklusAktif}`;
+        tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: false, isWajibBlocking: true });
+        return;
+    }
+
     const btn = document.getElementById('btnSubmit');
     const msg = document.getElementById('poMessage');
 
