@@ -99,6 +99,73 @@ function perbaruiTampilanPeriodeAktif(labelBaru) {
     }
 }
 
+function tampilkanLoadingPeriodePO(labelPeriode = activePeriodeLabel) {
+    sembunyikanLoadingPeriodePO();
+
+    const temaAktif = typeof getActivePoTheme === "function" ? getActivePoTheme() : "dark";
+    const isCat = temaAktif === "cat";
+    const isStitch = temaAktif === "stitch";
+    const isLight = isCat || isStitch;
+
+    const cardBg = isCat
+        ? "linear-gradient(145deg, #fffdf9, #ffedd5)"
+        : isStitch
+            ? "linear-gradient(145deg, #ffffff, #e0f2fe)"
+            : "linear-gradient(145deg, #0f172a, #1e293b)";
+    const cardBorder = isCat ? "#fdba74" : isStitch ? "#7dd3fc" : "rgba(56, 189, 248, 0.45)";
+    const titleColor = isCat ? "#c2410c" : isStitch ? "#0369a1" : "#f8fafc";
+    const subColor = isCat ? "#7c2d12" : isStitch ? "#334155" : "#94a3b8";
+    const spinnerBorder = isCat ? "#ea580c" : isStitch ? "#0284c7" : "#38bdf8";
+    const fontStack = isLight
+        ? "'Fredoka', 'Nunito', 'Comic Sans MS', cursive, sans-serif"
+        : "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+
+    const overlay = document.createElement("div");
+    overlay.id = "modalLoadingPeriodePO";
+    overlay.style.cssText = `
+        position: fixed; inset: 0;
+        background: rgba(7, 11, 20, 0.82);
+        backdrop-filter: blur(8px);
+        display: flex; justify-content: center; align-items: center;
+        z-index: 2147483647; padding: 20px; box-sizing: border-box;
+        font-family: ${fontStack};
+    `;
+
+    overlay.innerHTML = `
+        <div style="
+            background: ${cardBg};
+            border: 1.5px solid ${cardBorder};
+            border-radius: 20px;
+            padding: 26px 22px;
+            width: 100%; max-width: 340px;
+            text-align: center;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.45);
+        ">
+            <div style="
+                width: 48px; height: 48px;
+                margin: 0 auto 14px auto;
+                border-radius: 50%;
+                border: 4px solid rgba(148, 163, 184, 0.25);
+                border-top-color: ${spinnerBorder};
+                animation: spinBtn 0.8s linear infinite;
+            "></div>
+            <div style="font-size: 15px; font-weight: 800; color: ${titleColor}; margin-bottom: 6px;">
+                Menyiapkan ${escapeHtml(labelPeriode)}...
+            </div>
+            <div style="font-size: 12px; color: ${subColor}; line-height: 1.45;">
+                Sedang memuat ulang master barang &amp; sinkronisasi data periode.
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+}
+
+function sembunyikanLoadingPeriodePO() {
+    const overlay = document.getElementById("modalLoadingPeriodePO");
+    if (overlay) overlay.remove();
+}
+
 async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
     if (resetForm) {
         resetFormPoKeAwal();
@@ -323,14 +390,27 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             const isRekom = item.key === rekomendasi.key;
             const shortName = escapeHtml(item.label.replace(/^PO\s+/i, ""));
             const badgeRekom = (wajibGanti && isRekom)
-                ? `<span style="display:block; font-size:9px; font-weight:800; color:#10b981; letter-spacing:0.4px; margin-top:2px;">BARU</span>`
+                ? `<span style="
+                    display: inline-block;
+                    margin-top: 4px;
+                    padding: 2px 6px;
+                    border-radius: 999px;
+                    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+                    color: #ffffff;
+                    border: 1px solid rgba(167, 243, 208, 0.75);
+                    font-size: 9.5px;
+                    font-weight: 900;
+                    letter-spacing: 0.6px;
+                    line-height: 1.1;
+                    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.45);
+                ">★ BARU</span>`
                 : "";
             return `
                 <button type="button"
-                    class="po-month-chip ${isSelected ? "is-selected" : ""}"
+                    class="po-month-chip ${isSelected ? "is-selected" : ""} ${isRekom ? "is-rekom-baru" : ""}"
                     data-month-key="${escapeHtml(item.key)}"
                     title="${escapeHtml(item.label)}">
-                    ${shortName}${badgeRekom}
+                    <span class="po-month-chip-label">${shortName}</span>${badgeRekom}
                 </button>
             `;
         }).join("");
@@ -516,7 +596,15 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             }
             modal.remove();
 
-            await refreshDataPeriodeAktif({ resetForm: true });
+            tampilkanLoadingPeriodePO(dipilih.label);
+            try {
+                await Promise.all([
+                    refreshDataPeriodeAktif({ resetForm: true }),
+                    new Promise(resolve => setTimeout(resolve, 600))
+                ]);
+            } finally {
+                sembunyikanLoadingPeriodePO();
+            }
 
             const catatanLink = hasValidExec
                 ? "tersinkron ke seluruh perangkat tim gudang dan data sudah di-refresh!"
@@ -528,6 +616,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 type: hasValidExec ? "success" : "info"
             });
         } catch (err) {
+            sembunyikanLoadingPeriodePO();
             if (errEl) errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
             btnSimpan.disabled = false;
             btnSimpan.innerHTML = `Aktifkan ${escapeHtml(dipilih.label)} &amp; Refresh`;
