@@ -415,8 +415,8 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             const badgeRekom = isRekom
                 ? `<span style="
                     display: inline-block;
-                    padding: 1.5px 6.5px;
-                    font-size: 8.5px;
+                    padding: 1px 6px;
+                    font-size: 8px;
                     font-weight: 900;
                     letter-spacing: 0.6px;
                     text-transform: uppercase;
@@ -426,7 +426,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                     border-radius: 999px;
                     box-shadow: 0 2px 5px rgba(16, 185, 129, 0.4);
                     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
-                    line-height: 1.15;
+                    line-height: 1.1;
                 ">BARU</span>`
                 : "";
 
@@ -434,12 +434,13 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 ? "border: 1.5px solid #10b981 !important; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);"
                 : "";
 
+            // Tinggi dan padding dikunci sama rata untuk semua 12 kotak bulan agar tidak beda baris
             return `
                 <button type="button"
                     class="po-month-chip ${isSelected ? "is-selected" : ""}"
                     data-month-key="${escapeHtml(item.key)}"
                     title="${escapeHtml(item.label)}"
-                    style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding-top:7px; padding-bottom:7px; ${ekstraHighlightRekom}">
+                    style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:46px; height:46px; padding:6px 8px; box-sizing:border-box; ${ekstraHighlightRekom}">
                     <span style="line-height:1.15;">${shortName}</span>${badgeRekom}
                 </button>
             `;
@@ -470,7 +471,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
 
             ${noticeWajibHtml}
 
-            <div class="po-month-grid" id="poMonthChipGrid">
+            <div class="po-month-grid" id="poMonthChipGrid" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; align-items:stretch;">
                 ${renderGridButtons()}
             </div>
 
@@ -2588,4 +2589,3 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./firebase-messaging-sw.js').catch(() => {});
     });
 }
-
