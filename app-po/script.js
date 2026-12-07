@@ -5,6 +5,10 @@ const CURRENT_APP_VERSION = "v1.2.4";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 
+// 🧪 MODE TES SIMULASI TUTUP BUKU TGL 6 DESEMBER 2026 -> BUKA BUKU TGL 7
+// Setelah selesai tes, ubah kembali angka 7 di bawah ini menjadi 26!
+const TANGGAL_BUKA_BUKU_TEST = 7;
+
 // ==========================================
 // 📅 DAFTAR LINK WEB APP (/exec) 12 BULAN
 // Tutup buku tiap tgl 25 -> Buka buku baru mulai tgl 26
@@ -115,13 +119,14 @@ async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
 function getSiklusBukaBukuSaatIni(dateObj = new Date()) {
     const year = dateObj.getFullYear();
     const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-    return `${year}-${month}-26`;
+    const dayBuka = String(TANGGAL_BUKA_BUKU_TEST).padStart(2, "0");
+    return `${year}-${month}-${dayBuka}`;
 }
 
 function getRekomendasiPeriodeBulan(dateObj = new Date()) {
     const tanggal = dateObj.getDate();
     let idxBulan = dateObj.getMonth();
-    if (tanggal >= 26) {
+    if (tanggal >= TANGGAL_BUKA_BUKU_TEST) {
         idxBulan = (idxBulan + 1) % 12;
     }
     return DAFTAR_PERIODE_PO_BULANAN[idxBulan] || DAFTAR_PERIODE_PO_BULANAN[0];
@@ -129,7 +134,7 @@ function getRekomendasiPeriodeBulan(dateObj = new Date()) {
 
 function evaluasiKunciPeriodeTanggal26(cfg = null, dateObj = new Date()) {
     const tanggalHariIni = dateObj.getDate();
-    if (tanggalHariIni < 26) {
+    if (tanggalHariIni < TANGGAL_BUKA_BUKU_TEST) {
         isPeriodeTerkunciTanggal26 = false;
         return false;
     }
@@ -159,6 +164,7 @@ function perbaruiBannerKunciPeriodeUI() {
         return;
     }
 
+    const tglTutup = TANGGAL_BUKA_BUKU_TEST - 1;
     const rekomendasi = getRekomendasiPeriodeBulan(new Date());
     if (!banner && formEl) {
         banner = document.createElement("div");
@@ -184,7 +190,7 @@ function perbaruiBannerKunciPeriodeUI() {
             <div style="display:flex; align-items:flex-start; gap:9px;">
                 <i class="fa-solid fa-lock" style="color:#f87171; font-size:15px; margin-top:2px;"></i>
                 <div>
-                    <strong style="color:#fca5a5; display:block; font-size:12.5px;">INPUT PO DIKUNCI SEMENTARA (TUTUP BUKU TGL 25)</strong>
+                    <strong style="color:#fca5a5; display:block; font-size:12.5px;">INPUT PO DIKUNCI SEMENTARA (TUTUP BUKU TGL ${tglTutup})</strong>
                     <span>Hari ini sudah memasuki periode baru (<b>${escapeHtml(rekomendasi.label)}</b>), tetapi sistem masih aktif di <b>${escapeHtml(activePeriodeLabel)}</b>. Aktifkan periode baru dulu agar PO tidak masuk ke bulan lalu.</span>
                 </div>
             </div>
@@ -251,8 +257,8 @@ async function cekPopupRotasiPeriodeTanggal26() {
     const now = new Date();
     const tanggalHariIni = now.getDate();
 
-    // Hanya otomatis muncul saat masuk tanggal 26 ke atas (sesudah tutup buku tgl 25)
-    if (tanggalHariIni < 26) {
+    // Otomatis muncul saat masuk tanggal buka buku (simulasi tgl 7, produksi tgl 26)
+    if (tanggalHariIni < TANGGAL_BUKA_BUKU_TEST) {
         isPeriodeTerkunciTanggal26 = false;
         perbaruiBannerKunciPeriodeUI();
         return;
@@ -270,7 +276,7 @@ async function cekPopupRotasiPeriodeTanggal26() {
         return;
     }
 
-    // Jika periode di Firebase belum pindah ke bulan baru pada tgl 26+, PAKSA popup muncul (abaikan kunciLokal lama)
+    // Jika periode di Firebase belum pindah ke bulan baru, PAKSA popup muncul
     tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: false, isWajibBlocking: true });
 }
 
@@ -296,6 +302,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
     if (existing) existing.remove();
 
     const wajibGanti = Boolean(isWajibBlocking || (!isManual && isPeriodeTerkunciTanggal26));
+    const tglTutup = TANGGAL_BUKA_BUKU_TEST - 1;
 
     const temaAktif = typeof getActivePoTheme === "function" ? getActivePoTheme() : "dark";
     const isCat = temaAktif === "cat";
@@ -332,7 +339,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
     const noticeWajibHtml = wajibGanti
         ? `
             <div style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 11.5px; line-height: 1.45; color: ${isLight ? '#92400e' : '#fde68a'}; text-align: left;">
-                <strong style="display:block; margin-bottom:2px;">⚠️ Tutup Buku Tgl 25 Selesai — Wajib Pindah Periode</strong>
+                <strong style="display:block; margin-bottom:2px;">⚠️ Tutup Buku Tgl ${tglTutup} Selesai — Wajib Pindah Periode</strong>
                 Periode aktif saat ini masih <b>${escapeHtml(activePeriodeLabel)}</b>. Pilih &amp; aktifkan <b>${escapeHtml(rekomendasi.label)}</b> sekarang agar data PO tidak masuk ke bulan sebelumnya.
             </div>
         `
@@ -346,7 +353,7 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 </div>
                 <div class="po-periode-picker-titles">
                     <h3>${wajibGanti ? "Wajib Aktifkan Periode Baru" : isManual ? "Pilih Periode PO" : "Buka Buku PO Baru"}</h3>
-                    <span>${wajibGanti ? `Tutup buku tgl 25 → buka ${escapeHtml(rekomendasi.label)}` : isManual ? "Klik bulan lalu aktifkan" : "Tutup buku tgl 25 → buka tgl 26"}</span>
+                    <span>${wajibGanti ? `Tutup buku tgl ${tglTutup} → buka ${escapeHtml(rekomendasi.label)}` : isManual ? "Klik bulan lalu aktifkan" : `Tutup buku tgl ${tglTutup} → buka tgl ${TANGGAL_BUKA_BUKU_TEST}`}</span>
                 </div>
                 ${wajibGanti ? "" : `<button type="button" class="po-periode-picker-x" id="btnClosePickerX" aria-label="Tutup">&times;</button>`}
             </div>
@@ -1989,7 +1996,7 @@ function onScanFailure(error) {}
 async function submitPO(e) {
     if (e) e.preventDefault();
 
-    // Cek ulang periode tgl 26+ langsung ke server sebelum kirim agar data tidak nyasar ke bulan lama
+    // Cek ulang periode buka buku langsung ke server sebelum kirim agar data tidak nyasar ke bulan lama
     await muatWebAppUrlAktif();
     if (isPeriodeTerkunciTanggal26) {
         const now = new Date();
