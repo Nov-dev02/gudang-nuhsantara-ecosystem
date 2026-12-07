@@ -213,9 +213,11 @@ function evaluasiKunciPeriodeTanggal26(cfg = null, dateObj = new Date()) {
     const serverLabel = String(cfg?.label || activePeriodeLabel || "").trim().toUpperCase();
     const serverUrl = cfg?.url || WEB_APP_URL;
 
+    // Anggap sudah cocok jika cycleId di server sudah sesuai siklus buka buku saat ini,
+    // atau jika label yang aktif di server sudah sama dengan rekomendasi bulan baru.
     const sudahCocokSiklus =
-        (serverCycle === siklusAktif && isValidAppsScriptExecUrl(serverUrl)) ||
-        (serverLabel === rekomendasi.label.toUpperCase() && isValidAppsScriptExecUrl(serverUrl));
+        isValidAppsScriptExecUrl(serverUrl) &&
+        (serverCycle === siklusAktif || serverLabel === rekomendasi.label.toUpperCase());
 
     isPeriodeTerkunciTanggal26 = !sudahCocokSiklus;
     return isPeriodeTerkunciTanggal26;
@@ -233,7 +235,7 @@ function perbaruiBannerKunciPeriodeUI() {
 
     const tglTutup = TANGGAL_BUKA_BUKU_TEST - 1;
     const rekomendasi = getRekomendasiPeriodeBulan(new Date());
-    if (!banner && formEl) {
+    if (!banner && formEl && formEl.parentNode) {
         banner = document.createElement("div");
         banner.id = "bannerKunciPeriodeTgl26";
         banner.style.cssText = `
