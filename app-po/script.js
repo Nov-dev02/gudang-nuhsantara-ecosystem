@@ -251,7 +251,6 @@ async function cekPopupRotasiPeriodeTanggal26() {
     const now = new Date();
     const tanggalHariIni = now.getDate();
 
-    // Hanya otomatis muncul saat masuk tanggal 26 ke atas (sesudah tutup buku tgl 25)
     if (tanggalHariIni < 26) {
         isPeriodeTerkunciTanggal26 = false;
         perbaruiBannerKunciPeriodeUI();
@@ -270,7 +269,6 @@ async function cekPopupRotasiPeriodeTanggal26() {
         return;
     }
 
-    // Jika periode di Firebase belum pindah ke bulan baru pada tgl 26+, PAKSA popup muncul (abaikan kunciLokal lama)
     tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now, isManual: false, isWajibBlocking: true });
 }
 
@@ -2017,7 +2015,6 @@ function onScanFailure(error) {}
 async function submitPO(e) {
     if (e) e.preventDefault();
 
-    // Cek ulang periode tgl 26+ langsung ke server sebelum kirim agar data tidak nyasar ke bulan lama
     await muatWebAppUrlAktif();
     if (isPeriodeTerkunciTanggal26) {
         const now = new Date();
@@ -2046,6 +2043,8 @@ async function submitPO(e) {
             : `Mengirim data PO ke ${activePeriodeLabel}...`;
     }
 
+    const namaStafAktif = localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || '';
+
     const dataPO = {
         action: actionType,
         rowIndex: currentEditRowIndex,
@@ -2054,7 +2053,8 @@ async function submitPO(e) {
         kodeBarang: document.getElementById('poKode') ? document.getElementById('poKode').value : '',
         namaBarang: document.getElementById('poNama') ? document.getElementById('poNama').value : '',
         pic: document.getElementById('poPic') ? document.getElementById('poPic').value : '',
-        jumlah: document.getElementById('poJumlah') ? document.getElementById('poJumlah').value : ''
+        jumlah: document.getElementById('poJumlah') ? document.getElementById('poJumlah').value : '',
+        operator: namaStafAktif
     };
 
     try {
@@ -2066,12 +2066,12 @@ async function submitPO(e) {
 
         if (result.status === 'success') {
             if (!isEditMode) {
-                const namaStafAktif = localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || dataPO.pic || 'Staf';
+                const pencatat = namaStafAktif || dataPO.pic || 'Staf';
                 fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/po_history.json`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        pic: namaStafAktif,
+                        pic: pencatat,
                         kode: dataPO.kodeBarang,
                         barang: dataPO.namaBarang,
                         jumlah: dataPO.jumlah,
@@ -2215,7 +2215,7 @@ function tambahJumlah(angka) {
 // 🔔 POP-UP BANNER REKAP HARIAN DI DALAM APLIKASI
 // =========================================================================
 async function cekRekapOtomatis() {
-    const namaPicLogin = localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || "";
+    const namaPicLogin = (localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || "").trim();
     if (!namaPicLogin) return;
 
     const kemarin = new Date();
@@ -2226,20 +2226,47 @@ async function cekRekapOtomatis() {
     const kunciKemarin = `banner_rekap_shown_${tanggalKemarin}_${namaPicLogin}`;
     if (localStorage.getItem(kunciKemarin)) return;
 
+    const startYesterday = new Date(kemarin.getFullYear(), kemarin.getMonth(), kemarin.getDate(), 0, 0, 0, 0).getTime();
+    const endYesterday = new Date(kemarin.getFullYear(), kemarin.getMonth(), kemarin.getDate(), 23, 59, 59, 999).getTime();
+
+    const targetName = namaPicLogin.toLowerCase();
+    const isSamePerson = (rawName) => {
+        const clean = String(rawName || "").trim().toLowerCase();
+        if (!clean || clean === "-") return false;
+        return clean === targetName || clean.includes(targetName) || targetName.includes(clean);
+    };
+
     try {
-        let totalPO = 0;
+        await muatWebAppUrlAktif();
+
+        let totalPoSheet = 0;
+        let totalPoFirebase = 0;
+
         try {
             const response = await fetch(`${WEB_APP_URL}?action=getRekap&pic=${encodeURIComponent(namaPicLogin)}&tanggal=${tanggalKemarin}`);
             const hasil = await response.json();
-            if (hasil.status === "success" && typeof hasil.totalPO === 'number') {
-                totalPO = hasil.totalPO;
+            if (hasil && hasil.status === "success" && typeof hasil.totalPO === 'number') {
+                totalPoSheet = hasil.totalPO;
             }
         } catch (e) {
             console.log("Skip getRekap Apps Script:", e);
         }
 
-        const startYesterday = new Date(kemarin.getFullYear(), kemarin.getMonth(), kemarin.getDate(), 0, 0, 0).getTime();
-        const endYesterday = new Date(kemarin.getFullYear(), kemarin.getMonth(), kemarin.getDate(), 23, 59, 59, 999).getTime();
+        try {
+            const poHistoryRes = await fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/po_history.json?t=${Date.now()}`);
+            const poHistoryData = await poHistoryRes.json() || {};
+            Object.values(poHistoryData).forEach(item => {
+                if (!item || !item.timestamp) return;
+                const ts = Number(item.timestamp);
+                if (ts >= startYesterday && ts <= endYesterday && isSamePerson(item.pic)) {
+                    totalPoFirebase++;
+                }
+            });
+        } catch (e) {
+            console.log("Skip po_history Firebase:", e);
+        }
+
+        const totalPO = Math.max(totalPoSheet, totalPoFirebase);
 
         const historyRes = await fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/login_history.json?t=${Date.now()}`);
         const historyData = await historyRes.json() || {};
@@ -2248,10 +2275,7 @@ async function cekRekapOtomatis() {
         Object.values(historyData).forEach(item => {
             if (!item || !item.timestamp) return;
             const ts = Number(item.timestamp);
-            const itemName = (item.name || "").toLowerCase();
-            const targetName = namaPicLogin.toLowerCase();
-
-            if ((itemName.includes(targetName) || targetName.includes(itemName)) && ts >= startYesterday && ts <= endYesterday) {
+            if (isSamePerson(item.name) && ts >= startYesterday && ts <= endYesterday) {
                 const d = new Date(ts);
                 const jamStr = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 loginList.push({
