@@ -498,19 +498,52 @@ textarea:focus {
   color: #fde047;
 }
 
+/* ==========================================
+   ✨ MODERN ELEGANT SPINNER (ALA CHROME / SHOPEE)
+   ========================================== */
 .spinner, #btnSpinner {
   display: none !important;
   width: 20px !important;
   height: 20px !important;
-  border: 2.5px solid rgba(255, 255, 255, 0.25) !important;
+  border: 2.5px solid rgba(52, 211, 153, 0.18) !important;
   border-top-color: #34d399 !important;
+  border-right-color: #34d399 !important;
   border-radius: 50% !important;
-  animation: youtubeSpinnerMotion 0.8s cubic-bezier(0.4, 0.0, 0.2, 1) infinite !important;
+  box-sizing: border-box !important;
+  animation: chromeSmoothSpin 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite !important;
   margin: 0 auto !important;
 }
 
-@keyframes youtubeSpinnerMotion {
+[data-theme="stitch"] .spinner,
+[data-theme="stitch"] #btnSpinner {
+  border-color: rgba(253, 224, 71, 0.22) !important;
+  border-top-color: #fde047 !important;
+  border-right-color: #fde047 !important;
+}
+
+.gradient-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid rgba(56, 189, 248, 0.16);
+  border-top-color: #38bdf8;
+  border-right-color: #38bdf8;
+  background: transparent;
+  -webkit-mask: none;
+  mask: none;
+  box-sizing: border-box;
+  animation: chromeSmoothSpin 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+[data-theme="stitch"] .gradient-spinner {
+  border-color: rgba(251, 113, 133, 0.22);
+  border-top-color: #fb7185;
+  border-right-color: #fb7185;
+}
+
+@keyframes chromeSmoothSpin {
   0% { transform: rotate(0deg); }
+  50% { transform: rotate(220deg); }
   100% { transform: rotate(360deg); }
 }
 
@@ -703,21 +736,6 @@ textarea:focus {
   position: relative;
 }
 
-.gradient-spinner {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, #38bdf8, #818cf8, #c084fc, #f43f5e, #38bdf8);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #fff calc(100% - 3.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #fff calc(100% - 3.5px));
-  animation: modernSpin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-@keyframes modernSpin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
 .toast-content {
   display: flex;
   flex-direction: column;
@@ -740,14 +758,11 @@ textarea:focus {
   width: 16px;
   height: 16px;
   border: 2px solid rgba(56, 189, 248, 0.2);
-  border-top: 2px solid #ffffff;
+  border-top-color: #ffffff;
+  border-right-color: #ffffff;
   border-radius: 50%;
-  animation: spinRing 0.8s linear infinite;
-}
-
-@keyframes spinRing {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  box-sizing: border-box;
+  animation: chromeSmoothSpin 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
 
 /* ANIMASI MASUK BERURUTAN */
