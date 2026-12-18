@@ -872,10 +872,9 @@ async function kirimAksiPendingCancel(actionType) {
 document.addEventListener('DOMContentLoaded', () => {
   const inputTrx = document.getElementById('inputNoTrx');
   if (inputTrx) {
-    inputTrx.addEventListener('keypress', function(e) {
+    inputTrx.addEventListener('keydown', function(e) {
       if (e.key === 'Enter') {
         e.preventDefault();
-        kirimAksiPendingCancel('pending');
       }
     });
   }
