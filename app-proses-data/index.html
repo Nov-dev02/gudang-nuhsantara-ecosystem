@@ -202,9 +202,22 @@
           animation: none;
       }
 
+      /* SUBTLE CYBER GRID BACKGROUND */
+      .tui-grid-surface {
+          background-color: #03070e;
+          background-image:
+              linear-gradient(rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(56, 189, 248, 0.032) 1px, transparent 1px);
+          background-size: 22px 22px;
+      }
+
       /* TYPEWRITER SYSTEM LOG PANEL (PORTAL KALI) */
       .kali-sys-writer-box {
-          background: #03070e;
+          background-color: #03070e;
+          background-image:
+              linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+          background-size: 22px 22px;
           border: 1px solid rgba(56, 189, 248, 0.22);
           border-radius: 6px;
           padding: 14px 16px;
@@ -250,7 +263,11 @@
       }
       @media (max-width: 640px) { .tui-grid { grid-template-columns: 1fr; } }
       .tui-box {
-          background: #03070e;
+          background-color: #03070e;
+          background-image:
+              linear-gradient(rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(56, 189, 248, 0.032) 1px, transparent 1px);
+          background-size: 22px 22px;
           border: 1px solid rgba(56, 189, 248, 0.2);
           border-radius: 6px;
           padding: 12px 14px;
@@ -273,6 +290,17 @@
           border-bottom: 1px solid rgba(148, 163, 184, 0.16);
           flex-shrink: 0;
       }
+      .tui-ascii-banner {
+          margin: 0 0 10px 0;
+          padding-bottom: 8px;
+          border-bottom: 1px dashed rgba(56, 189, 248, 0.16);
+          font-size: 9.5px;
+          line-height: 1.2;
+          color: rgba(56, 189, 248, 0.62);
+          white-space: pre;
+          overflow-x: hidden;
+          user-select: none;
+      }
       .tui-console {
           flex: 1;
           min-height: 132px;
@@ -289,9 +317,44 @@
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 8px;
+          gap: 10px;
           flex: 1;
           min-height: 132px;
+      }
+      .tui-meter-section {
+          border-top: 1px dashed rgba(148, 163, 184, 0.18);
+          padding-top: 8px;
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+      }
+      .tui-meter-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 6px;
+          font-size: 10.5px;
+      }
+      .tui-meter-label { color: #64748b; width: 42px; flex-shrink: 0; }
+      .tui-meter-bar { letter-spacing: 0.5px; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; }
+      .tui-meter-val { color: #e2e8f0; width: 34px; text-align: right; font-weight: 600; flex-shrink: 0; }
+      .tui-spark-box {
+          border-top: 1px dashed rgba(148, 163, 184, 0.18);
+          padding-top: 8px;
+      }
+      .tui-spark-header {
+          display: flex;
+          justify-content: space-between;
+          font-size: 9.5px;
+          color: #64748b;
+          margin-bottom: 3px;
+      }
+      .tui-spark-line {
+          font-size: 13px;
+          letter-spacing: 1px;
+          line-height: 1.25;
+          white-space: nowrap;
+          overflow: hidden;
       }
       .tui-kv-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; }
       .tui-kv-key { color: #64748b; }
@@ -375,10 +438,17 @@
           margin-bottom: 12px;
           font-size: 11px;
           flex-shrink: 0;
+          flex-wrap: wrap;
       }
       .tui-spinner-left { display: inline-flex; align-items: center; gap: 8px; color: #94a3b8; min-width: 0; }
       .tui-braille-spinner { display: inline-flex; align-items: center; justify-content: center; width: 16px; color: #38bdf8; font-size: 13px; font-weight: 700; flex-shrink: 0; }
-      .tui-percent-readout { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #38bdf8; flex-shrink: 0; }
+      .tui-percent-readout { display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: #38bdf8; flex-shrink: 0; }
+      .tui-block-bar {
+          color: #38bdf8;
+          letter-spacing: 0.5px;
+          font-weight: 600;
+          font-size: 11px;
+      }
       #boot-progress-fill.tui-spinner-ghost { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; overflow: hidden; }
       .tui-btn, #init-btn.tui-btn {
           background: #071626 !important;
@@ -513,6 +583,12 @@
               <span style="color: #64748b;">STREAM</span>
             </div>
             <div id="kali-cli-console" class="tui-console">
+<pre class="tui-ascii-banner"> _   ___  __     _____ _   _  ____ ___ _   _ _____
+| \ | \ \/ /    | ____| \ | |/ ___|_ _| \ | | ____|
+|  \| |\  /_____|  _| |  \| | |  _ | ||  \| |  _|
+| |\  |/  \_____| |___| |\  | |_| || || |\  | |___
+|_| \_/_/\_\    |_____|_| \_|\____|___|_| \_|_____|
+:: GUDANG NUHSANTARA // BATCH PROCESSOR v2.0 ::</pre>
               <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~</span>$ uname -srm && id -un</div>
               <div class="tui-line" style="color: #64748b;">Linux 6.8.0-engine x86_64 • user=operator_node</div>
               <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ./pipeline.sh --standby</div>
@@ -534,6 +610,41 @@
                 <div class="tui-kv-row"><span class="tui-kv-key">STATE</span><span id="kali-telemetry-mode" class="tui-kv-val" style="color: #4ade80;">STANDBY</span></div>
                 <div class="tui-kv-row"><span class="tui-kv-key">STAGE</span><span id="kali-telemetry-stage" class="tui-kv-val" style="color: #7dd3fc;">0 / 7</span></div>
               </div>
+
+              <!-- MINI BTOP BARS -->
+              <div class="tui-meter-section">
+                <div class="tui-meter-row">
+                  <span class="tui-meter-label">CPU</span>
+                  <span id="tui-bar-cpu" class="tui-meter-bar" style="color: #38bdf8;">▰▰▰▰▱▱▱▱▱▱▱▱</span>
+                  <span id="tui-val-cpu" class="tui-meter-val">24%</span>
+                </div>
+                <div class="tui-meter-row">
+                  <span class="tui-meter-label">MEM</span>
+                  <span id="tui-bar-mem" class="tui-meter-bar" style="color: #4ade80;">▰▰▰▰▰▰▱▱▱▱▱▱</span>
+                  <span id="tui-val-mem" class="tui-meter-val">51%</span>
+                </div>
+                <div class="tui-meter-row">
+                  <span class="tui-meter-label">NET</span>
+                  <span id="tui-bar-net" class="tui-meter-bar" style="color: #a78bfa;">▰▰▰▱▱▱▱▱▱▱▱▱</span>
+                  <span id="tui-val-net" class="tui-meter-val">18%</span>
+                </div>
+                <div class="tui-meter-row">
+                  <span class="tui-meter-label">QUEUE</span>
+                  <span id="tui-bar-que" class="tui-meter-bar" style="color: #fbbf24;">▰▰▱▱▱▱▱▱▱▱▱▱</span>
+                  <span id="tui-val-que" class="tui-meter-val">12%</span>
+                </div>
+              </div>
+
+              <!-- MINI SPARKLINE WAVEFORM -->
+              <div class="tui-spark-box">
+                <div class="tui-spark-header">
+                  <span>THROUGHPUT (SPX/TTS)</span>
+                  <span id="tui-spark-rate" style="color: #38bdf8;">1.2 kb/s</span>
+                </div>
+                <div id="tui-spark-spx" class="tui-spark-line" style="color: #38bdf8;">▁▂▃▂▄▃▂▁▃▅▄▃▂▄▃▂▁▃▄▂</div>
+                <div id="tui-spark-tts" class="tui-spark-line" style="color: #4ade80;">▁▁▂▃▂▁▂▄▃▂▁▂▃▅▃▂▁▂▃▂</div>
+              </div>
+
               <div style="border-top: 1px dashed rgba(148, 163, 184, 0.2); padding-top: 6px; color: #64748b; font-size: 10px;">
                 <div>■ Guard &amp; Token : ACTIVE</div>
                 <div>■ Local Buffer : READY</div>
@@ -555,6 +666,7 @@
           </div>
           <div class="tui-percent-readout">
             <span style="color: #64748b; font-size: 10px; font-weight: 600;">PROGRESS</span>
+            <span id="boot-block-bar" class="tui-block-bar">[░░░░░░░░░░░░░░░░░░░░]</span>
             <span id="boot-percent-text">0%</span>
           </div>
           <div id="boot-progress-fill" class="tui-spinner-ghost" data-percent="0"></div>
@@ -715,6 +827,13 @@
         let activePausePollTimer = null;
         let bootEventSource = null;
 
+        const ASCII_BANNER_HTML = `<pre class="tui-ascii-banner"> _   ___  __     _____ _   _  ____ ___ _   _ _____
+| \\ | \\ \\/ /    | ____| \\ | |/ ___|_ _| \\ | | ____|
+|  \\| |\\  /_____|  _| |  \\| | |  _ | ||  \\| |  _|
+| |\\  |/  \\_____| |___| |\\  | |_| || || |\\  | |___
+|_| \\_/_/\\_\\    |_____|_| \\_|\\____|___|_| \\_|_____|
+:: GUDANG NUHSANTARA // BATCH PROCESSOR v2.0 ::</pre>`;
+
         const bootSteps = [
           { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },
           { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 50000 },
@@ -726,6 +845,60 @@
         ];
 
         const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
+
+        /* ===== BTOP LIVE TELEMETRY & SPARKLINE ===== */
+        const SPARK_CHARS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
+        let sparkSpxArr = [0,1,2,1,3,2,1,0,2,4,3,2,1,3,2,1,0,2,3,1];
+        let sparkTtsArr = [0,0,1,2,1,0,1,3,2,1,0,1,2,4,2,1,0,1,2,1];
+
+        function makeBtopBar(percent, width = 12) {
+          const filled = Math.max(0, Math.min(width, Math.round((percent / 100) * width)));
+          return "▰".repeat(filled) + "▱".repeat(width - filled);
+        }
+
+        function updateBtopTelemetry() {
+          const active = isBootRunning && !isBootPaused;
+          const cpu = active ? (38 + Math.floor(Math.random() * 44)) : (12 + Math.floor(Math.random() * 14));
+          const mem = active ? (54 + Math.floor(Math.random() * 20)) : (42 + Math.floor(Math.random() * 8));
+          const net = active ? (28 + Math.floor(Math.random() * 56)) : (6 + Math.floor(Math.random() * 14));
+          const que = active ? Math.max(5, Math.min(98, Math.round(currentBootPercent))) : (8 + Math.floor(Math.random() * 8));
+
+          const pairs = [
+            ["tui-bar-cpu", "tui-val-cpu", cpu],
+            ["tui-bar-mem", "tui-val-mem", mem],
+            ["tui-bar-net", "tui-val-net", net],
+            ["tui-bar-que", "tui-val-que", que]
+          ];
+          for (const [barId, valId, pct] of pairs) {
+            const b = document.getElementById(barId);
+            const v = document.getElementById(valId);
+            if (b) b.textContent = makeBtopBar(pct, 12);
+            if (v) v.textContent = pct + "%";
+          }
+
+          sparkSpxArr.shift();
+          sparkTtsArr.shift();
+          sparkSpxArr.push(active ? (2 + Math.floor(Math.random() * 6)) : Math.floor(Math.random() * 3));
+          sparkTtsArr.push(active ? (1 + Math.floor(Math.random() * 6)) : Math.floor(Math.random() * 3));
+
+          const spxEl = document.getElementById("tui-spark-spx");
+          const ttsEl = document.getElementById("tui-spark-tts");
+          const rateEl = document.getElementById("tui-spark-rate");
+          if (spxEl) spxEl.textContent = sparkSpxArr.map(i => SPARK_CHARS[i]).join("");
+          if (ttsEl) ttsEl.textContent = sparkTtsArr.map(i => SPARK_CHARS[i]).join("");
+          if (rateEl) rateEl.textContent = active ? `${(24 + Math.random() * 68).toFixed(1)} kb/s` : `${(0.6 + Math.random() * 1.4).toFixed(1)} kb/s`;
+        }
+        setInterval(updateBtopTelemetry, 950);
+
+        /* ===== TUI BLOCK PROGRESS BAR ===== */
+        function updateBlockProgressBar(percent) {
+          const el = document.getElementById("boot-block-bar");
+          if (!el) return;
+          const width = 20;
+          const clamped = Math.max(0, Math.min(100, percent));
+          const filled = Math.round((clamped / 100) * width);
+          el.textContent = "[" + "█".repeat(filled) + "░".repeat(width - filled) + "]";
+        }
 
         function writeSavedBootSession(payload) {
           try {
@@ -1000,6 +1173,7 @@
           const consoleEl = document.getElementById("kali-cli-console");
           if (!consoleEl) return;
           consoleEl.innerHTML = `
+            ${ASCII_BANNER_HTML}
             <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~</span>$ uname -srm && id -un</div>
             <div class="tui-line" style="color: #64748b;">Linux 6.8.0-engine x86_64 • user=operator_node</div>
             <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ./pipeline.sh --standby</div>
@@ -1010,6 +1184,7 @@
         function setBootProgressBar(percent) {
           const bootProgressFill = document.getElementById("boot-progress-fill");
           const clamped = Math.max(0, Math.min(100, percent));
+          updateBlockProgressBar(clamped);
           if (bootProgressFill) {
             bootProgressFill.dataset.percent = String(Math.round(clamped));
             if (clamped > 0) bootProgressFill.classList.add("running");
@@ -1248,6 +1423,7 @@
         window.addEventListener("load", () => {
           updateClock();
           setWeeklyOperator();
+          updateBtopTelemetry();
           stopBootPauseListeners();
           stopBootStepTypewriter();
           isBootRunning = false;
