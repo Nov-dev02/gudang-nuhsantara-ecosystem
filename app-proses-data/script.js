@@ -586,7 +586,7 @@ async function kirimAksiPendingCancel(actionType) {
     spinnerContainer.className = 'toast-icon-wrapper';
   }
   if (toastTitle) { toastTitle.textContent = `Memproses data (${actionLabel})...`; toastTitle.classList.add('loading-fade-text'); }
-  if (toastDesc) toastDesc.innerHTML = `Sabar ya gais, lagi proses ${actionLabel.toLowerCase()} data gudang<span class="bouncing-dots" style="color:${accentColor};"><span></span><span></span><span></span></span>`;
+  if (toastDesc) toastDesc.textContent = `Sabar ya gais, lagi proses ${actionLabel.toLowerCase()} data gudang...`;
   if (toast) toast.classList.add('show');
 
   try {
