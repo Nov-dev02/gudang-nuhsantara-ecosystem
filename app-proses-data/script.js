@@ -240,7 +240,7 @@ function updateRowCounter() {
   });
 
   rowCounter.innerHTML = (shopeeCount > 0 || tiktokCount > 0)
-    ? `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> ${lines.length.toLocaleString()} baris <span style="font-size: 10px; opacity: 0.85; margin-left: 4px; font-weight: normal;">(Shopee: ${shopeeCount} | TikTok: ${tiktokCount})</span>`
+    ? `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> ${lines.length.toLocaleString()} baris <span style="font-size: 11.5px; opacity: 0.85; margin-left: 4px; font-weight: normal;">(Shopee: ${shopeeCount} | TikTok: ${tiktokCount})</span>`
     : `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> ${lines.length.toLocaleString()} baris data`;
 }
 
@@ -745,7 +745,7 @@ function showCustomToastNotification(message, borderColor) {
   }
   container.innerHTML = '';
   const notif = document.createElement('div');
-  notif.style.cssText = `background: rgba(15, 23, 42, 0.98); border: 2px solid ${borderColor}; color: #f8fafc; padding: 12px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); font-family: monospace; font-size: 13.5px; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(8px); white-space: nowrap; animation: fadeInDown 0.3s ease; pointer-events: auto;`;
+  notif.style.cssText = `background: rgba(15, 23, 42, 0.98); border: 2px solid ${borderColor}; color: #f8fafc; padding: 12px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); font-family: monospace; font-size: 14.5px; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(8px); white-space: nowrap; animation: fadeInDown 0.3s ease; pointer-events: auto;`;
   notif.innerHTML = `<div class="bouncing-dots" style="color:${borderColor};"><span></span><span></span><span></span></div><span><i class="fa-solid fa-circle-info" style="margin-right: 6px; color: ${borderColor};"></i>${message}</span>`;
   container.appendChild(notif);
   setTimeout(() => { if (notif) notif.remove(); }, 3000);
