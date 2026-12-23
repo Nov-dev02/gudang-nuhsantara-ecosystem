@@ -255,9 +255,24 @@ function initAppListeners() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAppListeners);
 else initAppListeners();
 
-// Helper bouncing dots loader untuk proses data & pending/cancel
 function renderDotsLoaderHtml(labelText, color = '#34d399') {
   return `<span class="loading-fade-text">${labelText}</span><span class="bouncing-dots" style="color:${color};"><span></span><span></span><span></span></span>`;
+}
+
+function formatTermuxLogLine(messageHtml, pathLabel = '~/proses-data') {
+  const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+  return `
+    <div class="termux-log-block">
+      <div class="termux-log-header">
+        <span class="termux-log-ps1">┌──[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">${pathLabel}</span>]</span>
+        <span class="termux-log-time">[${timeStr}]</span>
+      </div>
+      <div class="termux-log-body">
+        <span class="termux-log-chev">└──&gt;&gt;&gt;</span>
+        <span>${messageHtml}</span>
+      </div>
+    </div>
+  `;
 }
 
 async function processData() {
@@ -286,16 +301,16 @@ async function processData() {
   }
 
   if (logDiv) logDiv.style.display = 'block';
-  if (logTextSpan) logTextSpan.innerHTML = '[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-network-wired" style="color: #22c55e; margin-right: 6px;"></i>Menghubungkan ke Cloud Database Google Drive...';
+  if (logTextSpan) logTextSpan.innerHTML = formatTermuxLogLine('<i class="fa-solid fa-network-wired" style="color: #4ade80; margin-right: 6px;"></i>Menghubungkan ke Cloud Database Google Drive...');
   if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
 
   await new Promise(resolve => setTimeout(resolve, 600));
-  if (logTextSpan) logTextSpan.innerHTML += '<br>[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-magnifying-glass" style="color: #22c55e; margin-right: 6px;"></i>Memvalidasi format data Shopee & TikTok Shop...';
+  if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-magnifying-glass" style="color: #38bdf8; margin-right: 6px;"></i>Memvalidasi format data Shopee & TikTok Shop...');
   if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
 
   try {
     await new Promise(resolve => setTimeout(resolve, 700));
-    if (logTextSpan) logTextSpan.innerHTML += '<br>[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-bolt" style="color: #22c55e; margin-right: 6px;"></i>Mengirim payload ke database... (Mohon tunggu sebentar)';
+    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-bolt" style="color: #fbbf24; margin-right: 6px;"></i>Mengirim payload ke database... (Mohon tunggu sebentar)');
     if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
 
     const controller = new AbortController();
@@ -315,7 +330,7 @@ async function processData() {
 
     if (res.status === 'success') {
       await new Promise(resolve => setTimeout(resolve, 400));
-      if (logTextSpan) logTextSpan.innerHTML += '<br>[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-circle-check" style="color: #22c55e; margin-right: 6px;"></i>Menerima respon sukses dari server pusat.';
+      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-check" style="color: #4ade80; margin-right: 6px;"></i>Menerima respon sukses dari server pusat.');
       if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
 
       const now = new Date();
@@ -327,7 +342,7 @@ async function processData() {
       for (let i = 0; i < messageLines.length; i++) {
         if (messageLines[i].trim() !== '') {
           await new Promise(resolve => setTimeout(resolve, 200));
-          if (logTextSpan) logTextSpan.innerHTML += '<br>[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-angle-right" style="color: #22c55e; margin-right: 6px;"></i>' + messageLines[i];
+          if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-angle-right" style="color: #38bdf8; margin-right: 6px;"></i>' + messageLines[i]);
           if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
         }
       }
@@ -347,7 +362,7 @@ async function processData() {
         else showCustomAlert(res.message || "Transaksi selesai.", currentDownloadUrl);
       }, 1200);
     } else {
-      if (logTextSpan) logTextSpan.innerHTML += '<br>[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-triangle-exclamation" style="color: #ef4444; margin-right: 6px;"></i>Error: ' + res.message;
+      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-triangle-exclamation" style="color: #ef4444; margin-right: 6px;"></i>Error: ' + res.message);
       if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
       setTimeout(() => showCustomAlert('Terjadi Kesalahan: ' + res.message, ''), 800);
     }
@@ -355,7 +370,7 @@ async function processData() {
     const errorMessage = error.name === 'AbortError'
       ? "Batas waktu tunggu habis (> 2 menit). Proses server terlalu lama atau koneksi terputus."
       : error.message;
-    if (logTextSpan) logTextSpan.innerHTML += '<br>[' + new Date().toLocaleTimeString() + '] <i class="fa-solid fa-circle-xmark" style="color: #ef4444; margin-right: 6px;"></i>System Error: ' + errorMessage;
+    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-xmark" style="color: #ef4444; margin-right: 6px;"></i>System Error: ' + errorMessage);
     if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
     setTimeout(() => showCustomAlert('Terjadi Kesalahan: ' + errorMessage, ''), 800);
   }
