@@ -647,7 +647,7 @@
 | \ | \ \/ /    | ____| \ | |/ ___|_ _| \ | | ____|
 |  \| |\  /_____|  _| |  \| | |  _ | ||  \| |  _|
 | |\\  |/  \\_____| |___| |\\  | |_| || || |\\  | |___
-|_| \_/_/\_\    |_____|_| \_|\____|___|_| \_|_____|
+|_| \\_/_/\\_\\    |_____|_| \\_|\\____|___|_| \\_|_____|
 :: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>
               <div class="tui-line termux-log-entry">
                 <div class="termux-prompt-top">
@@ -822,11 +822,11 @@
         <img src="eco-proses-data-512.png" alt="Logo NM" style="width: 30px; height: 30px; object-fit: contain; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.4); box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);">
         <span>Selamat Datang Di Web App Otomasi Gudang</span>
       </h2>
-      <p class="desc">Sistem otomatis mendeteksi file admin berdasarkan tanggal hari ini, validasi data Shopee & Tiktok Shop, dan sinkronisasi ke database.</p>
+      <p class="desc">Sistem otomatis mendeteksi file admin berdasarkan tanggal hari ini, validasi data Shopee &amp; Tiktok Shop, dan sinkronisasi ke database.</p>
 
       <div class="form-group">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; flex-wrap: nowrap;">
-          <label for="shopeeData" style="margin: 0; white-space: nowrap;">Paste Laporan Unduhan Shopee & Tiktok Shop:</label>
+          <label for="shopeeData" style="margin: 0; white-space: nowrap;">Paste Laporan Unduhan Shopee &amp; Tiktok Shop:</label>
           <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0">
              <button type="button" onclick="ambilDanPasteRekapan(this)" style="display: inline-block; width: auto; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); color: #22c55e; padding: 5px 10px; border-radius: 6px; font-size: 12.5px; cursor: pointer; font-weight: 500; white-space: nowrap;"><i class="fa-solid fa-rotate"></i> Sync</button>
              <button type="button" class="btn-action" onclick="openDeveloperModal()"><i class="fa-solid fa-code"></i> Developer</button>
@@ -834,7 +834,7 @@
             <span id="dailyCounterBadge" style="display: inline-block; width: auto; white-space: nowrap; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80; padding: 5px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500;">📦 Total: 0</span>
           </div>
         </div>
-        <textarea id="shopeeData" placeholder="Paste data unduhan Shopee & Tiktok Shop di sini tanpa batas baris..."></textarea>
+        <textarea id="shopeeData" placeholder="Paste data unduhan Shopee &amp; Tiktok Shop di sini tanpa batas baris..."></textarea>
       </div>
 
       <button id="submitBtn" class="btn-process-glow" onclick="processData()">
@@ -923,7 +923,7 @@
 |_| \\_/_/\\_\\    |_____|_| \\_|\\____|___|_| \\_|_____|
 :: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>`;
 
-          const bootSteps = [
+        const bootSteps = [
           { cmd: "ssh root@nm-core-01 -p 2222", text: "Opening root tunnel to Gudang NM core node...", duration: 10000 },
           { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Locking GAS webhook & Firebase RTDB link...", duration: 10000 },
           { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Pulling stock snapshot & SPX/TTS catalog...", duration: 10000 },
@@ -932,7 +932,6 @@
           { cmd: "systemctl status nx-proses-data.service --no-pager", text: "SPX/TTS pipeline ready — guard verified [OK]", duration: 6000 },
           { cmd: "./load_system_ui.sh --mount /app-content", text: "Mounting EXECUTE console to workspace...", duration: 4000 }
         ];
-
 
         const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
 
@@ -1515,6 +1514,7 @@
               const mainContainer = document.querySelector('.container');
               if (mainContainer) mainContainer.classList.add('run-animation');
               if (typeof showNxToast === 'function') showNxToast("Sistem siap beroperasi secara maksimal!", "🟢");
+              if (typeof showHackerPopup === 'function') showHackerPopup();
               const initBtn = document.getElementById("init-btn");
               if (initBtn) {
                 initBtn.style.opacity = "1";
@@ -1615,7 +1615,7 @@
             <small style="color: #94a3b8; display: block; margin-bottom: 4px; font-weight: bold; font-size: 0.85rem;">Log Sesi Ini:</small>
             <ul id="listLogPending" style="margin: 0; padding-left: 15px; font-size: 0.85rem; color: #cbd5e1;"><li style="color: #64748b;">Belum ada nota diinput.</li></ul>
           </div>
-          <button onclick="selesaiDanDownload()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);">✅ Selesai & Download Laporan</button>
+          <button onclick="selesaiDanDownload()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);">✅ Selesai &amp; Download Laporan</button>
         </div>
       </div>
 
@@ -1633,7 +1633,7 @@
       <!-- FOOTER -->
       <div style="text-align: center; margin-top: 24px; padding-top: 10px; font-size: 0.88rem; opacity: 0.88;">
         <p style="margin-bottom: 6px; letter-spacing: 0.5px;">&copy; 2026 <strong>Gudang Nuhsantara</strong>. All Rights Reserved.</p>
-        <p style="margin-bottom: 8px; font-size: 0.8rem; opacity: 0.65;">Powered by Google Apps Script & Cloud Database</p>
+        <p style="margin-bottom: 8px; font-size: 0.8rem; opacity: 0.65;">Powered by Google Apps Script &amp; Cloud Database</p>
         <p style="margin-bottom: 8px; font-size: 0.82rem;">
           <a href="https://github.com/Nov-dev02/" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: none; font-weight: 600;">
             <i class="fa-brands fa-github"></i> github.com/Nov-dev02
@@ -1653,10 +1653,10 @@
         <div class="glass-modal-body text-center">
           <div class="dev-avatar-container"><div class="dev-avatar-glow"><i class="fa-solid fa-user-gear"></i></div></div>
           <h2 class="dev-name">Novan Arifki</h2>
-          <p class="dev-title">System Architect & PWA Developer</p>
+          <p class="dev-title">System Architect &amp; PWA Developer</p>
           <div class="dev-badge-group"><span class="tech-badge">Gudang Nuhsantara v2.0</span><span class="tech-badge active">Lead Dev</span></div>
           <hr class="dev-divider">
-          <p class="dev-bio">Aplikasi Web PWA Gudang Nuhsantara dirancang dan dikembangkan secara independen untuk mengoptimalkan efisiensi pemrosesan data resi & transaksi gudang secara otomatis dan terintegrasi Cloud.</p>
+          <p class="dev-bio">Aplikasi Web PWA Gudang Nuhsantara dirancang dan dikembangkan secara independen untuk mengoptimalkan efisiensi pemrosesan data resi &amp; transaksi gudang secara otomatis dan terintegrasi Cloud.</p>
           <div class="dev-stack"><span><i class="fa-brands fa-js"></i> JavaScript</span><span><i class="fa-solid fa-cloud"></i> Google Apps Script</span><span><i class="fa-solid fa-bolt"></i> PWA Engine</span></div>
         </div>
         <div class="glass-modal-footer"><button class="btn-action-close" onclick="closeDeveloperModal()">Tutup</button></div>
@@ -1897,5 +1897,50 @@
     window.clearProsesDataPresence = removePresence;
   })();
   </script>
+
+  <!-- POPUP TERMINAL HACKER (FLOATING TENGAH, TAMPIL DI SEMUA TEMA) -->
+  <div id="nx-hacker-popup" style="
+    display: none;
+    position: fixed;
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -12px) scale(0.96);
+    z-index: 2147483640;
+    width: min(92vw, 540px);
+    background: rgba(5, 10, 8, 0.96);
+    border: 1.5px solid #10b981;
+    border-radius: 10px;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.35), 0 18px 40px rgba(0, 0, 0, 0.85);
+    font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace;
+    text-align: left;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  ">
+    <div style="
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: #071b13;
+      border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #34d399;
+      font-weight: 700;
+    ">
+      <span>[ ROOT@NOVAN // SYSTEM_BRIEFING ]</span>
+      <span style="color: #4ade80;">● LIVE</span>
+    </div>
+    <div style="
+      padding: 16px 18px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #4ade80;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.35);
+      white-space: pre-line;
+    "><span id="nx-hacker-popup-text"></span><span class="terminal-cursor" style="background-color: #4ade80 !important;"></span></div>
+  </div>
 </body>
 </html>
