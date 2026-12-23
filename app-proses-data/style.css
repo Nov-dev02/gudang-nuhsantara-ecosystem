@@ -14,7 +14,7 @@
   --textarea-border: #475569;
   --status-bar-bg: rgba(15, 23, 42, 0.75);
   --fade-box-bg: rgba(30, 41, 59, 0.7);
-  --log-bg: #030712;
+  --log-bg: #0d0f12;
   --accent-primary: #38bdf8;
   --accent-secondary: #22c55e;
   --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -31,7 +31,7 @@
   --textarea-border: #94a3b8;
   --status-bar-bg: rgba(241, 245, 249, 0.9);
   --fade-box-bg: rgba(241, 245, 249, 0.8);
-  --log-bg: #0f172a;
+  --log-bg: #0d0f12;
   --accent-primary: #0284c7;
   --accent-secondary: #16a34a;
   --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -48,7 +48,7 @@
   --textarea-border: #7dd3fc;
   --status-bar-bg: rgba(224, 242, 254, 0.92);
   --fade-box-bg: linear-gradient(90deg, rgba(186, 230, 253, 0.85), rgba(254, 205, 211, 0.65));
-  --log-bg: #082f49;
+  --log-bg: #0d0f12;
   --accent-primary: #0284c7;
   --accent-secondary: #f43f5e;
   --font-main: 'Fredoka', 'Segoe UI', sans-serif;
@@ -177,9 +177,6 @@ body {
   animation: cardEntrance 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ==========================================
-   🖥️ MODE FULL 1 LAYAR (APP DESKTOP WORKSPACE)
-   ========================================== */
 .container {
   width: 100%;
   max-width: 100%;
@@ -198,12 +195,6 @@ body {
   opacity: 0;
   display: flex;
   flex-direction: column;
-}
-
-[data-theme="stitch"] .container {
-  border-radius: 0;
-  border: none;
-  box-shadow: none;
 }
 
 [data-theme="stitch"] .container::before {
@@ -273,7 +264,6 @@ body {
 
 [data-theme="stitch"] .fade-text-item { color: #be123c; font-weight: 600; }
 
-/* Konten utama melar mengisi sisa tinggi layar */
 #app-content {
   display: flex;
   flex-direction: column;
@@ -381,9 +371,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .btn-process-glow:hover #btnText i { transform: scale(1.15) rotate(10deg); }
 .btn-process-glow:active { transform: translateY(0) scale(0.97) translateZ(0) !important; }
 
-/* ==========================================
-   ✨ BOUNCING DOTS + FADING TEXT (VIDEO REF)
-   ========================================== */
 .bouncing-dots {
   display: inline-flex;
   align-items: center;
@@ -406,9 +393,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .bouncing-dots span:nth-child(2) { animation-delay: 0.18s; }
 .bouncing-dots span:nth-child(3) { animation-delay: 0.36s; }
 
-.loading-fade-text {
-  animation: gnTextFadeSoft 1.5s infinite ease-in-out;
-}
+.loading-fade-text { animation: gnTextFadeSoft 1.5s infinite ease-in-out; }
 
 @keyframes gnDotsBounce {
   0%, 80%, 100% { transform: translateY(0) scale(0.8); opacity: 0.45; }
@@ -420,42 +405,86 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   50% { opacity: 1; }
 }
 
+/* ===== TERMUX ROOT@NOVAN LOG (SEMUA TEMA: DARK / LIGHT / STITCH) ===== */
 #log {
   margin-top: 8px;
-  background: var(--log-bg);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  border-radius: 12px;
+  background: #0d0f12 !important;
+  border: 1px solid #10b981 !important;
+  border-radius: 12px !important;
   padding: 13px 15px;
-  font-family: 'Courier New', Courier, monospace;
+  font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace !important;
   font-size: 13.5px;
   line-height: 1.55;
-  color: #22c55e;
-  text-shadow: 0 0 6px rgba(34, 197, 94, 0.4);
-  min-height: 64px;
-  max-height: 170px;
+  color: #e2e8f0 !important;
+  text-shadow: none !important;
+  min-height: 78px;
+  max-height: 195px;
   overflow-y: auto;
   box-sizing: border-box;
   text-align: left !important;
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
+  display: block !important;
   flex-shrink: 0;
 }
 
-[data-theme="stitch"] #log { border: 2px solid #38bdf8; border-radius: 16px; color: #7dd3fc; text-shadow: 0 0 6px rgba(125, 211, 252, 0.4); }
-#logText { text-align: left !important; display: inline; }
+[data-theme="light"] #log,
+[data-theme="stitch"] #log {
+  background: #0d0f12 !important;
+  border: 1.5px solid #10b981 !important;
+  border-radius: 14px !important;
+  color: #e2e8f0 !important;
+}
+
+#logText { text-align: left !important; display: block; }
+
+.termux-log-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.termux-log-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.termux-log-ps1 { color: #10b981; }
+.termux-log-ps1 .tx-user { color: #38bdf8; }
+.termux-log-ps1 .tx-at   { color: #fbbf24; }
+.termux-log-ps1 .tx-host { color: #4ade80; }
+.termux-log-ps1 .tx-path { color: #a78bfa; }
+
+.termux-log-time { color: #fbbf24; font-size: 11px; }
+
+.termux-log-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 12px;
+  font-size: 13px;
+  color: #f1f5f9;
+}
+
+.termux-log-chev {
+  color: #38bdf8;
+  font-weight: 900;
+  flex-shrink: 0;
+}
 
 .terminal-cursor {
   display: inline-block;
   width: 7px;
   height: 14px;
-  background-color: #22c55e;
+  background-color: #38bdf8 !important;
   margin-left: 4px;
   vertical-align: middle;
   animation: terminalBlink 0.8s infinite;
 }
 
-[data-theme="stitch"] .terminal-cursor { background-color: #38bdf8; }
 @keyframes terminalBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 
 #toast-container {
