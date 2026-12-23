@@ -1041,7 +1041,7 @@
           const bootScreenEl = document.getElementById("boot-screen");
           const inputEl = document.getElementById("portalOperatorNameInput");
           if (gateEl) { gateEl.style.transition = "opacity 0.5s ease"; gateEl.style.display = "flex"; gateEl.style.opacity = "1"; gateEl.style.pointerEvents = "auto"; }
-          if (bootScreenEl) { bootScreenEl.style.display = "flex"; bootScreenEl.style.opacity = "1"; bootScreenEl.style.visibility = "visible"; }
+          if (bootScreenEl) { bootScreenEl.style.display = "flex"; bootScreenEl.style.opacity = "1"; bootScreenEl.style.visibility = "visible"; bootScreenEl.style.pointerEvents = "auto"; }
           if (inputEl) inputEl.value = "";
         }
 
@@ -1409,12 +1409,16 @@
           runBootSequence({ resumePercent: 0, resumePaused: false });
         }
 
+        let activeBootIntervalId = null;
+
         function runBootSequence(options = {}) {
           const bootTextEl = document.getElementById("boot-text");
           const bootPercentEl = document.getElementById("boot-percent-text");
           const bootScreenEl = document.getElementById("boot-screen");
           const bootProgressFill = document.getElementById("boot-progress-fill");
           if (!bootScreenEl || !bootProgressFill) return;
+
+          if (activeBootIntervalId) { clearInterval(activeBootIntervalId); activeBootIntervalId = null; }
 
           const initialPercent = Math.max(0, Math.min(100, Number(options.resumePercent ?? 0)));
           const initialPaused = Boolean(options.resumePaused);
@@ -1430,7 +1434,7 @@
 
           const firstStep = bootSteps[0] || { cmd: "./connect.sh", text: "Menghubungkan ke server pusat..." };
           let activeElapsed = Math.round((initialPercent / 100) * TOTAL_BOOT_DURATION);
-          let lastTickTime = performance.now();
+          let lastTickTime = Date.now();
           let lastStepIndex = -1;
           let isFinished = false;
 
@@ -1474,10 +1478,13 @@
 
           function tickBoot() {
             if (isFinished) return;
-            const now = performance.now();
+            const now = Date.now();
             const delta = Math.max(0, now - lastTickTime);
             lastTickTime = now;
-            if (!isBootPaused) activeElapsed = Math.min(activeElapsed + delta, TOTAL_BOOT_DURATION);
+
+            if (!isBootPaused) {
+              activeElapsed = Math.min(activeElapsed + delta, TOTAL_BOOT_DURATION);
+            }
             const progress = TOTAL_BOOT_DURATION > 0 ? Math.min((activeElapsed / TOTAL_BOOT_DURATION) * 100, 100) : 100;
             const currentPercentRounded = Math.round(progress);
             const activeStepIdx = getStepIndexFromElapsed(activeElapsed);
@@ -1486,13 +1493,14 @@
             currentBootPercent = currentPercentRounded;
             currentBootStepText = activeStepObj.text;
 
-            if (activeStepIdx > lastStepIndex) syncLogsUpToStep(activeStepIdx, false);
+            if (activeStepIdx > lastStepIndex) syncLogsUpToStep(activeStepIdx, true);
             setBootProgressBar(progress);
             if (bootPercentEl) bootPercentEl.innerText = currentPercentRounded + "%";
             publishBootState({ percent: currentPercentRounded, stepText: activeStepObj.text, paused: isBootPaused, active: !isBootPaused && progress < 100 }, false);
 
             if (!isBootPaused && progress >= 100) {
               isFinished = true;
+              if (activeBootIntervalId) { clearInterval(activeBootIntervalId); activeBootIntervalId = null; }
               isBootRunning = false;
               stopBootStepTypewriter();
               syncLiveIndicatorState(false);
@@ -1502,6 +1510,7 @@
               if (typeof speakSystemReady === 'function') speakSystemReady();
               bootScreenEl.style.opacity = "0";
               bootScreenEl.style.visibility = "hidden";
+              bootScreenEl.style.pointerEvents = "none";
               const mainContainer = document.querySelector('.container');
               if (mainContainer) mainContainer.classList.add('run-animation');
               if (typeof showNxToast === 'function') showNxToast("Sistem siap beroperasi secara maksimal!", "🟢");
@@ -1514,16 +1523,15 @@
               if (typeof initTextFadeRotator === 'function') initTextFadeRotator();
               return;
             }
-            requestAnimationFrame(tickBoot);
           }
 
           document.addEventListener("visibilitychange", function onBootVisibilityChange() {
             if (isFinished) { document.removeEventListener("visibilitychange", onBootVisibilityChange); return; }
-            lastTickTime = performance.now();
             if (!document.hidden) tickBoot();
           });
 
-          requestAnimationFrame(tickBoot);
+          activeBootIntervalId = setInterval(tickBoot, 200);
+          tickBoot();
         }
 
         function updateClock() {
@@ -1542,6 +1550,7 @@
           updateBtopTelemetry();
           stopBootPauseListeners();
           stopBootStepTypewriter();
+          if (activeBootIntervalId) { clearInterval(activeBootIntervalId); activeBootIntervalId = null; }
           isBootRunning = false;
           isBootPaused = false;
           currentBootPercent = 0;
