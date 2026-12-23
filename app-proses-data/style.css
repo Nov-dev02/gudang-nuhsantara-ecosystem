@@ -439,7 +439,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .termux-log-block {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   margin-bottom: 10px;
 }
 
@@ -450,6 +450,22 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   gap: 8px;
   font-size: 12px;
   font-weight: 700;
+  position: relative;
+  padding-left: 16px;
+  padding-bottom: 2px;
+}
+
+.termux-log-header::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: 9px;
+  height: calc(50% + 4px);
+  border-left: 2px solid #10b981;
+  border-top: 2px solid #10b981;
+  border-top-left-radius: 3px;
+  pointer-events: none;
 }
 
 .termux-log-ps1 { color: #10b981; }
@@ -464,9 +480,24 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding-left: 12px;
+  padding-left: 22px;
+  padding-top: 2px;
   font-size: 13px;
   color: #f1f5f9;
+  position: relative;
+}
+
+.termux-log-body::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: -4px;
+  width: 13px;
+  height: calc(50% + 4px);
+  border-left: 2px solid #10b981;
+  border-bottom: 2px solid #10b981;
+  border-bottom-left-radius: 3px;
+  pointer-events: none;
 }
 
 .termux-log-chev {
