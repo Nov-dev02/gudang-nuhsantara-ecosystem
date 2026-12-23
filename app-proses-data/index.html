@@ -467,7 +467,7 @@
           justify-content: stretch !important;
       }
 
-      /* TERMUX ROOT@NOVAN PROMPT STYLE */
+      /* TERMUX ROOT@NOVAN PROMPT STYLE - GARIS MENYATU */
       .termux-prompt-top {
           display: flex;
           justify-content: space-between;
@@ -476,6 +476,21 @@
           flex-wrap: wrap;
           font-size: 12.5px;
           font-weight: 700;
+          position: relative;
+          padding-left: 16px;
+          padding-bottom: 2px;
+      }
+      .termux-prompt-top::before {
+          content: "";
+          position: absolute;
+          left: 4px;
+          top: 50%;
+          width: 9px;
+          height: calc(50% + 4px);
+          border-left: 2px solid #10b981;
+          border-top: 2px solid #10b981;
+          border-top-left-radius: 3px;
+          pointer-events: none;
       }
       .termux-ps1-line { color: #22c55e; }
       .termux-ps1-line .tx-bracket { color: #10b981; }
@@ -488,10 +503,24 @@
           display: flex;
           align-items: center;
           gap: 8px;
-          padding-left: 14px;
+          padding-left: 22px;
+          padding-top: 2px;
           color: #f8fafc;
           font-size: 13.5px;
           min-width: 0;
+          position: relative;
+      }
+      .termux-prompt-cmd::before {
+          content: "";
+          position: absolute;
+          left: 4px;
+          top: -4px;
+          width: 13px;
+          height: calc(50% + 4px);
+          border-left: 2px solid #10b981;
+          border-bottom: 2px solid #10b981;
+          border-bottom-left-radius: 3px;
+          pointer-events: none;
       }
       .termux-chev {
           color: #38bdf8;
@@ -500,6 +529,10 @@
           flex-shrink: 0;
       }
       .termux-log-entry { margin-bottom: 10px; }
+      #boot-text {
+          white-space: pre-wrap;
+          word-spacing: 0.08em;
+      }
   </style>
 </head>
 <body>
@@ -535,7 +568,7 @@
             <span class="tui-led" style="background: #eab308;"></span>
             <span class="tui-led" style="background: #22c55e;"></span>
           </span>
-          <span class="tui-title">┌──[ ROOT@NOVAN ]──┐</span>
+          <span class="tui-title">[ ROOT@NOVAN ]</span>
         </div>
         <span class="tui-badge">ROOT 1.6</span>
       </div>
@@ -543,7 +576,7 @@
       <div class="tui-body" style="text-align: left;">
         <div class="tui-top-banner">
           <div>
-            <span class="tui-root-prompt">┌─[ROOT@NOVAN]─[~]</span>
+            <span class="tui-root-prompt">[ROOT@NOVAN]-[~]</span>
             <span style="color: #38bdf8; font-weight: 700;"> &gt;&gt;&gt;</span>
           </div>
           <div class="tui-live-indicator">
@@ -567,7 +600,7 @@
         </div>
 
         <button type="button" id="btnPortalEnterSudo" class="tui-btn" onclick="submitKaliRootPortal()" disabled style="font-weight: 700; width: 100%; letter-spacing: 0.4px; cursor: pointer; transition: all 0.2s;">
-          <span class="tui-root-prompt">┌─[ROOT@NOVAN]─[~]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
+          <span class="tui-root-prompt">[ROOT@NOVAN]-[~]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
         </button>
       </div>
     </div>
@@ -585,7 +618,7 @@
             <span class="tui-led" style="background: #22c55e;"></span>
             <span class="tui-led" style="background: #eab308;"></span>
           </span>
-          <span class="tui-title">┌──[ ROOT@NOVAN // GUDANG_NM_PIPELINE_ENGINE ]──┐</span>
+          <span class="tui-title">[ ROOT@NOVAN // GUDANG_NM_PIPELINE_ENGINE ]</span>
         </div>
         <span id="kali-cli-mode-badge" class="tui-badge">ROOT // ENGINE</span>
       </div>
@@ -618,18 +651,18 @@
 :: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>
               <div class="tui-line termux-log-entry">
                 <div class="termux-prompt-top">
-                  <span class="termux-ps1-line"><span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~</span><span class="tx-bracket">]</span></span>
+                  <span class="termux-ps1-line"><span class="tx-bracket">[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~</span><span class="tx-bracket">]</span></span>
                   <span class="termux-clock-badge">[00:00:00]</span>
                 </div>
-                <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
+                <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
               </div>
               <div class="tui-line" style="color: #64748b; padding-left: 22px;">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
               <div class="tui-line termux-log-entry">
                 <div class="termux-prompt-top">
-                  <span class="termux-ps1-line"><span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span></span>
+                  <span class="termux-ps1-line"><span class="tx-bracket">[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span></span>
                   <span class="termux-clock-badge">[00:00:00]</span>
                 </div>
-                <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
+                <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
               </div>
             </div>
           </div>
@@ -690,15 +723,15 @@
           </div>
         </div>
 
-        <div class="tui-active-bar" style="flex-direction: column; align-items: stretch; gap: 4px;">
+        <div class="tui-active-bar" style="flex-direction: column; align-items: stretch; gap: 0;">
           <div class="termux-prompt-top">
             <span class="termux-ps1-line">
-              <span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span>
+              <span class="tx-bracket">[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span>
             </span>
             <span class="termux-clock-badge" id="tui-termux-clock">[00:00:00]</span>
           </div>
           <div class="termux-prompt-cmd">
-            <span class="termux-chev">└──&gt;&gt;&gt;</span>
+            <span class="termux-chev">&gt;&gt;&gt;</span>
             <span id="boot-text" style="flex: 1; line-height: 1.35;">Menunggu inisialisasi manual...</span>
             <span id="boot-step-cursor" class="tui-cursor"></span>
           </div>
@@ -718,7 +751,7 @@
         </div>
 
         <button id="init-btn" class="tui-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; font-weight: 700; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
-          <span style="color: #10b981;">┌──[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>
+          <span style="color: #10b981;">[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>
         </button>
       </div>
     </div>
@@ -815,11 +848,11 @@
         <span id="logText" style="display: block; text-align: left !important;">
           <div class="termux-log-block">
             <div class="termux-log-header">
-              <span class="termux-log-ps1">┌──[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">~/proses-data</span>]</span>
+              <span class="termux-log-ps1">[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">~/proses-data</span>]</span>
               <span class="termux-log-time">[STANDBY]</span>
             </div>
             <div class="termux-log-body">
-              <span class="termux-log-chev">└──&gt;&gt;&gt;</span>
+              <span class="termux-log-chev">&gt;&gt;&gt;</span>
               <span>Menunggu masukan data transaksi gudang...</span>
             </div>
           </div>
@@ -1212,7 +1245,7 @@
           return `
             <div class="termux-prompt-top">
               <span class="termux-ps1-line">
-                <span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">${pathText}</span><span class="tx-bracket">]</span>
+                <span class="tx-bracket">[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">${pathText}</span><span class="tx-bracket">]</span>
               </span>
               <span class="termux-clock-badge">[${timeStr}]</span>
             </div>
@@ -1227,7 +1260,7 @@
           cmdLine.innerHTML = `
             ${formatTermuxPs1Html("~/proses-data")}
             <div class="termux-prompt-cmd">
-              <span class="termux-chev">└──&gt;&gt;&gt;</span>
+              <span class="termux-chev">&gt;&gt;&gt;</span>
               <span>${stepObj.cmd}</span>
             </div>
           `;
@@ -1250,12 +1283,12 @@
             ${ASCII_BANNER_HTML}
             <div class="tui-line termux-log-entry">
               ${formatTermuxPs1Html("~")}
-              <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
+              <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
             </div>
             <div class="tui-line" style="color: #64748b; padding-left: 22px;">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
             <div class="tui-line termux-log-entry">
               ${formatTermuxPs1Html("~/proses-data")}
-              <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
+              <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
             </div>
           `;
           updateTelemetryStage(-1);
@@ -1356,7 +1389,7 @@
           bootEventSource.onerror = () => { if (!activePausePollTimer) activePausePollTimer = setInterval(pollDashboardPauseState, 1200); };
         }
 
-        const INIT_BTN_HTML = `<span style="color: #10b981;">┌──[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>`;
+        const INIT_BTN_HTML = `<span style="color: #10b981;">[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>`;
 
         function startSystemInitialization() {
           const initBtn = document.getElementById("init-btn");
@@ -1364,7 +1397,7 @@
           if (initBtn) {
             initBtn.style.opacity = "0.55";
             initBtn.style.pointerEvents = "none";
-            initBtn.innerHTML = `<span style="color: #10b981;">┌──[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
+            initBtn.innerHTML = `<span style="color: #10b981;">[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
           }
           if (statusLabelEl) { statusLabelEl.innerText = "THREAD: ACTIVE"; statusLabelEl.style.color = "#4ade80"; }
           if ('speechSynthesis' in window) {
