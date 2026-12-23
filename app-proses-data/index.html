@@ -22,8 +22,8 @@
           100% { background-position: -200% 0; }
       }
       @keyframes tuiCursorBlink {
-          0%, 49% { opacity: 1; }
-          50%, 100% { opacity: 0; }
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.15; }
       }
       @keyframes tuiScanline {
           0% { transform: translateY(-100%); }
@@ -417,7 +417,8 @@
           height: 14px;
           background: #38bdf8;
           vertical-align: middle;
-          animation: tuiCursorBlink 0.85s steps(1, end) infinite;
+          transition: opacity 0.25s ease;
+          animation: tuiCursorBlink 1.1s ease-in-out infinite;
           box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
           flex-shrink: 0;
       }
@@ -1067,6 +1068,13 @@
           let activeTextSpan = null;
           let activeCursorSpan = null;
 
+          function getPortalCharDelay(ch, nextCh, idx) {
+            if (ch === "." || ch === "!" || ch === "?") return 180;
+            if (ch === "," || ch === ";" || ch === ":") return 110;
+            const jitter = ((idx * 13) % 15) - 7;
+            return Math.max(46, 62 + jitter);
+          }
+
           function typeNextChar() {
             if (lineIdx >= PORTAL_SYS_LINES.length) {
               if (activeCursorSpan) activeCursorSpan.remove();
@@ -1094,13 +1102,15 @@
               if (counterEl) counterEl.textContent = `${lineIdx + 1} / ${PORTAL_SYS_LINES.length}`;
             }
             if (charIdx < currentItem.text.length) {
-              activeTextSpan.textContent += currentItem.text.charAt(charIdx);
+              const ch = currentItem.text.charAt(charIdx);
+              const nextCh = currentItem.text.charAt(charIdx + 1);
+              activeTextSpan.textContent += ch;
               charIdx++;
-              setTimeout(typeNextChar, 45);
+              setTimeout(typeNextChar, getPortalCharDelay(ch, nextCh, charIdx));
             } else {
               lineIdx++;
               charIdx = 0;
-              setTimeout(typeNextChar, 380);
+              setTimeout(typeNextChar, 520);
             }
           }
           typeNextChar();
@@ -1224,12 +1234,22 @@
           bootTextEl.style.color = "#4ade80";
           bootTextEl.innerText = "";
           let charIdx = 0;
+
+          function getStepDelay(ch, idx) {
+            if (ch === "." || ch === "!" || ch === "?") return 160;
+            if (ch === "," || ch === ";" || ch === ":") return 110;
+            if (ch === "—") return 140;
+            const jitter = ((idx * 11) % 13) - 6;
+            return Math.max(32, 42 + jitter);
+          }
+
           function stepChar() {
             if (!isBootRunning || currentTypedStepIdx !== stepIdx) return;
             if (charIdx < fullText.length) {
-              bootTextEl.innerText += fullText.charAt(charIdx);
+              const ch = fullText.charAt(charIdx);
+              bootTextEl.innerText += ch;
               charIdx++;
-              bootStepWriterTimer = setTimeout(stepChar, 26);
+              bootStepWriterTimer = setTimeout(stepChar, getStepDelay(ch, charIdx));
             } else {
               bootStepWriterTimer = null;
               if (typeof onComplete === "function") onComplete();
