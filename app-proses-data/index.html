@@ -202,16 +202,7 @@
           animation: none;
       }
 
-      /* SUBTLE CYBER GRID BACKGROUND */
-      .tui-grid-surface {
-          background-color: #03070e;
-          background-image:
-              linear-gradient(rgba(56, 189, 248, 0.032) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(56, 189, 248, 0.032) 1px, transparent 1px);
-          background-size: 22px 22px;
-      }
-
-      /* TYPEWRITER SYSTEM LOG PANEL (PORTAL KALI) */
+      /* TYPEWRITER SYSTEM LOG PANEL (PORTAL ROOT) */
       .kali-sys-writer-box {
           background-color: #03070e;
           background-image:
@@ -360,12 +351,10 @@
       .tui-kv-key { color: #64748b; }
       .tui-kv-val { color: #e2e8f0; font-weight: 600; text-align: right; }
       .tui-line { margin-bottom: 6px; word-break: break-word; }
-      .tui-prompt { color: #38bdf8; font-weight: 700; }
       .tui-root-prompt { color: #f43f5e; font-weight: 700; }
       .tui-path { color: #4ade80; }
       .tui-ok { color: #4ade80; font-weight: 700; }
       .tui-run { color: #38bdf8; font-weight: 700; }
-      .tui-warn { color: #fbbf24; font-weight: 700; }
       .tui-active-bar {
           display: flex;
           align-items: center;
@@ -470,13 +459,47 @@
       }
       .tui-btn:disabled { opacity: 0.42 !important; cursor: not-allowed !important; }
 
-      /* Override Full 1 Layar untuk Portal Kali & Boot Screen */
+      /* Override Full 1 Layar untuk Portal ROOT & Boot Screen */
       #tap-to-enter-gate,
       #boot-screen {
           padding: 0 !important;
           align-items: stretch !important;
           justify-content: stretch !important;
       }
+
+      /* TERMUX ROOT@NOVAN PROMPT STYLE */
+      .termux-prompt-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+          font-size: 12.5px;
+          font-weight: 700;
+      }
+      .termux-ps1-line { color: #22c55e; }
+      .termux-ps1-line .tx-bracket { color: #10b981; }
+      .termux-ps1-line .tx-user    { color: #38bdf8; }
+      .termux-ps1-line .tx-at      { color: #fbbf24; }
+      .termux-ps1-line .tx-host    { color: #4ade80; }
+      .termux-ps1-line .tx-path    { color: #a78bfa; }
+      .termux-clock-badge { color: #fbbf24; font-size: 11.5px; font-weight: 600; }
+      .termux-prompt-cmd {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding-left: 14px;
+          color: #f8fafc;
+          font-size: 13.5px;
+          min-width: 0;
+      }
+      .termux-chev {
+          color: #38bdf8;
+          font-weight: 900;
+          letter-spacing: 1px;
+          flex-shrink: 0;
+      }
+      .termux-log-entry { margin-bottom: 10px; }
   </style>
 </head>
 <body>
@@ -502,7 +525,7 @@
     </div>
   </div>
 
-  <!-- PORTAL RINGKAS KALI LINUX ROOT / SUDO + TYPEWRITER SYSTEM LOG -->
+  <!-- PORTAL RINGKAS ROOT / SUDO + TYPEWRITER SYSTEM LOG -->
   <div id="tap-to-enter-gate" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999999; display: flex; flex-direction: column; box-sizing: border-box; transition: opacity 0.5s ease;">
     <div class="tui-frame">
       <div class="tui-header">
@@ -512,15 +535,16 @@
             <span class="tui-led" style="background: #eab308;"></span>
             <span class="tui-led" style="background: #22c55e;"></span>
           </span>
-          <span class="tui-title">┌─[ KALI_ROOT_PORTAL ]─┐</span>
+          <span class="tui-title">┌──[ ROOT@NOVAN ]──┐</span>
         </div>
-        <span class="tui-badge">SUDO</span>
+        <span class="tui-badge">ROOT 1.6</span>
       </div>
 
       <div class="tui-body" style="text-align: left;">
         <div class="tui-top-banner">
           <div>
-            <span class="tui-root-prompt">root@kali-gn</span><span style="color: #64748b;">:</span><span class="tui-path">~</span><span class="tui-root-prompt">#</span>
+            <span class="tui-root-prompt">┌─[ROOT@NOVAN]─[~]</span>
+            <span style="color: #38bdf8; font-weight: 700;"> &gt;&gt;&gt;</span>
           </div>
           <div class="tui-live-indicator">
             <span class="tui-live-dot-wrap"><span class="tui-live-dot"></span></span>
@@ -537,13 +561,13 @@
         </div>
 
         <div id="portalInputWrap" class="tui-portal-input-wrap is-locked">
-          <span class="tui-root-prompt">name&gt;</span>
+          <span class="tui-root-prompt">ROOT@NOVAN&gt;&gt;&gt;</span>
           <input type="text" id="portalOperatorNameInput" class="tui-portal-input" placeholder="Menunggu inisialisasi shell..." autocomplete="off" disabled />
           <span class="tui-cursor"></span>
         </div>
 
         <button type="button" id="btnPortalEnterSudo" class="tui-btn" onclick="submitKaliRootPortal()" disabled style="font-weight: 700; width: 100%; letter-spacing: 0.4px; cursor: pointer; transition: all 0.2s;">
-          <span class="tui-root-prompt">root@kali-gn</span>:<span class="tui-path">~</span># sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
+          <span class="tui-root-prompt">┌─[ROOT@NOVAN]─[~]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>
         </button>
       </div>
     </div>
@@ -561,15 +585,15 @@
             <span class="tui-led" style="background: #22c55e;"></span>
             <span class="tui-led" style="background: #eab308;"></span>
           </span>
-          <span class="tui-title">┌─[ BTOP // GUDANG_NM_PIPELINE_ENGINE ]─┐</span>
+          <span class="tui-title">┌──[ ROOT@NOVAN // GUDANG_NM_PIPELINE_ENGINE ]──┐</span>
         </div>
-        <span id="kali-cli-mode-badge" class="tui-badge">TUI // ENGINE</span>
+        <span id="kali-cli-mode-badge" class="tui-badge">ROOT // ENGINE</span>
       </div>
 
       <div class="tui-body">
         <div class="tui-top-banner">
           <div>
-            <span style="color: #38bdf8; font-weight: 700;">NX-DATA-ENGINE v2.0</span>
+            <span style="color: #38bdf8; font-weight: 700;">ROOT@NOVAN v2.0</span>
             <span style="color: #64748b;"> • </span>
             <span style="color: #cbd5e1;">Shopee &amp; TikTok Batch Processor</span>
           </div>
@@ -589,12 +613,24 @@
 <pre class="tui-ascii-banner"> _   ___  __     _____ _   _  ____ ___ _   _ _____
 | \ | \ \/ /    | ____| \ | |/ ___|_ _| \ | | ____|
 |  \| |\  /_____|  _| |  \| | |  _ | ||  \| |  _|
-| |\  |/  \_____| |___| |\  | |_| || || |\  | |___
+| |\\  |/  \\_____| |___| |\\  | |_| || || |\\  | |___
 |_| \_/_/\_\    |_____|_| \_|\____|___|_| \_|_____|
-:: GUDANG NUHSANTARA // BATCH PROCESSOR v2.0 :: by @Nov-dev02</pre>
-              <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~</span>$ uname -srm && id -un</div>
-              <div class="tui-line" style="color: #64748b;">Linux 6.8.0-engine x86_64 • user=operator_node</div>
-              <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ./pipeline.sh --standby</div>
+:: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>
+              <div class="tui-line termux-log-entry">
+                <div class="termux-prompt-top">
+                  <span class="termux-ps1-line"><span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~</span><span class="tx-bracket">]</span></span>
+                  <span class="termux-clock-badge">[00:00:00]</span>
+                </div>
+                <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
+              </div>
+              <div class="tui-line" style="color: #64748b; padding-left: 22px;">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
+              <div class="tui-line termux-log-entry">
+                <div class="termux-prompt-top">
+                  <span class="termux-ps1-line"><span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span></span>
+                  <span class="termux-clock-badge">[00:00:00]</span>
+                </div>
+                <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
+              </div>
             </div>
           </div>
 
@@ -614,7 +650,6 @@
                 <div class="tui-kv-row"><span class="tui-kv-key">STAGE</span><span id="kali-telemetry-stage" class="tui-kv-val" style="color: #7dd3fc;">0 / 7</span></div>
               </div>
 
-              <!-- MINI BTOP BARS -->
               <div class="tui-meter-section">
                 <div class="tui-meter-row">
                   <span class="tui-meter-label">CPU</span>
@@ -638,7 +673,6 @@
                 </div>
               </div>
 
-              <!-- MINI SPARKLINE WAVEFORM -->
               <div class="tui-spark-box">
                 <div class="tui-spark-header">
                   <span>THROUGHPUT (SPX/TTS)</span>
@@ -656,10 +690,18 @@
           </div>
         </div>
 
-        <div class="tui-active-bar">
-          <span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$
-          <span id="boot-text" style="flex: 1; line-height: 1.35;">Menunggu inisialisasi manual...</span>
-          <span id="boot-step-cursor" class="tui-cursor"></span>
+        <div class="tui-active-bar" style="flex-direction: column; align-items: stretch; gap: 4px;">
+          <div class="termux-prompt-top">
+            <span class="termux-ps1-line">
+              <span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span>
+            </span>
+            <span class="termux-clock-badge" id="tui-termux-clock">[00:00:00]</span>
+          </div>
+          <div class="termux-prompt-cmd">
+            <span class="termux-chev">└──&gt;&gt;&gt;</span>
+            <span id="boot-text" style="flex: 1; line-height: 1.35;">Menunggu inisialisasi manual...</span>
+            <span id="boot-step-cursor" class="tui-cursor"></span>
+          </div>
         </div>
 
         <div class="tui-spinner-readout">
@@ -676,7 +718,7 @@
         </div>
 
         <button id="init-btn" class="tui-btn" onclick="startSystemInitialization()" style="pointer-events: auto; position: relative; z-index: 9999; font-weight: 700; cursor: pointer; width: 100%; letter-spacing: 0.4px; transition: all 0.2s;">
-          <span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>
+          <span style="color: #10b981;">┌──[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>
         </button>
       </div>
     </div>
@@ -770,7 +812,18 @@
       </button>
 
       <div id="log" style="text-align: left !important;">
-        <span id="logText" style="display: block; text-align: left !important;">[SYSTEM] Menunggu masukan data transaksi gudang...</span><span class="terminal-cursor"></span>
+        <span id="logText" style="display: block; text-align: left !important;">
+          <div class="termux-log-block">
+            <div class="termux-log-header">
+              <span class="termux-log-ps1">┌──[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">~/proses-data</span>]</span>
+              <span class="termux-log-time">[STANDBY]</span>
+            </div>
+            <div class="termux-log-body">
+              <span class="termux-log-chev">└──&gt;&gt;&gt;</span>
+              <span>Menunggu masukan data transaksi gudang...</span>
+            </div>
+          </div>
+        </span><span class="terminal-cursor"></span>
       </div>
 
       <!-- CUSTOM ALERT MODAL -->
@@ -835,7 +888,7 @@
 |  \\| |\\  /_____|  _| |  \\| | |  _ | ||  \\| |  _|
 | |\\  |/  \\_____| |___| |\\  | |_| || || |\\  | |___
 |_| \\_/_/\\_\\    |_____|_| \\_|\\____|___|_| \\_|_____|
-:: GUDANG NUHSANTARA // BATCH PROCESSOR v2.0 :: by @Nov-dev02</pre>`;
+:: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>`;
 
         const bootSteps = [
           { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },
@@ -849,7 +902,6 @@
 
         const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
 
-        /* ===== BTOP LIVE TELEMETRY & SPARKLINE ===== */
         const SPARK_CHARS = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
         let sparkSpxArr = [0,1,2,1,3,2,1,0,2,4,3,2,1,3,2,1,0,2,3,1];
         let sparkTtsArr = [0,0,1,2,1,0,1,3,2,1,0,1,2,4,2,1,0,1,2,1];
@@ -893,7 +945,6 @@
         }
         setInterval(updateBtopTelemetry, 950);
 
-        /* ===== TUI BLOCK PROGRESS BAR ===== */
         function updateBlockProgressBar(percent) {
           const el = document.getElementById("boot-block-bar");
           if (!el) return;
@@ -947,7 +998,7 @@
             if (inputWrap) inputWrap.classList.remove("is-locked");
             if (inputEl) { inputEl.disabled = false; inputEl.placeholder = "Ketik nama operator..."; inputEl.focus(); }
             if (btnEl) btnEl.disabled = false;
-            if (shellBadge) { shellBadge.textContent = "AUTH: SHELL_READY"; shellBadge.style.color = "#4ade80"; }
+            if (shellBadge) { shellBadge.textContent = "ROOT: SHELL_READY"; shellBadge.style.color = "#4ade80"; }
             if (hintEl) { hintEl.textContent = "TTY1 :: INPUT_UNLOCKED"; hintEl.style.color = "#4ade80"; }
           }
         }
@@ -1155,15 +1206,35 @@
           }
         }
 
+        function formatTermuxPs1Html(pathText = "~/proses-data") {
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+          return `
+            <div class="termux-prompt-top">
+              <span class="termux-ps1-line">
+                <span class="tx-bracket">┌──[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">${pathText}</span><span class="tx-bracket">]</span>
+              </span>
+              <span class="termux-clock-badge">[${timeStr}]</span>
+            </div>
+          `;
+        }
+
         function appendCliLog(stepObj, stepIdx) {
           const consoleEl = document.getElementById("kali-cli-console");
           if (!consoleEl || !stepObj) return;
           const cmdLine = document.createElement("div");
-          cmdLine.className = "tui-line";
-          cmdLine.innerHTML = `<span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ${stepObj.cmd}`;
+          cmdLine.className = "tui-line termux-log-entry";
+          cmdLine.innerHTML = `
+            ${formatTermuxPs1Html("~/proses-data")}
+            <div class="termux-prompt-cmd">
+              <span class="termux-chev">└──&gt;&gt;&gt;</span>
+              <span>${stepObj.cmd}</span>
+            </div>
+          `;
           consoleEl.appendChild(cmdLine);
           const outLine = document.createElement("div");
           outLine.className = "tui-line";
+          outLine.style.paddingLeft = "22px";
           const isLast = stepIdx === bootSteps.length - 1;
           outLine.innerHTML = `<span class="${isLast ? "tui-ok" : "tui-run"}">${isLast ? "[ OK ]" : "[ RUN ]"}</span> ${stepObj.text}`;
           consoleEl.appendChild(outLine);
@@ -1177,9 +1248,15 @@
           if (!consoleEl) return;
           consoleEl.innerHTML = `
             ${ASCII_BANNER_HTML}
-            <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~</span>$ uname -srm && id -un</div>
-            <div class="tui-line" style="color: #64748b;">Linux 6.8.0-engine x86_64 • user=operator_node</div>
-            <div class="tui-line"><span class="tui-prompt">nx@pipeline</span>:<span class="tui-path">~/proses-data</span>$ ./pipeline.sh --standby</div>
+            <div class="tui-line termux-log-entry">
+              ${formatTermuxPs1Html("~")}
+              <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
+            </div>
+            <div class="tui-line" style="color: #64748b; padding-left: 22px;">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
+            <div class="tui-line termux-log-entry">
+              ${formatTermuxPs1Html("~/proses-data")}
+              <div class="termux-prompt-cmd"><span class="termux-chev">└──&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
+            </div>
           `;
           updateTelemetryStage(-1);
         }
@@ -1279,13 +1356,15 @@
           bootEventSource.onerror = () => { if (!activePausePollTimer) activePausePollTimer = setInterval(pollDashboardPauseState, 1200); };
         }
 
+        const INIT_BTN_HTML = `<span style="color: #10b981;">┌──[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>`;
+
         function startSystemInitialization() {
           const initBtn = document.getElementById("init-btn");
           const statusLabelEl = document.getElementById("kali-cli-status-label");
           if (initBtn) {
             initBtn.style.opacity = "0.55";
             initBtn.style.pointerEvents = "none";
-            initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
+            initBtn.innerHTML = `<span style="color: #10b981;">┌──[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> <span style="color: #fbbf24;">[EXECUTING PIPELINE ENGINE...]</span> <span class="tui-cursor"></span>`;
           }
           if (statusLabelEl) { statusLabelEl.innerText = "THREAD: ACTIVE"; statusLabelEl.style.color = "#4ade80"; }
           if ('speechSynthesis' in window) {
@@ -1397,7 +1476,7 @@
               if (initBtn) {
                 initBtn.style.opacity = "1";
                 initBtn.style.pointerEvents = "auto";
-                initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>`;
+                initBtn.innerHTML = INIT_BTN_HTML;
               }
               if (typeof initTextFadeRotator === 'function') initTextFadeRotator();
               return;
@@ -1415,11 +1494,12 @@
         }
 
         function updateClock() {
+          const now = new Date();
+          const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
           const clockEl = document.getElementById("live-clock");
-          if (clockEl) {
-            const now = new Date();
-            clockEl.innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} WIB`;
-          }
+          if (clockEl) clockEl.innerText = `${t} WIB`;
+          const termuxClockEl = document.getElementById("tui-termux-clock");
+          if (termuxClockEl) termuxClockEl.innerText = `[${t}]`;
         }
         setInterval(updateClock, 1000);
 
@@ -1449,7 +1529,7 @@
           if (initBtn) {
             initBtn.style.opacity = "1";
             initBtn.style.pointerEvents = "auto";
-            initBtn.innerHTML = `<span style="color: #38bdf8;">nx@pipeline</span>:<span style="color: #4ade80;">~</span>$ ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>`;
+            initBtn.innerHTML = INIT_BTN_HTML;
           }
 
           showPortalGateInitialState();
@@ -1496,7 +1576,7 @@
         </div>
       </div>
 
-      <!-- GLASS TOAST (BOUNCING DOTS + FADING TEXT) -->
+      <!-- GLASS TOAST -->
       <div id="glassToast" class="glass-toast">
         <div class="toast-icon-wrapper" id="toastIconContainer">
           <div class="bouncing-dots" style="color:#38bdf8;"><span></span><span></span><span></span></div>
