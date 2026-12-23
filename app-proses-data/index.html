@@ -923,15 +923,16 @@
 |_| \\_/_/\\_\\    |_____|_| \\_|\\____|___|_| \\_|_____|
 :: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>`;
 
-        const bootSteps = [
-          { cmd: "ssh root@10.240.0.18 -p 2222", text: "Menghubungkan ke server pusat...", duration: 50000 },
-          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Memeriksa koneksi database Cloud...", duration: 50000 },
-          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Sinkronisasi master STOK & Gudang...", duration: 50000 },
-          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT COUNT(*) FROM riwayat;'", text: "Memuat data admin & riwayat transaksi...", duration: 50000 },
-          { cmd: "gpg --batch --decrypt /etc/nx/api_token.asc > /run/nx.key", text: "Mengamankan enkripsi token API...", duration: 50000 },
-          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "Sistem Aktif & Terverifikasi", duration: 40000 },
-          { cmd: "./load_system_ui.sh --mount /app-content", text: "Memuat system...", duration: 10000 }
+          const bootSteps = [
+          { cmd: "ssh root@nm-core-01 -p 2222", text: "Opening root tunnel to Gudang NM core node...", duration: 10000 },
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Locking GAS webhook & Firebase RTDB link...", duration: 10000 },
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Pulling stock snapshot & SPX/TTS catalog...", duration: 10000 },
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT * FROM resi_hari_ini;'", text: "Indexing waybills, history & shift schedule...", duration: 10000 },
+          { cmd: "nx-guard --verify-token /run/nx.key", text: "Decrypting API token & pending/cancel queue...", duration: 10000 },
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "SPX/TTS pipeline ready — guard verified [OK]", duration: 6000 },
+          { cmd: "./load_system_ui.sh --mount /app-content", text: "Mounting EXECUTE console to workspace...", duration: 4000 }
         ];
+
 
         const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
 
