@@ -415,7 +415,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace !important;
   font-size: 13.5px;
   line-height: 1.55;
-  color: #e2e8f0 !important;
+  color: #4ade80 !important;
   text-shadow: none !important;
   min-height: 78px;
   max-height: 195px;
@@ -431,10 +431,10 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   background: #0d0f12 !important;
   border: 1.5px solid #10b981 !important;
   border-radius: 14px !important;
-  color: #e2e8f0 !important;
+  color: #4ade80 !important;
 }
 
-#logText { text-align: left !important; display: block; }
+#logText { text-align: left !important; display: block; color: #4ade80 !important; }
 
 .termux-log-block {
   display: flex;
@@ -483,7 +483,8 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   padding-left: 22px;
   padding-top: 2px;
   font-size: 13px;
-  color: #f1f5f9;
+  color: #4ade80;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);
   position: relative;
 }
 
@@ -504,7 +505,34 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   color: #38bdf8;
   font-weight: 900;
   flex-shrink: 0;
+  text-shadow: none;
 }
+
+/* Teks status hijau ala terminal hacker (tanpa menimpa warna tag/command) */
+#log .termux-log-body,
+#log .termux-log-body span,
+.kali-sys-writer-lines .kali-sys-line,
+#kali-cli-console .tui-line[style*="padding-left: 22px"],
+#boot-text {
+  color: #4ade80 !important;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);
+}
+
+.kali-sys-writer-lines .kali-sys-tag-boot,
+.kali-sys-writer-lines .kali-sys-tag-auth,
+.kali-sys-writer-lines .kali-sys-tag-net,
+.kali-sys-writer-lines .kali-sys-tag-sec,
+.kali-sys-writer-lines .kali-sys-tag-io,
+.kali-sys-writer-lines .kali-sys-tag-ok {
+  text-shadow: none !important;
+}
+
+.kali-sys-writer-lines .kali-sys-tag-boot { color: #38bdf8 !important; }
+.kali-sys-writer-lines .kali-sys-tag-auth { color: #fbbf24 !important; }
+.kali-sys-writer-lines .kali-sys-tag-net  { color: #a78bfa !important; }
+.kali-sys-writer-lines .kali-sys-tag-sec  { color: #f43f5e !important; }
+.kali-sys-writer-lines .kali-sys-tag-io   { color: #38bdf8 !important; }
+.kali-sys-writer-lines .kali-sys-tag-ok   { color: #4ade80 !important; }
 
 .terminal-cursor {
   display: inline-block;
