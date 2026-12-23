@@ -329,6 +329,8 @@ async function processData() {
     const res = JSON.parse(result);
 
     if (res.status === 'success') {
+      if (typeof hideHackerPopupAfter === 'function') hideHackerPopupAfter(2500);
+
       await new Promise(resolve => setTimeout(resolve, 400));
       if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-check" style="color: #4ade80; margin-right: 6px;"></i>Menerima respon sukses dari server pusat.');
       if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
@@ -776,6 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const mainContainer = document.querySelector('.container');
     if (mainContainer) mainContainer.classList.add('run-animation');
     if (typeof initTextFadeRotator === 'function') initTextFadeRotator();
+    if (typeof showHackerPopup === 'function') showHackerPopup();
     setTimeout(() => { if (typeof showNxToast === 'function') showNxToast("Sistem Siap! Database GAS Berhasil Diperbarui.", "✅"); }, 400);
   }
 });
@@ -783,4 +786,52 @@ document.addEventListener('DOMContentLoaded', () => {
 function clearGasInput() {
   const input = document.getElementById('input-gas-url');
   if (input) { input.value = ''; input.focus(); }
+}
+
+// ==========================================
+// 💻 POPUP TERMINAL ALA HACKER (TYPEWRITER)
+// ==========================================
+const HACKER_POPUP_MSG =
+`[CONNECTION ESTABLISHED :: ROOT@NOVAN]
+Greetings, Nuhsantara Team. Your workspace is now unlocked and secured.
+All SPX & TTS data pipelines are primed for batch processing.
+Drop your daily report into the console, double-check every line, and trigger EXECUTE.
+Let's clear today's queue with zero errors.`;
+
+let hackerPopupTimer = null;
+
+function showHackerPopup(customText) {
+  const popup = document.getElementById("nx-hacker-popup");
+  const textEl = document.getElementById("nx-hacker-popup-text");
+  if (!popup || !textEl) return;
+
+  if (hackerPopupTimer) { clearTimeout(hackerPopupTimer); hackerPopupTimer = null; }
+  popup.style.display = "block";
+  requestAnimationFrame(() => {
+    popup.style.opacity = "1";
+    popup.style.transform = "translate(-50%, 0) scale(1)";
+  });
+  textEl.textContent = "";
+
+  const msg = customText || HACKER_POPUP_MSG;
+  let idx = 0;
+  function typeChar() {
+    if (idx < msg.length) {
+      textEl.textContent += msg.charAt(idx);
+      idx++;
+      hackerPopupTimer = setTimeout(typeChar, 22);
+    }
+  }
+  typeChar();
+}
+
+function hideHackerPopupAfter(delayMs = 2500) {
+  const popup = document.getElementById("nx-hacker-popup");
+  if (!popup || popup.style.display === "none") return;
+
+  setTimeout(() => {
+    popup.style.opacity = "0";
+    popup.style.transform = "translate(-50%, -12px) scale(0.96)";
+    setTimeout(() => { popup.style.display = "none"; }, 450);
+  }, delayMs);
 }
