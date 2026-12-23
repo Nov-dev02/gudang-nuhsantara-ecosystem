@@ -267,9 +267,9 @@ function formatTermuxLogLine(messageHtml, pathLabel = '~/proses-data') {
         <span class="termux-log-ps1">[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">${pathLabel}</span>]</span>
         <span class="termux-log-time">[${timeStr}]</span>
       </div>
-      <div class="termux-log-body">
+      <div class="termux-log-body" style="color: #4ade80;">
         <span class="termux-log-chev">&gt;&gt;&gt;</span>
-        <span>${messageHtml}</span>
+        <span style="color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);">${messageHtml}</span>
       </div>
     </div>
   `;
