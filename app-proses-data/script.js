@@ -264,11 +264,11 @@ function formatTermuxLogLine(messageHtml, pathLabel = '~/proses-data') {
   return `
     <div class="termux-log-block">
       <div class="termux-log-header">
-        <span class="termux-log-ps1">┌──[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">${pathLabel}</span>]</span>
+        <span class="termux-log-ps1">[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">${pathLabel}</span>]</span>
         <span class="termux-log-time">[${timeStr}]</span>
       </div>
       <div class="termux-log-body">
-        <span class="termux-log-chev">└──&gt;&gt;&gt;</span>
+        <span class="termux-log-chev">&gt;&gt;&gt;</span>
         <span>${messageHtml}</span>
       </div>
     </div>
