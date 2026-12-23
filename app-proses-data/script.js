@@ -789,7 +789,7 @@ function clearGasInput() {
 }
 
 // ==========================================
-// 💻 POPUP TERMINAL ALA HACKER (TYPEWRITER)
+// 💻 POPUP TERMINAL ALA HACKER (TYPEWRITER SMOOTH)
 // ==========================================
 const HACKER_POPUP_MSG =
 `[CONNECTION ESTABLISHED :: ROOT@NOVAN]
@@ -815,14 +815,26 @@ function showHackerPopup(customText) {
 
   const msg = customText || HACKER_POPUP_MSG;
   let idx = 0;
+
+  function getDelay(ch, nextCh) {
+    if (ch === "\n") return nextCh === "\n" ? 420 : 280;
+    if (ch === "." || ch === "!" || ch === "?") return 220;
+    if (ch === "," || ch === ";" || ch === ":") return 110;
+    if (ch === "—") return 140;
+    const jitter = ((idx * 17) % 19) - 9;
+    return Math.max(34, 52 + jitter);
+  }
+
   function typeChar() {
     if (idx < msg.length) {
-      textEl.textContent += msg.charAt(idx);
+      const ch = msg.charAt(idx);
+      const nextCh = msg.charAt(idx + 1);
+      textEl.textContent += ch;
       idx++;
-      hackerPopupTimer = setTimeout(typeChar, 22);
+      hackerPopupTimer = setTimeout(typeChar, getDelay(ch, nextCh));
     }
   }
-  typeChar();
+  hackerPopupTimer = setTimeout(typeChar, 260);
 }
 
 function hideHackerPopupAfter(delayMs = 2500) {
