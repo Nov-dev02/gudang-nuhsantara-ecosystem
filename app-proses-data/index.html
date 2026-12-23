@@ -223,16 +223,21 @@
       .kali-sys-writer-lines {
           font-size: 14px;
           line-height: 1.75;
-          color: #cbd5e1;
+          color: #4ade80;
           text-align: left;
       }
-      .kali-sys-line { margin-bottom: 6px; word-break: break-word; }
-      .kali-sys-tag-boot { color: #38bdf8; font-weight: 700; }
-      .kali-sys-tag-auth { color: #fbbf24; font-weight: 700; }
-      .kali-sys-tag-net  { color: #a78bfa; font-weight: 700; }
-      .kali-sys-tag-sec  { color: #f43f5e; font-weight: 700; }
-      .kali-sys-tag-io   { color: #38bdf8; font-weight: 700; }
-      .kali-sys-tag-ok   { color: #4ade80; font-weight: 700; }
+      .kali-sys-line {
+          margin-bottom: 6px;
+          word-break: break-word;
+          color: #4ade80;
+          text-shadow: 0 0 8px rgba(74, 222, 128, 0.22);
+      }
+      .kali-sys-tag-boot { color: #38bdf8; font-weight: 700; text-shadow: none; }
+      .kali-sys-tag-auth { color: #fbbf24; font-weight: 700; text-shadow: none; }
+      .kali-sys-tag-net  { color: #a78bfa; font-weight: 700; text-shadow: none; }
+      .kali-sys-tag-sec  { color: #f43f5e; font-weight: 700; text-shadow: none; }
+      .kali-sys-tag-io   { color: #38bdf8; font-weight: 700; text-shadow: none; }
+      .kali-sys-tag-ok   { color: #4ade80; font-weight: 700; text-shadow: none; }
       .kali-sys-writer-footer {
           margin-top: 8px;
           padding-top: 8px;
@@ -532,6 +537,8 @@
       #boot-text {
           white-space: pre-wrap;
           word-spacing: 0.08em;
+          color: #4ade80 !important;
+          text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);
       }
   </style>
 </head>
@@ -656,7 +663,7 @@
                 </div>
                 <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
               </div>
-              <div class="tui-line" style="color: #64748b; padding-left: 22px;">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
+              <div class="tui-line" style="color: #4ade80; padding-left: 22px; text-shadow: 0 0 8px rgba(74, 222, 128, 0.22);">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
               <div class="tui-line termux-log-entry">
                 <div class="termux-prompt-top">
                   <span class="termux-ps1-line"><span class="tx-bracket">[</span><span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span><span class="tx-bracket">]-[</span><span class="tx-path">~/proses-data</span><span class="tx-bracket">]</span></span>
@@ -845,15 +852,15 @@
       </button>
 
       <div id="log" style="text-align: left !important;">
-        <span id="logText" style="display: block; text-align: left !important;">
+        <span id="logText" style="display: block; text-align: left !important; color: #4ade80;">
           <div class="termux-log-block">
             <div class="termux-log-header">
               <span class="termux-log-ps1">[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">~/proses-data</span>]</span>
               <span class="termux-log-time">[STANDBY]</span>
             </div>
-            <div class="termux-log-body">
+            <div class="termux-log-body" style="color: #4ade80;">
               <span class="termux-log-chev">&gt;&gt;&gt;</span>
-              <span>Menunggu masukan data transaksi gudang...</span>
+              <span style="color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);">Menunggu masukan data transaksi gudang...</span>
             </div>
           </div>
         </span><span class="terminal-cursor"></span>
@@ -1076,6 +1083,7 @@
               tagSpan.className = currentItem.cls;
               tagSpan.textContent = currentItem.tag + " ";
               activeTextSpan = document.createElement("span");
+              activeTextSpan.style.color = "#4ade80";
               activeCursorSpan = document.createElement("span");
               activeCursorSpan.className = "tui-cursor";
               activeCursorSpan.style.marginLeft = "3px";
@@ -1213,6 +1221,7 @@
           const fullText = stepObj.text;
           bootTextEl.dataset.baseStepText = fullText;
           bootTextEl.style.opacity = "1";
+          bootTextEl.style.color = "#4ade80";
           bootTextEl.innerText = "";
           let charIdx = 0;
           function stepChar() {
@@ -1269,7 +1278,7 @@
           outLine.className = "tui-line";
           outLine.style.paddingLeft = "22px";
           const isLast = stepIdx === bootSteps.length - 1;
-          outLine.innerHTML = `<span class="${isLast ? "tui-ok" : "tui-run"}">${isLast ? "[ OK ]" : "[ RUN ]"}</span> ${stepObj.text}`;
+          outLine.innerHTML = `<span class="${isLast ? "tui-ok" : "tui-run"}">${isLast ? "[ OK ]" : "[ RUN ]"}</span> <span style="color:#4ade80;text-shadow:0 0 8px rgba(74,222,128,0.22);">${stepObj.text}</span>`;
           consoleEl.appendChild(outLine);
           consoleEl.scrollTop = consoleEl.scrollHeight;
         }
@@ -1285,7 +1294,7 @@
               ${formatTermuxPs1Html("~")}
               <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>uname -srm &amp;&amp; id -un</span></div>
             </div>
-            <div class="tui-line" style="color: #64748b; padding-left: 22px;">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
+            <div class="tui-line" style="color: #4ade80; padding-left: 22px; text-shadow: 0 0 8px rgba(74, 222, 128, 0.22);">Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN</div>
             <div class="tui-line termux-log-entry">
               ${formatTermuxPs1Html("~/proses-data")}
               <div class="termux-prompt-cmd"><span class="termux-chev">&gt;&gt;&gt;</span><span>./pipeline.sh --standby</span></div>
@@ -1455,7 +1464,7 @@
               stopBootStepTypewriter();
               currentTypedStepIdx = targetIdx;
               const stepObj = bootSteps[targetIdx] || firstStep;
-              if (bootTextEl) { bootTextEl.dataset.baseStepText = stepObj.text; bootTextEl.style.opacity = "1"; bootTextEl.innerText = stepObj.text; }
+              if (bootTextEl) { bootTextEl.dataset.baseStepText = stepObj.text; bootTextEl.style.opacity = "1"; bootTextEl.style.color = "#4ade80"; bootTextEl.innerText = stepObj.text; }
             } else if (currentTypedStepIdx !== targetIdx) {
               typeBootStepText(targetIdx);
             }
@@ -1469,7 +1478,7 @@
 
           if (initialPercent > 0) syncLogsUpToStep(startStepIdx, true);
           else {
-            if (bootTextEl) { bootTextEl.dataset.baseStepText = startStepObj.text; bootTextEl.style.opacity = "1"; bootTextEl.innerText = ""; }
+            if (bootTextEl) { bootTextEl.dataset.baseStepText = startStepObj.text; bootTextEl.style.opacity = "1"; bootTextEl.style.color = "#4ade80"; bootTextEl.innerText = ""; }
             typeBootStepText(0);
           }
 
