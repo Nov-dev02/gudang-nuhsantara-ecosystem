@@ -542,17 +542,19 @@
           text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);
       }
 
-      /* FOOTER TERMINAL COMMAND ALA HACKER */
+      /* FOOTER TERMINAL COMMAND ALA HACKER (TERPUSAT & 2 BLOK) */
       .hacker-footer-terminal {
           position: relative;
-          margin-top: 24px;
+          width: 100%;
+          max-width: 780px;
+          margin: 24px auto 0;
           background: #050a08;
           border: 1px solid rgba(16, 185, 129, 0.55);
           border-radius: 12px;
           overflow: hidden;
           font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace;
           box-shadow: 0 0 24px rgba(16, 185, 129, 0.14), inset 0 0 18px rgba(0, 0, 0, 0.65);
-          text-align: left;
+          text-align: center;
       }
       .hacker-footer-terminal::after {
           content: "";
@@ -579,16 +581,35 @@
           letter-spacing: 0.6px;
       }
       .hacker-footer-body {
-          padding: 13px 16px;
+          padding: 15px 18px;
           font-size: 12.5px;
           line-height: 1.75;
           color: #4ade80;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+      }
+      .hacker-footer-block {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+      }
+      .hacker-footer-divider {
+          width: min(420px, 85%);
+          height: 1px;
+          background: rgba(16, 185, 129, 0.25);
+          margin: 2px 0;
       }
       .hacker-footer-line {
           display: flex;
           flex-wrap: wrap;
+          justify-content: center;
           align-items: center;
           gap: 6px;
+          text-align: center;
       }
       .hacker-footer-cmd { color: #e2e8f0; font-weight: 600; }
       .hacker-footer-muted { color: #64748b; }
@@ -1712,33 +1733,42 @@
         </div>
       </div>
 
-      <!-- FOOTER TERMINAL COMMAND ALA HACKER -->
+      <!-- FOOTER TERMINAL COMMAND ALA HACKER (TERPUSAT & 2 BLOK) -->
       <footer class="hacker-footer-terminal" aria-label="Footer Terminal">
         <div class="hacker-footer-bar">
           <span>[ ROOT@NOVAN // FOOTER_TTY ]</span>
           <span style="color: #4ade80;">● PID: 2026</span>
         </div>
         <div class="hacker-footer-body">
-          <div class="hacker-footer-line">
-            <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
-            <span class="termux-chev">&gt;&gt;&gt;</span>
-            <span class="hacker-footer-cmd">cat LICENSE.txt</span>
-            <span class="hacker-footer-muted">// &copy; 2026 Gudang Nuhsantara. All Rights Reserved.</span>
+          <!-- Blok 1: Lisensi & Stack -->
+          <div class="hacker-footer-block">
+            <div class="hacker-footer-line">
+              <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
+              <span class="termux-chev">&gt;&gt;&gt;</span>
+              <span class="hacker-footer-cmd">cat LICENSE.txt</span>
+              <span class="hacker-footer-muted">// &copy; 2026 Gudang Nuhsantara. All Rights Reserved.</span>
+            </div>
+            <div class="hacker-footer-line">
+              <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
+              <span class="termux-chev">&gt;&gt;&gt;</span>
+              <span class="hacker-footer-cmd">echo $STACK</span>
+              <span style="color: #a78bfa;">Google Apps Script &amp; Cloud Database</span>
+            </div>
           </div>
-          <div class="hacker-footer-line">
-            <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
-            <span class="termux-chev">&gt;&gt;&gt;</span>
-            <span class="hacker-footer-cmd">echo $STACK</span>
-            <span style="color: #a78bfa;">Google Apps Script &amp; Cloud Database</span>
-          </div>
-          <div class="hacker-footer-line">
-            <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
-            <span class="termux-chev">&gt;&gt;&gt;</span>
-            <span class="hacker-footer-cmd">git remote -v</span>
-            <a href="https://github.com/Nov-dev02/" target="_blank" rel="noopener noreferrer" class="hacker-footer-link">
-              <i class="fa-brands fa-github"></i> github.com/Nov-dev02
-            </a>
-            <span class="terminal-cursor" style="background-color: #4ade80 !important;"></span>
+
+          <div class="hacker-footer-divider"></div>
+
+          <!-- Blok 2: Repository -->
+          <div class="hacker-footer-block">
+            <div class="hacker-footer-line">
+              <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
+              <span class="termux-chev">&gt;&gt;&gt;</span>
+              <span class="hacker-footer-cmd">git remote -v</span>
+              <a href="https://github.com/Nov-dev02/" target="_blank" rel="noopener noreferrer" class="hacker-footer-link">
+                <i class="fa-brands fa-github"></i> github.com/Nov-dev02
+              </a>
+              <span class="terminal-cursor" style="background-color: #4ade80 !important;"></span>
+            </div>
           </div>
         </div>
       </footer>
