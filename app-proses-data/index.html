@@ -541,6 +541,59 @@
           color: #4ade80 !important;
           text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);
       }
+
+      /* FOOTER TERMINAL COMMAND ALA HACKER */
+      .hacker-footer-terminal {
+          position: relative;
+          margin-top: 24px;
+          background: #050a08;
+          border: 1px solid rgba(16, 185, 129, 0.55);
+          border-radius: 12px;
+          overflow: hidden;
+          font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace;
+          box-shadow: 0 0 24px rgba(16, 185, 129, 0.14), inset 0 0 18px rgba(0, 0, 0, 0.65);
+          text-align: left;
+      }
+      .hacker-footer-terminal::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          height: 36%;
+          background: linear-gradient(to bottom, rgba(74, 222, 128, 0), rgba(74, 222, 128, 0.06), rgba(74, 222, 128, 0));
+          animation: tuiScanline 5.5s linear infinite;
+          pointer-events: none;
+      }
+      .hacker-footer-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          padding: 8px 14px;
+          background: #071912;
+          border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+          font-size: 11.5px;
+          color: #34d399;
+          font-weight: 700;
+          letter-spacing: 0.6px;
+      }
+      .hacker-footer-body {
+          padding: 13px 16px;
+          font-size: 12.5px;
+          line-height: 1.75;
+          color: #4ade80;
+      }
+      .hacker-footer-line {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
+      }
+      .hacker-footer-cmd { color: #e2e8f0; font-weight: 600; }
+      .hacker-footer-muted { color: #64748b; }
+      .hacker-footer-link { color: #38bdf8; text-decoration: none; font-weight: 700; }
+      .hacker-footer-link:hover { text-decoration: underline; color: #7dd3fc; }
   </style>
 </head>
 <body>
@@ -905,7 +958,7 @@
 
       <!-- SCRIPT LOGIKA UI HALAMAN + SINKRONISASI BOOT DASHBOARD -->
       <script>
-        const SHIFT_ROTATION = ["DWI", "ERIKA", "IRGI"];
+        const SHIFT_ROTATION = ["DWI", "ERIKA"];
         const ANCHOR_MONDAY = new Date(2026, 9, 26);
 
         const BOOT_SYNC_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app/gudang_nuhsantara/boot_sync.json";
@@ -931,16 +984,15 @@
 |_| \\_/_/\\_\\    |_____|_| \\_|\\____|___|_| \\_|_____|
 :: GUDANG NUHSANTARA // ROOT@NOVAN BATCH v2.0 ::</pre>`;
 
-  const bootSteps = [
-  { cmd: "ssh root@nm-core-01 -p 2222", text: "Opening root tunnel to Gudang NM core node...", duration: 100000 },
-  { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Locking GAS webhook & Firebase RTDB link...", duration: 100000 },
-  { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Pulling stock snapshot & SPX/TTS catalog...", duration: 100000 },
-  { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT * FROM resi_hari_ini;'", text: "Indexing waybills, history & shift schedule...", duration: 100000 },
-  { cmd: "nx-guard --verify-token /run/nx.key", text: "Decrypting API token & pending/cancel queue...", duration: 100000 },
-  { cmd: "systemctl status nx-proses-data.service --no-pager", text: "SPX/TTS pipeline ready — guard verified [OK]", duration: 60000 },
-  { cmd: "./load_system_ui.sh --mount /app-content", text: "Mounting EXECUTE console to workspace...", duration: 40000 }
-];
-
+        const bootSteps = [
+          { cmd: "ssh root@nm-core-01 -p 2222", text: "Opening root tunnel to Gudang NM core node...", duration: 100000 },
+          { cmd: "pg_isready -h cloud-db.nuhsantara.internal -q", text: "Locking GAS webhook & Firebase RTDB link...", duration: 100000 },
+          { cmd: "rsync -avz --checksum /srv/master_stok/ ./local_cache/", text: "Pulling stock snapshot & SPX/TTS catalog...", duration: 100000 },
+          { cmd: "sqlite3 /var/log/gudang_trx.db 'SELECT * FROM resi_hari_ini;'", text: "Indexing waybills, history & shift schedule...", duration: 100000 },
+          { cmd: "nx-guard --verify-token /run/nx.key", text: "Decrypting API token & pending/cancel queue...", duration: 100000 },
+          { cmd: "systemctl status nx-proses-data.service --no-pager", text: "SPX/TTS pipeline ready — guard verified [OK]", duration: 60000 },
+          { cmd: "./load_system_ui.sh --mount /app-content", text: "Mounting EXECUTE console to workspace...", duration: 40000 }
+        ];
 
         const TOTAL_BOOT_DURATION = bootSteps.reduce((acc, step) => acc + step.duration, 0);
 
@@ -1210,7 +1262,7 @@
         }
 
         function speakSystemReady() {
-          const currentOperator = typeof getActiveOperator === 'function' ? getActiveOperator() : 'IRGI';
+          const currentOperator = typeof getActiveOperator === 'function' ? getActiveOperator() : 'DWI';
           const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/${currentOperator.toUpperCase()}.mp3?v=${new Date().getTime()}`);
           welcomeAudio.volume = 0.9;
           welcomeAudio.play().catch(err => console.log("Audio play blocked/error:", err));
@@ -1660,17 +1712,36 @@
         </div>
       </div>
 
-      <!-- FOOTER -->
-      <div style="text-align: center; margin-top: 24px; padding-top: 10px; font-size: 0.88rem; opacity: 0.88;">
-        <p style="margin-bottom: 6px; letter-spacing: 0.5px;">&copy; 2026 <strong>Gudang Nuhsantara</strong>. All Rights Reserved.</p>
-        <p style="margin-bottom: 8px; font-size: 0.8rem; opacity: 0.65;">Powered by Google Apps Script &amp; Cloud Database</p>
-        <p style="margin-bottom: 8px; font-size: 0.82rem;">
-          <a href="https://github.com/Nov-dev02/" target="_blank" rel="noopener noreferrer" style="color: #38bdf8; text-decoration: none; font-weight: 600;">
-            <i class="fa-brands fa-github"></i> github.com/Nov-dev02
-          </a>
-        </p>
-        <p style="font-size: 0.82rem; color: #ff6b81; letter-spacing: 0.3px; opacity: 0.95;">Special Thanks to Operators : <span style="color: var(--text-color); font-weight: 600;">IRGI • DWI • ERIKA</span></p>
-      </div>
+      <!-- FOOTER TERMINAL COMMAND ALA HACKER -->
+      <footer class="hacker-footer-terminal" aria-label="Footer Terminal">
+        <div class="hacker-footer-bar">
+          <span>[ ROOT@NOVAN // FOOTER_TTY ]</span>
+          <span style="color: #4ade80;">● PID: 2026</span>
+        </div>
+        <div class="hacker-footer-body">
+          <div class="hacker-footer-line">
+            <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
+            <span class="termux-chev">&gt;&gt;&gt;</span>
+            <span class="hacker-footer-cmd">cat LICENSE.txt</span>
+            <span class="hacker-footer-muted">// &copy; 2026 Gudang Nuhsantara. All Rights Reserved.</span>
+          </div>
+          <div class="hacker-footer-line">
+            <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
+            <span class="termux-chev">&gt;&gt;&gt;</span>
+            <span class="hacker-footer-cmd">echo $STACK</span>
+            <span style="color: #a78bfa;">Google Apps Script &amp; Cloud Database</span>
+          </div>
+          <div class="hacker-footer-line">
+            <span class="tui-root-prompt">[ROOT@NOVAN]-[~/footer]</span>
+            <span class="termux-chev">&gt;&gt;&gt;</span>
+            <span class="hacker-footer-cmd">git remote -v</span>
+            <a href="https://github.com/Nov-dev02/" target="_blank" rel="noopener noreferrer" class="hacker-footer-link">
+              <i class="fa-brands fa-github"></i> github.com/Nov-dev02
+            </a>
+            <span class="terminal-cursor" style="background-color: #4ade80 !important;"></span>
+          </div>
+        </div>
+      </footer>
     </div>
 
     <!-- MODAL DEVELOPER PROFILE -->
