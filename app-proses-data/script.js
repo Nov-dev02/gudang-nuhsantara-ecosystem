@@ -157,7 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // 🛡️ DATABASE & VERIFIKASI OPERATOR SHIFT
 // ==========================================
 const operatorsProfile = {
-  "IRGI": { id: "GDN-001", name: "IRGI", photo: "https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/img/IRGI.jpg" },
   "DWI": { id: "GDN-003", name: "DWI", photo: "" },
   "ERIKA": { id: "GDN-004", name: "ERIKA", photo: "" }
 };
