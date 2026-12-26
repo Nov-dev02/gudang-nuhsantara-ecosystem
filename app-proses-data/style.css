@@ -418,7 +418,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   color: #4ade80 !important;
   text-shadow: none !important;
   min-height: 78px;
-  max-height: 195px;
+  max-height: 290px;
   overflow-y: auto;
   box-sizing: border-box;
   text-align: left !important;
@@ -435,6 +435,59 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 }
 
 #logText { text-align: left !important; display: block; color: #4ade80 !important; }
+
+/* ===== 2-COLUMN HACKER SUMMARY IN #LOG (TEMBUS SEMUA TEMA) ===== */
+.termux-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  .termux-dual-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.termux-panel {
+  background: #050a08;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.6);
+}
+
+.termux-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #38bdf8;
+  border-bottom: 1px dashed rgba(16, 185, 129, 0.35);
+  padding-bottom: 5px;
+  margin-bottom: 7px;
+  letter-spacing: 0.5px;
+}
+
+.termux-panel-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #4ade80;
+}
+
+.termux-sku-tag-fast {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.termux-sku-tag-slow {
+  color: #fbbf24;
+  font-weight: 700;
+}
 
 .termux-log-block {
   display: flex;
