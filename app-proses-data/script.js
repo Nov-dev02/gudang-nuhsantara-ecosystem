@@ -274,6 +274,59 @@ function formatTermuxLogLine(messageHtml, pathLabel = '~/proses-data') {
   `;
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderDualSuccessTerminal(res, messageLines) {
+  const summaryHtml = (messageLines || [])
+    .filter(line => line.trim() !== '')
+    .map(line => `<li>${escapeHtml(line)}</li>`)
+    .join('');
+
+  const stats = res.skuStats || {};
+  const fastList = Array.isArray(stats.fastMoving) ? stats.fastMoving : [];
+  const slowList = Array.isArray(stats.slowMoving) ? stats.slowMoving : [];
+
+  const fastHtml = fastList.length
+    ? fastList.map(item => `<li><span class="termux-sku-tag-fast">${escapeHtml(item.sku)}</span> — ${Number(item.count || 0)}x <span style="color:#94a3b8;">(${escapeHtml(item.pic || '-')})</span></li>`).join('')
+    : '<li style="color:#64748b;">Belum ada data SKU</li>';
+
+  const slowHtml = slowList.length
+    ? slowList.map(item => `<li><span class="termux-sku-tag-slow">${escapeHtml(item.sku)}</span> — ${Number(item.count || 0)}x <span style="color:#94a3b8;">(${escapeHtml(item.pic || '-')})</span></li>`).join('')
+    : '<li style="color:#64748b;">Belum ada data SKU</li>';
+
+  const timeStr = new Date().toLocaleTimeString('id-ID', { hour12: false });
+
+  return `
+    <div class="termux-dual-grid">
+      <div class="termux-panel">
+        <div class="termux-panel-head">
+          <span>[TX_SUMMARY]</span>
+          <span style="color:#4ade80;">${timeStr}</span>
+        </div>
+        <ul class="termux-panel-list">
+          ${summaryHtml || '<li>Proses selesai.</li>'}
+        </ul>
+      </div>
+      <div class="termux-panel">
+        <div class="termux-panel-head">
+          <span>[SKU_VELOCITY // FREQ]</span>
+          <span style="color:#fbbf24;">${Number(stats.totalUniqueSku || 0)} SKU</span>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:#4ade80;margin-bottom:2px;">▲ FAST MOVING</div>
+        <ul class="termux-panel-list" style="margin-bottom:7px;">${fastHtml}</ul>
+        <div style="font-size:11.5px;font-weight:700;color:#fbbf24;margin-bottom:2px;">▼ SLOW MOVING</div>
+        <ul class="termux-panel-list">${slowHtml}</ul>
+      </div>
+    </div>
+  `;
+}
+
 async function processData() {
   const textarea = document.getElementById('shopeeData');
   const rowCounter = document.getElementById('rowCounter');
@@ -340,13 +393,10 @@ async function processData() {
       updateLastSyncDisplay(formattedSyncTime);
 
       const messageLines = res.message ? res.message.split('\n') : [];
-      for (let i = 0; i < messageLines.length; i++) {
-        if (messageLines[i].trim() !== '') {
-          await new Promise(resolve => setTimeout(resolve, 200));
-          if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-angle-right" style="color: #38bdf8; margin-right: 6px;"></i>' + messageLines[i]);
-          if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
-        }
+      if (logTextSpan) {
+        logTextSpan.innerHTML += renderDualSuccessTerminal(res, messageLines);
       }
+      if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
 
       textarea.value = '';
       if (rowCounter) rowCounter.innerHTML = `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data`;
