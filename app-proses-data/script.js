@@ -393,9 +393,6 @@ async function processData() {
       updateLastSyncDisplay(formattedSyncTime);
 
       const messageLines = res.message ? res.message.split('\n') : [];
-      if (logTextSpan) {
-        logTextSpan.innerHTML += renderDualSuccessTerminal(res, messageLines);
-      }
       if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
 
       textarea.value = '';
@@ -437,7 +434,15 @@ async function processData() {
 function showCustomAlert(message, downloadUrl) {
   currentDownloadUrl = downloadUrl || "";
   const msgEl = document.getElementById('customAlertMessage');
-  if (msgEl) msgEl.innerText = message;
+  if (msgEl) {
+    const resObj = window.globalServerResponse;
+    if (resObj && resObj.status === 'success' && (downloadUrl || resObj.skuStats)) {
+      const lines = (message || resObj.message || '').split('\n');
+      msgEl.innerHTML = renderDualSuccessTerminal(resObj, lines);
+    } else {
+      msgEl.innerText = message || '';
+    }
+  }
   const downloadBtn = document.getElementById('downloadBtn');
   const progressBar = document.getElementById('downloadProgressBar');
   const downloadBtnText = document.getElementById('downloadBtnText');
