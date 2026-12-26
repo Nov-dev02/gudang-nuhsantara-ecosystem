@@ -55,15 +55,17 @@
 }
 
 *, *::before, *::after {
+  box-sizing: border-box;
   transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 html, body {
-  height: 100%;
+  min-height: 100%;
   width: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 body {
@@ -71,12 +73,10 @@ body {
   background: var(--bg-gradient);
   padding: 0;
   color: var(--text-color);
-  height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   align-items: stretch;
-  box-sizing: border-box;
   position: relative;
 }
 
@@ -180,17 +180,14 @@ body {
 .container {
   width: 100%;
   max-width: 100%;
-  height: 100vh;
   min-height: 100vh;
   background: var(--card-bg);
-  padding: 16px 28px 14px 28px;
+  padding: 16px 28px 36px 28px;
   border-radius: 0;
   box-shadow: none;
-  box-sizing: border-box;
   border: none;
   position: relative;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: visible;
   z-index: 2;
   opacity: 0;
   display: flex;
@@ -240,7 +237,6 @@ body {
   border-radius: 12px;
   padding: 10px 20px;
   margin-bottom: 16px;
-  box-sizing: border-box;
   backdrop-filter: blur(8px);
   text-align: center;
   overflow: hidden;
@@ -267,8 +263,8 @@ body {
 #app-content {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: auto;
 }
 
 h2 { margin-top: 2px; margin-bottom: 6px; color: #38bdf8; font-size: 22px; display: flex; align-items: center; gap: 10px; }
@@ -277,27 +273,27 @@ h2 { margin-top: 2px; margin-bottom: 6px; color: #38bdf8; font-size: 22px; displ
 p.desc { color: var(--text-desc); font-size: 14px; margin-bottom: 14px; line-height: 1.45; }
 
 .form-group {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 140px;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 label { font-weight: 600; font-size: 14px; color: var(--text-color); }
 
 textarea {
   width: 100%;
-  flex: 1;
+  height: 165px;
   min-height: 140px;
+  flex: 0 0 auto;
   padding: 13px 15px;
   border: 2px solid var(--textarea-border);
   border-radius: 12px;
   font-family: monospace;
   font-size: 14px;
   line-height: 1.55;
-  box-sizing: border-box;
-  resize: none;
+  resize: vertical;
   background-color: var(--textarea-bg);
   color: var(--textarea-color);
 }
@@ -329,16 +325,15 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   max-width: 100% !important;
   height: 50px !important;
   min-height: 50px !important;
-  margin: 12px auto !important;
-  box-sizing: border-box !important;
+  margin: 14px auto 12px auto !important;
   flex-shrink: 0 !important;
 }
 
 #submitBtn.btn-process-glow {
-  position: sticky !important;
-  bottom: 10px !important;
+  position: relative !important;
+  bottom: auto !important;
   z-index: 30 !important;
-  margin: 12px auto 10px auto !important;
+  margin: 14px auto 12px auto !important;
   flex-shrink: 0 !important;
 }
 
@@ -428,6 +423,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 /* ===== TERMUX ROOT@NOVAN LOG (SEMUA TEMA: DARK / LIGHT / STITCH) ===== */
 #log {
   margin-top: 8px;
+  margin-bottom: 18px;
   background: #0d0f12 !important;
   border: 1px solid #10b981 !important;
   border-radius: 12px !important;
@@ -438,9 +434,8 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   color: #4ade80 !important;
   text-shadow: none !important;
   min-height: 78px;
-  max-height: 290px;
+  max-height: 220px;
   overflow-y: auto;
-  box-sizing: border-box;
   text-align: left !important;
   display: block !important;
   flex-shrink: 0;
@@ -499,22 +494,10 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   color: #4ade80;
 }
 
-.termux-sku-tag-fast {
-  color: #4ade80;
-  font-weight: 700;
-}
+.termux-sku-tag-fast { color: #4ade80; font-weight: 700; }
+.termux-sku-tag-slow { color: #fbbf24; font-weight: 700; }
 
-.termux-sku-tag-slow {
-  color: #fbbf24;
-  font-weight: 700;
-}
-
-.termux-log-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-bottom: 10px;
-}
+.termux-log-block { display: flex; flex-direction: column; gap: 0; margin-bottom: 10px; }
 
 .termux-log-header {
   display: flex;
@@ -546,7 +529,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .termux-log-ps1 .tx-at   { color: #fbbf24; }
 .termux-log-ps1 .tx-host { color: #4ade80; }
 .termux-log-ps1 .tx-path { color: #a78bfa; }
-
 .termux-log-time { color: #fbbf24; font-size: 11px; }
 
 .termux-log-body {
@@ -574,12 +556,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   pointer-events: none;
 }
 
-.termux-log-chev {
-  color: #38bdf8;
-  font-weight: 900;
-  flex-shrink: 0;
-  text-shadow: none;
-}
+.termux-log-chev { color: #38bdf8; font-weight: 900; flex-shrink: 0; text-shadow: none; }
 
 #log .termux-log-body,
 #log .termux-log-body span,
@@ -765,7 +742,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .glass-modal-overlay {
   position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important;
   background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
-  display: none; z-index: 2147483647 !important; box-sizing: border-box !important; pointer-events: none !important;
+  display: none; z-index: 2147483647 !important; pointer-events: none !important;
 }
 .glass-modal-content {
   position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important;
@@ -818,4 +795,9 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   background: #0d0f12 !important;
   border: 1.5px solid #10b981 !important;
   color: #4ade80 !important;
+}
+
+.hacker-footer-terminal {
+  margin: 18px auto 16px !important;
+  flex-shrink: 0;
 }
