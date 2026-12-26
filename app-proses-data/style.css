@@ -436,7 +436,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 
 #logText { text-align: left !important; display: block; color: #4ade80 !important; }
 
-/* ===== 2-COLUMN HACKER SUMMARY IN #LOG (TEMBUS SEMUA TEMA) ===== */
+/* ===== 2-COLUMN HACKER SUMMARY (MODAL SUKSES, TEMBUS SEMUA TEMA) ===== */
 .termux-dual-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -773,3 +773,30 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .dev-stack span { font-size: 12px !important; padding: 6px 12px !important; border-radius: 8px !important; background: rgba(15, 23, 42, 0.8) !important; border: 1px solid rgba(56, 189, 248, 0.2) !important; color: #e2e8f0 !important; display: flex !important; align-items: center !important; gap: 6px !important; }
 .glass-modal-footer { padding: 12px 20px !important; background: rgba(15, 23, 42, 0.85) !important; border-top: 1px solid rgba(255, 255, 255, 0.08) !important; display: flex !important; justify-content: flex-end !important; }
 .btn-action-close { background: #334155 !important; color: #f8fafc !important; border: none !important; padding: 8px 18px !important; border-radius: 8px !important; cursor: pointer !important; font-size: 13px !important; font-weight: 600 !important; }
+
+/* ===== KUNCI HEADER NX-ENGINE DI ATAS (HANYA LOG YANG SCROLL) ===== */
+.tui-grid,
+.tui-box {
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.tui-ascii-banner {
+  flex: 0 0 auto !important;
+}
+
+#kali-cli-console.tui-console {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* ===== MODAL SUKSES 2 BLOK ALA HACKER (TEMBUS SEMUA TEMA) ===== */
+#customAlertBox,
+[data-theme="light"] #customAlertBox,
+[data-theme="stitch"] #customAlertBox {
+  background: #0d0f12 !important;
+  border: 1.5px solid #10b981 !important;
+  color: #4ade80 !important;
+}
