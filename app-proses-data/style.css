@@ -334,6 +334,14 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   flex-shrink: 0 !important;
 }
 
+#submitBtn.btn-process-glow {
+  position: sticky !important;
+  bottom: 10px !important;
+  z-index: 30 !important;
+  margin: 12px auto 10px auto !important;
+  flex-shrink: 0 !important;
+}
+
 .btn-process-glow::before {
   content: '';
   position: absolute;
