@@ -11,12 +11,51 @@ const GAS_STORAGE_KEYS = {
   LOCKED_FOR_CYCLE: "GUDANG_GAS_LOCKED_FOR_CYCLE"
 };
 
+const GAS_DATE_UNLOCKED_KEY = "GUDANG_GAS_UNLOCKED_DATE_KEY";
+
+function getTodayDateKey(dateObj = new Date()) {
+  return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
+}
+
+function isMonthlyCutoffDay26(dateObj = new Date()) {
+  return dateObj.getDate() === 26;
+}
+
+function needsDay26GasLock(dateObj = new Date()) {
+  if (!isMonthlyCutoffDay26(dateObj)) return false;
+  return localStorage.getItem(GAS_DATE_UNLOCKED_KEY) !== getTodayDateKey(dateObj);
+}
+
+function setGasCancelButtonLocked(locked) {
+  const cancelBtn = document.getElementById("btn-cancel-gas-modal");
+  if (!cancelBtn) return;
+  cancelBtn.disabled = locked;
+  cancelBtn.style.opacity = locked ? "0.35" : "1";
+  cancelBtn.style.cursor = locked ? "not-allowed" : "pointer";
+  cancelBtn.title = locked ? "Wajib simpan link GAS baru di tanggal 26" : "";
+}
+
+function enforceDay26GasModalOnEntry() {
+  if (!needsDay26GasLock()) {
+    setGasCancelButtonLocked(false);
+    return false;
+  }
+
+  const todayKey = getTodayDateKey();
+  localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "false");
+  const msg = `[ROOT@NOVAN // CYCLE_LOCK_${todayKey}] Tanggal 26 terdeteksi. Masukin link GAS bulan baru dulu ya sebelum proses data, biar resi nggak nyasar ke buku lama.`;
+
+  bukaModalGas(msg);
+  setGasCancelButtonLocked(true);
+  return true;
+}
+window.enforceDay26GasModalOnEntry = enforceDay26GasModalOnEntry;
+
 function getGasCyclePeriod(dateObj = new Date()) {
   const year = dateObj.getFullYear();
-  const month = dateObj.getMonth(); // 0-11
+  const month = dateObj.getMonth();
   const day = dateObj.getDate();
 
-  // Tanggal >= 26 buka buku baru masuk ke periode bulan berikutnya
   const target = (day >= 26)
     ? new Date(year, month + 1, 1)
     : new Date(year, month, 1);
@@ -42,12 +81,11 @@ function ensureGasCycleBaseline() {
   if (!savedPeriod) {
     localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, currentPeriod);
     localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, currentUrl);
-    localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "true");
+    localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, needsDay26GasLock() ? "false" : "true");
     return;
   }
 
   if (savedPeriod !== currentPeriod) {
-    // Siklus baru terdeteksi (misal 2026-12 -> 2027-01): simpan URL lama sebagai previousGasUrl
     const prevCandidate = (savedPrevUrl && savedPrevUrl.trim() !== "") ? savedPrevUrl.trim() : currentUrl;
     localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, prevCandidate);
     localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, currentPeriod);
@@ -64,8 +102,7 @@ function checkGasCycleGuard() {
   const lockedForCycle = localStorage.getItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE) === "true";
 
   const isSameAsPrev = Boolean(prevUrl && activeUrl === prevUrl);
-  const isDefaultStale = activeUrl === DEFAULT_GAS_URL && period !== "2026-12";
-  const needsRotation = !isValidGasUrl(activeUrl) || (!lockedForCycle && (isSameAsPrev || isDefaultStale));
+  const needsRotation = !isValidGasUrl(activeUrl) || needsDay26GasLock() || (!lockedForCycle && isSameAsPrev);
 
   return {
     allowed: !needsRotation,
@@ -74,7 +111,7 @@ function checkGasCycleGuard() {
     prevUrl,
     reason: !isValidGasUrl(activeUrl)
       ? "EMPTY_OR_INVALID_URL"
-      : (isSameAsPrev || isDefaultStale ? "STALE_PREVIOUS_CYCLE_URL" : "OK")
+      : (needsDay26GasLock() || isSameAsPrev ? "STALE_PREVIOUS_CYCLE_URL" : "OK")
   };
 }
 
@@ -98,6 +135,7 @@ function triggerGasCycleBlock(guardStatus, contextLabel = "EXECUTE") {
   );
 
   bukaModalGas(msg);
+  if (needsDay26GasLock()) setGasCancelButtonLocked(true);
 }
 
 Object.defineProperty(window, "WEB_APP_URL", {
@@ -118,8 +156,8 @@ async function syncGasUrlFromCloud() {
       if (!localUrl) {
         localStorage.setItem(GAS_STORAGE_KEYS.URL, normalized);
         localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, normalized);
-        localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "true");
-      } else if (localUrl !== normalized && lockedForCycle) {
+        localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, needsDay26GasLock() ? "false" : "true");
+      } else if (localUrl !== normalized && lockedForCycle && !needsDay26GasLock()) {
         localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, localUrl);
         localStorage.setItem(GAS_STORAGE_KEYS.URL, normalized);
         console.log("✅ Link GAS berhasil disinkronkan dari Cloud:", normalized);
@@ -921,12 +959,17 @@ function bukaModalGas(customAlertMsg = "") {
   if (modal && input) {
     input.value = getGasUrl();
     renderGasCycleMetaUI(customAlertMsg);
+    setGasCancelButtonLocked(needsDay26GasLock());
     modal.style.display = "flex";
     setTimeout(() => input.focus(), 50);
   }
 }
 
 function tutupModalGas() {
+  if (needsDay26GasLock()) {
+    showCustomToastNotification("Tanggal 26 wajib simpan link GAS baru dulu ya!", "#f43f5e");
+    return;
+  }
   const modal = document.getElementById("modal-gas-config");
   if (modal) modal.style.display = "none";
 }
@@ -949,8 +992,7 @@ async function simpanGasUrl() {
   const prevUrl = (localStorage.getItem(GAS_STORAGE_KEYS.PREV_URL) || "").trim();
   const lockedForCycle = localStorage.getItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE) === "true";
 
-  // Pada siklus baru (belum di-unlock), blokir jika URL masih sama dengan endpoint bulan lalu
-  if (!lockedForCycle && (newUrl === oldUrl || (prevUrl && newUrl === prevUrl))) {
+  if ((!lockedForCycle || needsDay26GasLock()) && (newUrl === oldUrl || (prevUrl && newUrl === prevUrl))) {
     const lockMsg = `[ROOT@NOVAN // CYCLE_LOCK] Link GAS masih sama dengan siklus sebelumnya (${currentPeriod}). Tempelin link GAS bulan baru dulu ya!`;
     renderGasCycleMetaUI(lockMsg);
     showCustomToastNotification("Link GAS belum diganti dari siklus bulan lalu!", "#f43f5e");
@@ -961,9 +1003,13 @@ async function simpanGasUrl() {
   localStorage.setItem(GAS_STORAGE_KEYS.URL, newUrl);
   localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, currentPeriod);
   localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "true");
+  localStorage.setItem(GAS_DATE_UNLOCKED_KEY, getTodayDateKey());
   localStorage.setItem("GUDANG_REFRESH_BYPASS", "true");
 
-  tutupModalGas();
+  setGasCancelButtonLocked(false);
+  const modal = document.getElementById("modal-gas-config");
+  if (modal) modal.style.display = "none";
+
   showCustomToastNotification(
     `[OK] Uplink GAS periode ${currentPeriod} terkunci. Jalur aman, silakan gas proses.`,
     "#22c55e"
@@ -1012,7 +1058,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (typeof showNxToast === "function") {
         showNxToast(`[OK] Uplink GAS periode ${getGasCyclePeriod()} terkunci. Jalur aman, silakan gas proses.`, "✅");
       }
-    }, 400);
+      if (typeof enforceDay26GasModalOnEntry === "function") enforceDay26GasModalOnEntry();
+    }, 350);
   }
 });
 
