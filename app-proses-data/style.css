@@ -306,6 +306,7 @@ textarea {
 textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15); }
 [data-theme="stitch"] textarea:focus { border-color: #fb7185; box-shadow: 0 0 0 4px rgba(251, 113, 133, 0.2); }
 
+/* KUNCI POSISI & UKURAN TOMBOL EXECUTE BIAR TIDAK GESER SAAT LOG JALAN */
 .btn-process-glow {
   position: relative !important;
   display: flex !important;
@@ -321,15 +322,16 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   cursor: pointer !important;
   overflow: hidden !important;
   transform: translateZ(0);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: box-shadow 0.3s ease;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
-  width: auto !important;
-  min-width: 200px !important;
+  width: 240px !important;
+  min-width: 240px !important;
   max-width: 100% !important;
+  height: 50px !important;
+  min-height: 50px !important;
   margin: 12px auto !important;
-  min-height: 48px !important;
   box-sizing: border-box !important;
-  flex-shrink: 0;
+  flex-shrink: 0 !important;
 }
 
 .btn-process-glow::before {
@@ -357,8 +359,18 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="stitch"] .btn-process-glow::after { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important; }
 [data-theme="stitch"] .btn-process-glow:hover::after { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%) !important; }
 
-.btn-content { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 12px 30px; }
-#btnText { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: #ffffff; }
+.btn-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 24px;
+  white-space: nowrap;
+}
+#btnText { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: #ffffff; white-space: nowrap; }
 #btnText i { font-size: 15px; color: #34d399; transition: transform 0.3s ease; }
 [data-theme="stitch"] #btnText i { color: #fde047; }
 
@@ -366,10 +378,10 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 
 @keyframes rotateBorder { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-.btn-process-glow:hover { transform: translateY(-2px) translateZ(0) !important; box-shadow: 0 0 25px rgba(52, 211, 153, 0.4) !important; }
-.btn-process-glow:hover::after { background: #0f1a36 !important; }
-.btn-process-glow:hover #btnText i { transform: scale(1.15) rotate(10deg); }
-.btn-process-glow:active { transform: translateY(0) scale(0.97) translateZ(0) !important; }
+.btn-process-glow:hover:not(:disabled) { box-shadow: 0 0 25px rgba(52, 211, 153, 0.4) !important; }
+.btn-process-glow:hover:not(:disabled)::after { background: #0f1a36 !important; }
+.btn-process-glow:hover:not(:disabled) #btnText i { transform: scale(1.15) rotate(10deg); }
+.btn-process-glow:active:not(:disabled) { box-shadow: 0 2px 12px rgba(52, 211, 153, 0.25) !important; }
 
 .bouncing-dots {
   display: inline-flex;
@@ -561,7 +573,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   text-shadow: none;
 }
 
-/* Teks status hijau ala terminal hacker (tanpa menimpa warna tag/command) */
 #log .termux-log-body,
 #log .termux-log-body span,
 .kali-sys-writer-lines .kali-sys-line,
