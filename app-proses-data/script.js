@@ -1072,11 +1072,11 @@ function clearGasInput() {
 // 💻 POPUP TERMINAL ALA HACKER (TYPEWRITER SMOOTH)
 // ==========================================
 const HACKER_POPUP_MSG =
-`[CONNECTION ESTABLISHED :: ROOT@NOVAN]
-Greetings, Nuhsantara Team. Your workspace is now unlocked and secured.
-All SPX & TTS data pipelines are primed for batch processing.
-Drop your daily report into the console, double-check every line, and trigger EXECUTE.
-Let's clear today's queue with zero errors.`;
+`[KONEKSI TERBENTUK :: ROOT@NOVAN]
+Salam, Tim Nuhsantara. Ruang kerja Anda kini telah dibuka dan diamankan.
+Seluruh alur data SPX & TTS telah disiapkan untuk pemrosesan berkelompok (batch processing).
+Masukkan laporan harian Anda ke dalam konsol, periksa kembali setiap barisnya, lalu jalankan perintah EXECUTE.
+Mari selesaikan antrean hari ini tanpa ada kesalahan sedikit pun.`;
 
 let hackerPopupTimer = null;
 
