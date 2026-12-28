@@ -88,7 +88,10 @@ function triggerGasCycleBlock(guardStatus, contextLabel = "EXECUTE") {
   const msg = getThemeLockMessage(`CYCLE_LOCK_${guardStatus.period}`);
   const logDiv = document.getElementById("log"), logTextSpan = document.getElementById("logText");
   if (logDiv) logDiv.style.display = "block";
-  if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine(`<span style="color:#f43f5e;font-weight:700;">[${escapeHtml(contextLabel)}]</span> ${escapeHtml(msg)}`, "~/gas-guard");
+  if (logTextSpan) {
+    logTextSpan.dataset.isStandby = "0";
+    logTextSpan.innerHTML += formatTermuxLogLine(`<span style="color:#f43f5e;font-weight:700;">[${escapeHtml(contextLabel)}]</span> ${escapeHtml(msg)}`, "~/gas-guard");
+  }
   scrollLogToBottom(logDiv);
   showCustomToastNotification(`CYCLE_LOCK ${guardStatus.period}: Ganti link GAS bulan baru dulu ya!`, "#f43f5e");
   bukaModalGas(msg);
@@ -123,7 +126,7 @@ let currentDownloadUrl = "";
 const SCRIPT_URL_REKAPAN = "https://script.google.com/macros/s/AKfycbzLud58sY-o4azbshEww7-JSXCLoZ2sbmALaS2z6aRhmT-Q_vvXCzlDn4NqzBCedZpS/exec";
 
 // ==========================================
-// 🎨 TEMA DARK / LIGHT / STITCH / GLASS + FULL COPY SYNC
+// 🎨 TEMA DARK / LIGHT / STITCH / GLASS + FULL COPY & LOG SYNC
 // ==========================================
 const THEME_ORDER = ["dark", "light", "stitch", "glass"];
 const DEFAULT_ROOT_COPY = {};
@@ -147,6 +150,8 @@ const THEME_COPY = {
     executeLabel: '<i class="fa-solid fa-bolt-lightning"></i> EXECUTE',
     analyticsHeader: "[ ROOT@NOVAN // LIVE_ANALYTICS ]",
     footerBar: "[ ROOT@NOVAN // FOOTER_TTY ]",
+    logPath: "~/proses-data",
+    logStandby: "Menunggu masukan data transaksi gudang...",
     popupMsg:
 `[KONEKSI TERBENTUK :: ROOT@NOVAN]
 Salam, Tim Nuhsantara. Ruang kerja Anda kini telah dibuka dan diamankan.
@@ -172,6 +177,8 @@ Mari selesaikan antrean hari ini tanpa ada kesalahan sedikit pun.`
     executeLabel: '<i class="fa-solid fa-paw"></i> GAS PROSES',
     analyticsHeader: "🌺 Live Analytics • Ohana Board",
     footerBar: "💙 Ohana Means Family • Gudang Nuhsantara",
+    logPath: "~/ohana-gudang",
+    logStandby: "Menunggu resi masuk, Stitch siap bantu!",
     popupMsg:
 `[OHANA TERHUBUNG :: EXPERIMENT 626]
 Aloha, Tim Nuhsantara! Portal Ohana siap bantu beresin antrean paket hari ini.
@@ -196,10 +203,45 @@ Ohana means family — nggak ada resi yang tertinggal!`
     executeLabel: '<i class="fa-solid fa-play"></i> Proses Data',
     analyticsHeader: "Live Analytics Workspace",
     footerBar: "Gudang Nuhsantara • Cloud Portal",
+    logPath: "~/workspace",
+    logStandby: "Menunggu data transaksi Shopee & TikTok Shop untuk diproses.",
     popupMsg:
 `[WORKSPACE TERHUBUNG]
 Ruang kerja Gudang Nuhsantara siap digunakan.
 Tempel data transaksi SPX & TTS, periksa kelengkapan baris, lalu jalankan Proses Data.`
+  }
+};
+
+const THEME_LOG_LINES = {
+  root: {
+    portal: [
+      { tag: "[BOOT]", cls: "kali-sys-tag-boot", text: "init tty1 on /dev/pts/0" },
+      { tag: "[PROJ]", cls: "kali-sys-tag-net", text: "loading Gudang Nuhsantara // modul proses-data (SPX & TTS)" },
+      { tag: "[AUTH]", cls: "kali-sys-tag-auth", text: "pam_unix(sudo:auth): waiting for operator_id" },
+      { tag: "[READY]", cls: "kali-sys-tag-ok", text: "await sudo escalation to unlock shell" }
+    ],
+    bootCmd: "uname -srm && id -un",
+    bootOut: "Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN"
+  },
+  stitch: {
+    portal: [
+      { tag: "[OHANA]", cls: "kali-sys-tag-boot", text: "Menyiapkan portal ceria Experiment 626..." },
+      { tag: "[MODUL]", cls: "kali-sys-tag-net", text: "Memuat jalur resi Shopee & TikTok" },
+      { tag: "[OPERATOR]", cls: "kali-sys-tag-auth", text: "Siapa nama Ohana yang jaga hari ini?" },
+      { tag: "[SIAP]", cls: "kali-sys-tag-ok", text: "Yuk masuk dan beresin paket!" }
+    ],
+    bootCmd: "ohana --check-queue",
+    bootOut: "Ohana workspace siap • jalur SPX & TTS aktif"
+  },
+  glass: {
+    portal: [
+      { tag: "[SESI]", cls: "kali-sys-tag-boot", text: "Menyiapkan workspace kaca Gudang Nuhsantara..." },
+      { tag: "[MODUL]", cls: "kali-sys-tag-net", text: "Memuat antarmuka Proses Data (Shopee & TikTok Shop)" },
+      { tag: "[OPERATOR]", cls: "kali-sys-tag-auth", text: "Menunggu input nama petugas aktif" },
+      { tag: "[SIAP]", cls: "kali-sys-tag-ok", text: "Silakan masuk ke workspace" }
+    ],
+    bootCmd: "workspace --status",
+    bootOut: "Sesi cloud siap • antrean sinkronisasi aktif"
   }
 };
 
@@ -213,11 +255,29 @@ function captureDefaultRootCopy() {
   if (Object.keys(DEFAULT_ROOT_COPY).length > 0) return;
   const shellBadge = document.getElementById("portal-shell-badge");
   const hintEl = document.getElementById("portal-status-hint");
-  const logText = document.getElementById("logText");
   DEFAULT_ROOT_COPY.portalShellBadge = shellBadge ? shellBadge.textContent : "SHELL: INITIALIZING";
   DEFAULT_ROOT_COPY.portalHint = hintEl ? hintEl.textContent : "TTY1 :: LOCKED_UNTIL_EOF";
-  DEFAULT_ROOT_COPY.logText = logText ? logText.innerHTML : "";
 }
+
+function syncGlassAndMeterBars(percent) {
+  const blockBar = document.getElementById("boot-block-bar");
+  if (blockBar) {
+    const rawPct = typeof percent === "number"
+      ? percent
+      : parseFloat(document.getElementById("boot-progress-fill")?.dataset?.percent || "0");
+    const clamped = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+    blockBar.style.setProperty("--boot-pct", `${clamped}%`);
+  }
+  document.querySelectorAll(".tui-meter-row").forEach((row) => {
+    const bar = row.querySelector(".tui-meter-bar");
+    const val = row.querySelector(".tui-meter-val");
+    if (bar && val) {
+      const n = parseInt(val.textContent, 10);
+      if (!Number.isNaN(n)) bar.style.setProperty("--meter-pct", `${Math.max(0, Math.min(100, n))}%`);
+    }
+  });
+}
+window.syncGlassAndMeterBars = syncGlassAndMeterBars;
 
 function applyThemeCopy(theme) {
   captureDefaultRootCopy();
@@ -275,12 +335,41 @@ function applyThemeCopy(theme) {
   }
 }
 
+function syncThemeTextsEverywhere(theme = document.documentElement.getAttribute("data-theme") || "dark") {
+  applyThemeCopy(theme);
+  syncGlassAndMeterBars();
+
+  const pack = THEME_LOG_LINES[theme] || THEME_LOG_LINES.root;
+  const copy = getThemeCopySet(theme);
+
+  const portalBox = document.getElementById("kaliSysWriterLines");
+  if (portalBox && portalBox.dataset.renderedOnce === "1") {
+    portalBox.innerHTML = pack.portal
+      .map((item) => `<div class="kali-sys-line"><span class="${item.cls}">${escapeHtml(item.tag)}</span> <span style="color:#e2e8f0;">${escapeHtml(item.text)}</span></div>`)
+      .join("");
+  }
+
+  const cliConsole = document.getElementById("kali-cli-console");
+  if (cliConsole && !window.__bootRunning) {
+    const firstCmd = cliConsole.querySelector(".termux-prompt-cmd span:last-child");
+    const firstOut = cliConsole.querySelector(".tui-line[style*='padding-left']");
+    if (firstCmd) firstCmd.textContent = pack.bootCmd;
+    if (firstOut) firstOut.textContent = pack.bootOut;
+  }
+
+  const logText = document.getElementById("logText");
+  if (logText && logText.dataset.isStandby !== "0") {
+    logText.dataset.isStandby = "1";
+    logText.innerHTML = formatTermuxLogLine(escapeHtml(copy.logStandby), copy.logPath);
+  }
+}
+
 function setTheme(theme) {
   const validTheme = THEME_ORDER.includes(theme) ? theme : "dark";
   document.documentElement.setAttribute("data-theme", validTheme);
   localStorage.setItem("gudang_theme", validTheme);
   updateThemeButtonUI(validTheme);
-  applyThemeCopy(validTheme);
+  syncThemeTextsEverywhere(validTheme);
 }
 function cycleTheme() {
   const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
@@ -307,6 +396,8 @@ function updateThemeButtonUI(theme) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const portalBox = document.getElementById("kaliSysWriterLines");
+  if (portalBox) portalBox.dataset.renderedOnce = "1";
   setTheme(localStorage.getItem("gudang_theme") || "dark");
 });
 
@@ -432,14 +523,15 @@ function renderDotsLoaderHtml(labelText, color = "#34d399") {
 function escapeHtml(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-function formatTermuxLogLine(messageHtml, pathLabel = "~/proses-data") {
+function formatTermuxLogLine(messageHtml, pathLabel) {
   const timeStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
   const t = document.documentElement.getAttribute("data-theme") || "dark";
   const ps1 = t === "stitch" ? "OHANA@626" : (t === "glass" ? "WORKSPACE" : "ROOT@NOVAN");
+  const resolvedPath = pathLabel || (t === "stitch" ? "~/ohana-gudang" : (t === "glass" ? "~/workspace" : "~/proses-data"));
   return `
     <div class="termux-log-block">
       <div class="termux-log-header">
-        <span class="termux-log-ps1">[${ps1}]-[${pathLabel}]</span>
+        <span class="termux-log-ps1">[${ps1}]-[${resolvedPath}]</span>
         <span class="termux-log-time">[${timeStr}]</span>
       </div>
       <div class="termux-log-body">
@@ -475,7 +567,10 @@ async function processData() {
   if (btn) btn.disabled = true;
   if (btnText) btnText.innerHTML = renderDotsLoaderHtml("Memproses", "#34d399");
   if (logDiv) logDiv.style.display = "block";
-  if (logTextSpan) logTextSpan.innerHTML = formatTermuxLogLine("Menghubungkan ke Cloud Database Google Drive...");
+  if (logTextSpan) {
+    logTextSpan.dataset.isStandby = "0";
+    logTextSpan.innerHTML = formatTermuxLogLine("Menghubungkan ke Cloud Database Google Drive...", copy.logPath);
+  }
   scrollLogToBottom(logDiv);
 
   try {
@@ -490,18 +585,19 @@ async function processData() {
     clearTimeout(timeoutId);
     const res = JSON.parse(await response.text());
     if (res.status === "success") {
-      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Respon sukses diterima dari server pusat.");
+      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Respon sukses diterima dari server pusat.", copy.logPath);
       scrollLogToBottom(logDiv);
       const now = new Date();
       const formattedSyncTime = `${now.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} - ${now.toLocaleTimeString("id-ID", { hour12: false })} WIB`;
       localStorage.setItem("gudang_last_sync", formattedSyncTime);
       updateLastSyncDisplay(formattedSyncTime);
-      const messageLines = res.message ? res.message.split("\n") : [];
+      const messageLines = res.message ? res.message.split("\n").filter(Boolean) : [];
+      const processedCount = Number(res.processedCount ?? res.total ?? messageLines.length);
       textarea.value = "";
       if (rowCounter) rowCounter.innerHTML = '<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data';
       playSuccessSound();
-      addCumulativeTotal(messageLines.length);
-      recordAnalyticsData(messageLines.length, res.skuStats, channelCounts);
+      addCumulativeTotal(processedCount);
+      recordAnalyticsData(processedCount, res.skuStats, channelCounts);
       currentDownloadUrl = res.downloadUrl || res.fileUrl || res.spreadsheetUrl || "";
       window.globalServerResponse = res;
       setTimeout(() => {
@@ -511,7 +607,7 @@ async function processData() {
       }, 900);
     } else throw new Error(res.message || "Gagal memproses.");
   } catch (error) {
-    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Error: " + escapeHtml(error.message));
+    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Error: " + escapeHtml(error.message), copy.logPath);
     scrollLogToBottom(logDiv);
     showCustomAlert("Terjadi Kesalahan: " + error.message, "");
   }
@@ -533,13 +629,27 @@ function closeCustomAlert() { const modal = document.getElementById("customAlert
 async function downloadExcelWithProgress() {
   const targetUrl = currentDownloadUrl || (window.globalServerResponse && window.globalServerResponse.downloadUrl) || "";
   if (!targetUrl) { closeCustomAlert(); return; }
-  const res = await fetch(targetUrl);
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = `TRANSAKSI GUDANG ${getTodayDateKey()}.xlsx`;
-  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  closeCustomAlert();
+  const downloadBtn = document.getElementById("downloadBtn");
+  const bar = document.getElementById("downloadProgressBar");
+  if (downloadBtn) downloadBtn.disabled = true;
+  if (bar) bar.style.width = "45%";
+  try {
+    const res = await fetch(targetUrl);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (bar) bar.style.width = "85%";
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `TRANSAKSI GUDANG ${getTodayDateKey()}.xlsx`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    if (bar) bar.style.width = "100%";
+    closeCustomAlert();
+  } catch (err) {
+    showCustomToastNotification("Gagal mengunduh file: " + err.message, "#ef4444");
+  } finally {
+    if (downloadBtn) downloadBtn.disabled = false;
+    setTimeout(() => { if (bar) bar.style.width = "0%"; }, 400);
+  }
 }
 
 const fadeTexts = [
@@ -566,15 +676,18 @@ function updateLastSyncDisplay(timeString) {
 }
 function playSuccessSound() {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.frequency.setValueAtTime(523.25, ctx.currentTime); osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.1);
     g.gain.setValueAtTime(0.1, ctx.currentTime); osc.connect(g); g.connect(ctx.destination);
     osc.start(); osc.stop(ctx.currentTime + 0.25);
+    osc.onended = () => ctx.close().catch(() => {});
   } catch (e) {}
 }
 function getCumulativeTotal() { return parseInt(localStorage.getItem("gudang_total_alltime") || "0", 10); }
-function addCumulativeTotal(n) { localStorage.setItem("gudang_total_alltime", getCumulativeTotal() + n); renderCumulativeCounter(); }
+function addCumulativeTotal(n) { localStorage.setItem("gudang_total_alltime", getCumulativeTotal() + Number(n || 0)); renderCumulativeCounter(); }
 function renderCumulativeCounter() {
   const badge = document.getElementById("dailyCounterBadge");
   if (badge) badge.innerHTML = `<i class="fa-solid fa-box-archive" style="margin-right: 5px; color: #38bdf8;"></i> Total: ${getCumulativeTotal().toLocaleString()} paket`;
@@ -608,12 +721,23 @@ async function kirimAksiPendingCancel(actionType) {
   if (!guardStatus.allowed) { triggerGasCycleBlock(guardStatus, `ACTION_${actionType.toUpperCase()}`); return; }
   const inputEl = document.getElementById("inputNoTrx"), noTransaksi = inputEl ? inputEl.value.trim() : "";
   if (!noTransaksi) return;
-  const response = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: actionType, noTransaksi, cyclePeriod: guardStatus.period }) });
-  const res = JSON.parse(await response.text());
-  if (res.status === "success") {
-    const listLog = document.getElementById("listLogPending");
-    if (listLog) listLog.innerHTML += `<li><b>[${actionType.toUpperCase()}]</b> ${escapeHtml(noTransaksi)}</li>`;
-    if (inputEl) inputEl.value = "";
+  const btnP = document.getElementById("btnSetPending"), btnC = document.getElementById("btnSetCancel");
+  if (btnP) btnP.disabled = true;
+  if (btnC) btnC.disabled = true;
+  try {
+    const response = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: actionType, noTransaksi, cyclePeriod: guardStatus.period }) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const res = JSON.parse(await response.text());
+    if (res.status === "success") {
+      const listLog = document.getElementById("listLogPending");
+      if (listLog) listLog.innerHTML += `<li><b>[${actionType.toUpperCase()}]</b> ${escapeHtml(noTransaksi)}</li>`;
+      if (inputEl) inputEl.value = "";
+    } else throw new Error(res.message || "Gagal memperbarui status.");
+  } catch (err) {
+    showCustomToastNotification("Gagal kirim aksi: " + err.message, "#ef4444");
+  } finally {
+    if (btnP) btnP.disabled = false;
+    if (btnC) btnC.disabled = false;
   }
 }
 
