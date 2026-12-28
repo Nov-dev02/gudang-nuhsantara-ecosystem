@@ -97,12 +97,15 @@ function triggerGasCycleBlock(guardStatus, contextLabel = "EXECUTE") {
   bukaModalGas(msg);
   if (needsDay26GasLock()) setGasCancelButtonLocked(true);
 }
-Object.defineProperty(window, "WEB_APP_URL", { get: function() { return getGasUrl(); }, configurable: true });
+if (!Object.getOwnPropertyDescriptor(window, "WEB_APP_URL")) {
+  Object.defineProperty(window, "WEB_APP_URL", { get: function() { return getGasUrl(); }, configurable: true });
+}
 
 async function syncGasUrlFromCloud() {
   ensureGasCycleBaseline();
   try {
-    const res = await fetch(`${FIREBASE_CONFIG_URL}?t=${Date.now()}`);
+    const res = await fetch(`${FIREBASE_CONFIG_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const cloudUrl = await res.json();
     if (cloudUrl && typeof cloudUrl === "string" && isValidGasUrl(cloudUrl.trim())) {
       const normalized = cloudUrl.trim();
@@ -334,6 +337,7 @@ function applyThemeCopy(theme) {
     setText("portal-status-hint", DEFAULT_ROOT_COPY.portalHint);
   }
 }
+window.applyThemeCopy = applyThemeCopy;
 
 function syncThemeTextsEverywhere(theme = document.documentElement.getAttribute("data-theme") || "dark") {
   applyThemeCopy(theme);
@@ -371,6 +375,8 @@ function setTheme(theme) {
   updateThemeButtonUI(validTheme);
   syncThemeTextsEverywhere(validTheme);
 }
+window.setTheme = setTheme;
+
 function cycleTheme() {
   const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
   setTheme(THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length]);
@@ -583,7 +589,8 @@ async function processData() {
       signal: controller.signal
     });
     clearTimeout(timeoutId);
-    const res = JSON.parse(await response.text());
+    const rawText = await response.text();
+    const res = JSON.parse(rawText);
     if (res.status === "success") {
       if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Respon sukses diterima dari server pusat.", copy.logPath);
       scrollLogToBottom(logDiv);
@@ -747,9 +754,13 @@ function closeDeveloperModal() { const m = document.getElementById("developerMod
 async function ambilDanPasteRekapan(btn) {
   if (btn) btn.disabled = true;
   try {
-    const res = await (await fetch(SCRIPT_URL_REKAPAN)).json();
+    const resp = await fetch(SCRIPT_URL_REKAPAN);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const res = await resp.json();
     const ta = document.getElementById("shopeeData");
     if (ta && Array.isArray(res.transactions)) { ta.value = res.transactions.join("\n"); updateRowCounter(); }
+  } catch (err) {
+    showCustomToastNotification("Gagal sync rekapan: " + err.message, "#ef4444");
   } finally { if (btn) btn.disabled = false; }
 }
 async function refreshAplikasi() { window.location.reload(); }
@@ -769,7 +780,8 @@ function bukaModalGas(customAlertMsg = "") {
 function tutupModalGas() { if (needsDay26GasLock()) return; const m = document.getElementById("modal-gas-config"); if (m) m.style.display = "none"; }
 async function simpanGasUrl() {
   const input = document.getElementById("input-gas-url"); if (!input) return;
-  const newUrl = input.value.trim(); if (!isValidGasUrl(newUrl)) return;
+  const newUrl = input.value.trim();
+  if (!isValidGasUrl(newUrl)) { showCustomToastNotification("Format URL GAS tidak valid!", "#ef4444"); return; }
   const oldUrl = getGasUrl(), period = getGasCyclePeriod();
   localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, oldUrl);
   localStorage.setItem(GAS_STORAGE_KEYS.URL, newUrl);
@@ -778,196 +790,254 @@ async function simpanGasUrl() {
   localStorage.setItem(GAS_DATE_UNLOCKED_KEY, getTodayDateKey());
   localStorage.setItem("GUDANG_REFRESH_BYPASS", "true");
   try { await fetch(FIREBASE_CONFIG_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newUrl) }); } catch (e) {}
-  window.location.reload();
+  setGasCancelButtonLocked(false);
+  const modal = document.getElementById("modal-gas-config"); if (modal) modal.style.display = "none";
+  showCustomToastNotification(`Link GAS diperbarui untuk periode ${period}!`, "#22c55e");
 }
 function clearGasInput() { const i = document.getElementById("input-gas-url"); if (i) { i.value = ""; i.focus(); } }
 
-function showCustomToastNotification(message, borderColor = "#38bdf8") {
-  let container = document.getElementById("global-toast-wrapper");
-  if (!container) { container = document.createElement("div"); container.id = "global-toast-wrapper"; container.style.cssText = "position:fixed;top:25px;left:0;width:100%;display:flex;justify-content:center;z-index:2147483647;pointer-events:none;"; document.body.appendChild(container); }
-  container.innerHTML = `<div style="background:rgba(15,23,42,0.96);border:2px solid ${borderColor};color:#f8fafc;padding:12px 22px;border-radius:12px;font-family:monospace;font-size:13.5px;">${escapeHtml(message)}</div>`;
-  setTimeout(() => { if (container) container.innerHTML = ""; }, 3200);
+function showCustomToastNotification(msg, borderColor = "#38bdf8") {
+  let c = document.getElementById("toast-container");
+  if (!c) { c = document.createElement("div"); c.id = "toast-container"; document.body.appendChild(c); }
+  const t = document.createElement("div");
+  t.style.cssText = `background:rgba(15,23,42,0.96);color:#f8fafc;border:1px solid ${borderColor};padding:12px 18px;border-radius:10px;font-family:monospace;font-size:13px;box-shadow:0 10px 25px rgba(0,0,0,0.45);pointer-events:auto;`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 300); }, 3200);
 }
 
-let hackerPopupTimer = null;
-function showHackerPopup(customText) {
-  const popup = document.getElementById("nx-hacker-popup"), textEl = document.getElementById("nx-hacker-popup-text");
-  if (!popup || !textEl) return;
-  const copy = getThemeCopySet(document.documentElement.getAttribute("data-theme") || "dark");
-  const msg = customText || copy.popupMsg;
-  if (hackerPopupTimer) clearTimeout(hackerPopupTimer);
-  popup.style.display = "block";
-  requestAnimationFrame(() => { popup.style.opacity = "1"; popup.style.transform = "translate(-50%, 0) scale(1)"; });
-  textEl.textContent = "";
-  let idx = 0;
-  function step() {
-    if (idx < msg.length) { textEl.textContent += msg.charAt(idx++); hackerPopupTimer = setTimeout(step, 26); }
+const NX_PIN_KEY = "NX_SUPER_PIN", NX_TOKEN_STORAGE_KEY = "NX_MASTER_TOKEN", DEFAULT_NX_PIN = "2026";
+let nxCountdownInterval = null, nxSecretClickCount = 0, nxSecretClickTimer = null;
+
+function bukaModalNxAdmin() {
+  const m = document.getElementById("modal-nx-admin"), p = document.getElementById("nx-pin-step"), s = document.getElementById("nx-panel-step"), i = document.getElementById("inputNxPin"), e = document.getElementById("nxPinError");
+  if (!m) return;
+  if (p) p.style.display = "block"; if (s) s.style.display = "none"; if (e) e.style.display = "none";
+  if (i) { i.value = ""; setTimeout(() => i.focus(), 100); }
+  m.style.display = "flex";
+}
+function tutupModalNxAdmin() { const m = document.getElementById("modal-nx-admin"); if (m) m.style.display = "none"; if (nxCountdownInterval) clearInterval(nxCountdownInterval); }
+function verifikasiNxPin() {
+  const i = document.getElementById("inputNxPin"), e = document.getElementById("nxPinError");
+  if (!i) return;
+  if (i.value.trim() === (localStorage.getItem(NX_PIN_KEY) || DEFAULT_NX_PIN)) {
+    if (e) e.style.display = "none";
+    document.getElementById("nx-pin-step").style.display = "none";
+    document.getElementById("nx-panel-step").style.display = "block";
+    renderNxPanelData();
+  } else if (e) e.style.display = "block";
+}
+function renderNxPanelData() {
+  const badge = document.getElementById("nxStatusBadge"), exp = document.getElementById("nxExpiryText"), cd = document.getElementById("nxCountdownText"), inp = document.getElementById("inputPanelNxToken");
+  const raw = localStorage.getItem(NX_TOKEN_STORAGE_KEY) || (window.NX_GUARD && window.NX_GUARD.getToken ? window.NX_GUARD.getToken() : "") || "";
+  if (inp) inp.value = raw;
+  let expiryMs = null;
+  if (raw.includes(".")) {
+    try { const p = JSON.parse(atob(raw.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))); if (p && p.exp) expiryMs = Number(p.exp); } catch (e) {}
   }
-  hackerPopupTimer = setTimeout(step, 180);
+  const update = () => {
+    if (!expiryMs) { if (badge) { badge.textContent = "NO TOKEN"; badge.style.color = "#f59e0b"; } if (exp) exp.textContent = "Belum terpasang"; if (cd) cd.textContent = "-"; return; }
+    const rem = expiryMs - Date.now();
+    if (exp) exp.textContent = new Date(expiryMs).toLocaleString("id-ID");
+    if (rem <= 0) { if (badge) { badge.textContent = "EXPIRED"; badge.style.color = "#ef4444"; } if (cd) cd.textContent = "00:00:00"; }
+    else {
+      if (badge) { badge.textContent = "AKTIF"; badge.style.color = "#22c55e"; }
+      const d = Math.floor(rem / 86400000), h = Math.floor((rem % 86400000) / 3600000), m = Math.floor((rem % 3600000) / 60000), s = Math.floor((rem % 60000) / 1000);
+      if (cd) cd.textContent = `${d}h ${h}j ${m}m ${s}d`;
+    }
+  };
+  update(); if (nxCountdownInterval) clearInterval(nxCountdownInterval); nxCountdownInterval = setInterval(update, 1000);
 }
+function simpanTokenDariPanel() {
+  const inp = document.getElementById("inputPanelNxToken"), tok = inp ? inp.value.trim() : "";
+  if (!tok) return;
+  localStorage.setItem(NX_TOKEN_STORAGE_KEY, tok);
+  if (window.NX_GUARD && typeof window.NX_GUARD.setToken === "function") window.NX_GUARD.setToken(tok);
+  renderNxPanelData();
+  showCustomToastNotification("Token NX berhasil diperbarui!", "#22c55e");
+}
+function simulasiKunciSistem() { localStorage.removeItem(NX_TOKEN_STORAGE_KEY); tutupModalNxAdmin(); window.location.reload(); }
 
-// ==========================================
-// 📊 ANALYTICS
-// ==========================================
-const ANALYTICS_STORAGE_KEY = "gudang_analytics_v1";
-let warehouseChartInstance = null;
-function getAnalyticsStore() {
-  try { const r = JSON.parse(localStorage.getItem(ANALYTICS_STORAGE_KEY) || "{}"); return { daily: r.daily || {}, skus: r.skus || {} }; }
-  catch (e) { return { daily: {}, skus: {} }; }
+document.addEventListener("DOMContentLoaded", () => {
+  const badge = document.querySelector(".status-badge.active");
+  if (badge) {
+    badge.style.cursor = "pointer";
+    badge.addEventListener("click", () => {
+      nxSecretClickCount++; clearTimeout(nxSecretClickTimer);
+      if (nxSecretClickCount >= 5) { nxSecretClickCount = 0; bukaModalNxAdmin(); }
+      else nxSecretClickTimer = setTimeout(() => { nxSecretClickCount = 0; }, 1200);
+    });
+  }
+  const pinInput = document.getElementById("inputNxPin");
+  if (pinInput) pinInput.addEventListener("keypress", (e) => { if (e.key === "Enter") verifikasiNxPin(); });
+});
+
+// =========================================================================
+// 📊 ANALYTICS DASHBOARD + LEADERBOARD SKU
+// =========================================================================
+const ANALYTICS_STORAGE_KEY = "gn_analytics_history_v1";
+const ANALYTICS_COLLAPSED_KEY = "gn_analytics_collapsed_v1";
+let warehouseTrendChartInstance = null;
+
+function getLastNDates(n = 7) {
+  const out = [], now = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const label = d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+    out.push({ key, label });
+  }
+  return out;
 }
-function recordAnalyticsData(batchCount, skuStats, meta = {}) {
-  const store = getAnalyticsStore(), todayKey = getTodayDateKey();
-  if (!store.daily[todayKey] || typeof store.daily[todayKey] === "number") store.daily[todayKey] = { total: 0, spx: 0, tts: 0, pending: 0, cancel: 0 };
-  store.daily[todayKey].total += Number(batchCount || 0);
-  store.daily[todayKey].spx += Number(meta.spx || 0);
-  store.daily[todayKey].tts += Number(meta.tts || 0);
-  store.daily[todayKey].pending += Number(meta.pending || 0);
-  store.daily[todayKey].cancel += Number(meta.cancel || 0);
-  localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(store));
-  renderAnalyticsDashboard();
+function loadAnalyticsStore() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ANALYTICS_STORAGE_KEY) || "{}");
+    return { daily: parsed.daily || {}, skuFreq: parsed.skuFreq || {}, issues: parsed.issues || { pending: 0, cancel: 0 } };
+  } catch (e) { return { daily: {}, skuFreq: {}, issues: { pending: 0, cancel: 0 } }; }
 }
-function toggleAnalyticsPanel() {
-  const body = document.getElementById("analytics-body");
-  if (body) body.style.display = (body.style.display === "none") ? "flex" : "none";
+function saveAnalyticsStore(store) { try { localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(store)); } catch (e) {} }
+function recordAnalyticsData(processedCount, skuStats, channelCounts) {
+  const store = loadAnalyticsStore(), todayKey = getTodayDateKey();
+  const prev = store.daily[todayKey] || { spx: 0, tts: 0, total: 0 };
+  const spxAdd = Number(channelCounts?.spx || 0), ttsAdd = Number(channelCounts?.tts || 0);
+  const totalAdd = Number(processedCount || (spxAdd + ttsAdd) || 0);
+  store.daily[todayKey] = { spx: prev.spx + spxAdd, tts: prev.tts + ttsAdd, total: prev.total + totalAdd };
+  if (skuStats && typeof skuStats === "object") {
+    Object.entries(skuStats).forEach(([sku, qty]) => {
+      const k = String(sku || "").trim();
+      if (!k) return;
+      store.skuFreq[k] = (Number(store.skuFreq[k]) || 0) + (Number(qty) || 1);
+    });
+  }
+  saveAnalyticsStore(store); renderAnalyticsDashboard();
+}
+function recordIssueCount(type) {
+  const store = loadAnalyticsStore();
+  if (type === "pending") store.issues.pending = (Number(store.issues.pending) || 0) + 1;
+  if (type === "cancel") store.issues.cancel = (Number(store.issues.cancel) || 0) + 1;
+  saveAnalyticsStore(store); renderAnalyticsDashboard();
+}
+function toggleAnalyticsPanel(forceState) {
+  const body = document.getElementById("analytics-body"), icon = document.getElementById("analytics-toggle-icon"), label = document.getElementById("analytics-toggle-label");
+  if (!body) return;
+  const isCollapsed = typeof forceState === "boolean" ? forceState : (body.style.display === "none");
+  body.style.display = isCollapsed ? "flex" : "none";
+  if (icon) icon.className = isCollapsed ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down";
+  if (label) label.innerHTML = `<i id="analytics-toggle-icon" class="${isCollapsed ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down"}"></i> ${isCollapsed ? "SEMBUNYIKAN" : "TAMPILKAN"}`;
+  try { localStorage.setItem(ANALYTICS_COLLAPSED_KEY, isCollapsed ? "0" : "1"); } catch (e) {}
+}
+function renderSkuLeaderboard(skuFreq) {
+  const fastEl = document.getElementById("lb-fast-list"), slowEl = document.getElementById("lb-slow-list");
+  if (!fastEl || !slowEl) return;
+  const entries = Object.entries(skuFreq || {}).filter(([, c]) => Number(c) > 0);
+  if (!entries.length) {
+    fastEl.innerHTML = '<li style="color:#64748b;">Belum ada data eksekusi</li>';
+    slowEl.innerHTML = '<li style="color:#64748b;">Belum ada data eksekusi</li>';
+    return;
+  }
+  const sortedDesc = [...entries].sort((a, b) => b[1] - a[1]);
+  const sortedAsc = [...entries].sort((a, b) => a[1] - b[1]);
+  fastEl.innerHTML = sortedDesc.slice(0, 5).map(([sku, c]) => `<li><span class="termux-sku-tag-fast">${escapeHtml(sku)}</span> — ${c}x</li>`).join("");
+  slowEl.innerHTML = sortedAsc.slice(0, 5).map(([sku, c]) => `<li><span class="termux-sku-tag-slow">${escapeHtml(sku)}</span> — ${c}x</li>`).join("");
+}
+function renderTrendChart(days, store) {
+  const canvas = document.getElementById("warehouseTrendChart");
+  if (!canvas || typeof Chart === "undefined") return;
+  const labels = days.map(d => d.label);
+  const spxData = days.map(d => Number(store.daily[d.key]?.spx || 0));
+  const ttsData = days.map(d => Number(store.daily[d.key]?.tts || 0));
+  if (warehouseTrendChartInstance) {
+    warehouseTrendChartInstance.data.labels = labels;
+    warehouseTrendChartInstance.data.datasets[0].data = spxData;
+    warehouseTrendChartInstance.data.datasets[1].data = ttsData;
+    warehouseTrendChartInstance.update();
+    return;
+  }
+  warehouseTrendChartInstance = new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        { label: "Shopee (SPX)", data: spxData, borderColor: "#38bdf8", backgroundColor: "rgba(56, 189, 248, 0.16)", tension: 0.35, fill: true, borderWidth: 2, pointRadius: 3 },
+        { label: "TikTok (TTS)", data: ttsData, borderColor: "#4ade80", backgroundColor: "rgba(74, 222, 128, 0.12)", tension: 0.35, fill: true, borderWidth: 2, pointRadius: 3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: "#cbd5e1", font: { family: "JetBrains Mono, monospace", size: 11 } } } },
+      scales: {
+        x: { ticks: { color: "#94a3b8", font: { family: "JetBrains Mono, monospace", size: 10 } }, grid: { color: "rgba(148,163,184,0.12)" } },
+        y: { beginAtZero: true, ticks: { color: "#94a3b8", precision: 0, font: { family: "JetBrains Mono, monospace", size: 10 } }, grid: { color: "rgba(148,163,184,0.12)" } }
+      }
+    }
+  });
 }
 function renderAnalyticsDashboard() {
-  const store = getAnalyticsStore(), todayKey = getTodayDateKey();
-  const d = typeof store.daily[todayKey] === "object" ? store.daily[todayKey] : { total: 0, spx: 0, tts: 0, pending: 0, cancel: 0 };
-  const k1 = document.getElementById("kpi-today-total"), k2 = document.getElementById("kpi-channel-split"), k3 = document.getElementById("kpi-issue-count");
-  if (k1) k1.textContent = Number(d.total || 0).toLocaleString();
-  if (k2) k2.textContent = `${d.spx || 0} / ${d.tts || 0}`;
-  if (k3) k3.textContent = `${d.pending || 0} / ${d.cancel || 0}`;
-  const canvasEl = document.getElementById("warehouseTrendChart");
-  if (canvasEl && typeof Chart !== "undefined") {
-    const labels = [], spx = [], tts = [];
-    for (let i = 6; i >= 0; i--) {
-      const dt = new Date(); dt.setDate(dt.getDate() - i);
-      const k = getTodayDateKey(dt), e = store.daily[k];
-      labels.push(dt.toLocaleDateString("id-ID", { weekday: "short" }));
-      spx.push(e && typeof e === "object" ? Number(e.spx || 0) : 0);
-      tts.push(e && typeof e === "object" ? Number(e.tts || 0) : 0);
-    }
-    if (warehouseChartInstance) warehouseChartInstance.destroy();
-    warehouseChartInstance = new Chart(canvasEl, {
-      type: "bar",
-      data: { labels, datasets: [{ label: "SPX", data: spx, backgroundColor: "#38bdf8" }, { label: "TTS", data: tts, backgroundColor: "#4ade80" }] },
-      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
-    });
-  }
+  const store = loadAnalyticsStore(), days = getLastNDates(7), today = store.daily[getTodayDateKey()] || { spx: 0, tts: 0, total: 0 };
+  const totalEl = document.getElementById("kpi-today-total"), splitEl = document.getElementById("kpi-channel-split"), issueEl = document.getElementById("kpi-issue-count");
+  if (totalEl) totalEl.textContent = Number(today.total || 0).toLocaleString();
+  if (splitEl) splitEl.textContent = `${Number(today.spx || 0)} / ${Number(today.tts || 0)}`;
+  if (issueEl) issueEl.textContent = `${Number(store.issues?.pending || 0)} / ${Number(store.issues?.cancel || 0)}`;
+  renderTrendChart(days, store); renderSkuLeaderboard(store.skuFreq);
 }
 window.loadAnalyticsDashboard = renderAnalyticsDashboard;
-document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
-
-// ==========================================
-// 🐾 AMBIENT PALETTE (TERMASUK GLASS)
-// ==========================================
-const NX_AMBIENT_KEY = "gudang_ambient_mode";
-let nxAmbientCanvas = null, nxAmbientCtx = null, nxAmbientRaf = null, nxAmbientMode = "matrix", nxLastFrameAt = 0;
-let nxMatrixDrops = [], nxMatrixSpeeds = [], nxDewDrops = [], nxDewStreaks = [], nxPawPrints = [], nxPawWalker = null, nxPawSpawnAccum = 0;
-
-const MATRIX_THEME_PALETTE = {
-  dark:   { tail: "rgba(21,128,61,0.52)", body: "rgba(34,197,94,0.90)", head: "rgba(220,252,231,1)", opacity: "0.38", blend: "screen", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,1) 100%)" },
-  light:  { tail: "rgba(20,83,45,0.42)", body: "rgba(21,128,61,0.80)", head: "rgba(22,163,74,0.98)", opacity: "0.26", blend: "multiply", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.32) 0%, rgba(0,0,0,1) 100%)" },
-  stitch: { tail: "rgba(6,95,70,0.48)", body: "rgba(52,211,153,0.88)", head: "rgba(209,250,229,0.98)", opacity: "0.32", blend: "screen", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,1) 100%)" },
-  glass:  { tail: "rgba(125,211,252,0.22)", body: "rgba(186,230,253,0.45)", head: "rgba(248,250,252,0.85)", opacity: "0.22", blend: "screen", mask: "radial-gradient(ellipse 80% 58% at 50% 52%, rgba(0,0,0,0.20) 0%, rgba(0,0,0,0.75) 100%)" }
-};
-
-const DEW_THEME_PALETTE = {
-  dark:   { rim: "rgba(186,230,253,0.55)", fill: "rgba(125,211,252,0.14)", highlight: "rgba(240,249,255,0.92)", trail: "rgba(148,163,184,0.22)", opacity: "0.75", blend: "screen", mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,1) 100%)" },
-  light:  { rim: "rgba(2,132,199,0.35)", fill: "rgba(186,230,253,0.28)", highlight: "rgba(255,255,255,0.85)", trail: "rgba(100,116,139,0.18)", opacity: "0.65", blend: "normal", mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,1) 100%)" },
-  stitch: { rim: "rgba(125,211,252,0.52)", fill: "rgba(244,114,182,0.12)", highlight: "rgba(255,255,255,0.92)", trail: "rgba(186,230,253,0.24)", opacity: "0.72", blend: "screen", mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,1) 100%)" },
-  glass:  { rim: "rgba(224,242,254,0.48)", fill: "rgba(125,211,252,0.10)", highlight: "rgba(255,255,255,0.88)", trail: "rgba(186,230,253,0.18)", opacity: "0.52", blend: "screen", mask: "radial-gradient(ellipse 82% 60% at 50% 52%, rgba(0,0,0,0.26) 0%, rgba(0,0,0,0.80) 100%)" }
-};
-
-function getActiveAmbientTheme() {
-  const t = document.documentElement.getAttribute("data-theme") || "dark";
-  return MATRIX_THEME_PALETTE[t] ? t : "dark";
-}
-function getEffectiveAmbientMode() {
-  if (nxAmbientMode === "off") return "off";
-  if (getActiveAmbientTheme() === "stitch") return "paws";
-  return nxAmbientMode;
-}
-function seedMatrixDrops(w) {
-  const cols = Math.floor(w / 16);
-  nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -45);
-  nxMatrixSpeeds = Array.from({ length: Math.max(1, cols) }, () => 0.35 + Math.random() * 0.55);
-}
-function seedDewDrops(w, h) {
-  const count = Math.min(110, Math.max(40, Math.floor((w * h) / 21000)));
-  nxDewDrops = Array.from({ length: count }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1.6 + Math.random() * 5.8, vy: 0, vx: 0, sliding: false, slideChance: 0.002, alpha: 0.55 + Math.random() * 0.35, wobble: Math.random() * 6.28 }));
-  nxDewStreaks = [];
-}
-function initPawWalker(w, h) {
-  nxPawWalker = { x: w * 0.5, y: h * 0.5, angle: Math.random() * 6.28, side: 1, stepsLeft: 8, size: 13, tone: "blue" };
-  nxPawPrints = []; nxPawSpawnAccum = 0;
-}
-function ensureAmbientCanvas() {
-  if (nxAmbientCanvas) return nxAmbientCanvas;
-  const c = document.createElement("canvas");
-  c.id = "nx-ambient-canvas";
-  c.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483640;opacity:0;";
-  document.body.appendChild(c);
-  nxAmbientCanvas = c; nxAmbientCtx = c.getContext("2d");
-  const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; seedMatrixDrops(c.width); seedDewDrops(c.width, c.height); initPawWalker(c.width, c.height); };
-  resize(); window.addEventListener("resize", resize);
-  return c;
-}
-function applyAmbientThemeStyle() {
-  if (!nxAmbientCanvas) return;
-  const theme = getActiveAmbientTheme(), eff = getEffectiveAmbientMode();
-  if (eff === "off") { nxAmbientCanvas.style.opacity = "0"; return; }
-  if (eff === "paws") { nxAmbientCanvas.style.mixBlendMode = "normal"; nxAmbientCanvas.style.opacity = "0.75"; return; }
-  const p = eff === "dew" ? DEW_THEME_PALETTE[theme] : MATRIX_THEME_PALETTE[theme];
-  nxAmbientCanvas.style.mixBlendMode = p.blend; nxAmbientCanvas.style.opacity = p.opacity;
-  nxAmbientCanvas.style.webkitMaskImage = p.mask; nxAmbientCanvas.style.maskImage = p.mask;
-}
-function drawAmbientFrame(now = performance.now()) {
-  const eff = getEffectiveAmbientMode();
-  if (eff === "off" || !nxAmbientCtx || !nxAmbientCanvas) { nxAmbientRaf = null; return; }
-  const dtMs = nxLastFrameAt ? Math.min(100, Math.max(16, now - nxLastFrameAt)) : 16;
-  nxLastFrameAt = now;
-  const theme = getActiveAmbientTheme(), w = nxAmbientCanvas.width, h = nxAmbientCanvas.height;
-  nxAmbientCtx.clearRect(0, 0, w, h);
-  if (eff === "matrix") {
-    const p = MATRIX_THEME_PALETTE[theme];
-    nxAmbientCtx.font = "14px monospace";
-    for (let i = 0; i < nxMatrixDrops.length; i++) {
-      const y = nxMatrixDrops[i] * 14;
-      nxAmbientCtx.fillStyle = p.head;
-      nxAmbientCtx.fillText("01", i * 16, y);
-      nxMatrixDrops[i] = (y > h + 40) ? Math.random() * -20 : nxMatrixDrops[i] + (nxMatrixSpeeds[i] || 0.5);
-    }
-  } else if (eff === "dew") {
-    const p = DEW_THEME_PALETTE[theme];
-    nxDewDrops.forEach(d => {
-      d.y += d.sliding ? d.vy : 0;
-      if (d.r > 4.2 && !d.sliding && Math.random() < d.slideChance) { d.sliding = true; d.vy = 1.4; }
-      if (d.y > h + 20) { d.y = -10; d.sliding = false; }
-      nxAmbientCtx.beginPath(); nxAmbientCtx.fillStyle = p.fill; nxAmbientCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2); nxAmbientCtx.fill();
-    });
-  } else {
-    nxPawSpawnAccum += dtMs;
-    if (nxPawSpawnAccum > 360) {
-      nxPawSpawnAccum = 0;
-      nxPawWalker.angle += (Math.random() - 0.5) * 0.6;
-      nxPawWalker.x = (nxPawWalker.x + Math.cos(nxPawWalker.angle) * 24 + w) % w;
-      nxPawWalker.y = (nxPawWalker.y + Math.sin(nxPawWalker.angle) * 24 + h) % h;
-      nxPawPrints.push({ x: nxPawWalker.x, y: nxPawWalker.y, alpha: 0.85 });
-      if (nxPawPrints.length > 24) nxPawPrints.shift();
-    }
-    nxPawPrints.forEach(p => { p.alpha *= 0.992; nxAmbientCtx.fillStyle = `rgba(186,230,253,${p.alpha})`; nxAmbientCtx.beginPath(); nxAmbientCtx.arc(p.x, p.y, 7, 0, Math.PI * 2); nxAmbientCtx.fill(); });
-  }
-  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
-}
-function setAmbientMode(mode) {
-  nxAmbientMode = (mode === "off" || mode === "matrix" || mode === "dew") ? mode : "off";
-  localStorage.setItem(NX_AMBIENT_KEY, nxAmbientMode);
-  ensureAmbientCanvas(); applyAmbientThemeStyle();
-  if (nxAmbientRaf) cancelAnimationFrame(nxAmbientRaf);
-  if (getEffectiveAmbientMode() !== "off") nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
-}
 document.addEventListener("DOMContentLoaded", () => {
-  setAmbientMode(localStorage.getItem(NX_AMBIENT_KEY) || "matrix");
-  new MutationObserver(() => setAmbientMode(nxAmbientMode)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (localStorage.getItem(ANALYTICS_COLLAPSED_KEY) === "1") toggleAnalyticsPanel(false);
+  renderAnalyticsDashboard();
 });
+
+// =========================================================================
+// 💻 POPUP HACKER + PARTICLE CANVAS
+// =========================================================================
+let nxPopupTimer = null, nxPopupTypeTimer = null;
+function showHackerPopup() {
+  const popup = document.getElementById("nx-hacker-popup"), textEl = document.getElementById("nx-hacker-popup-text");
+  if (!popup || !textEl) return;
+  const theme = document.documentElement.getAttribute("data-theme") || "dark";
+  const message = getThemeCopySet(theme).popupMsg;
+  clearTimeout(nxPopupTimer); clearTimeout(nxPopupTypeTimer);
+  textEl.textContent = ""; popup.style.display = "block"; popup.style.opacity = "0";
+  popup.style.transform = "translate(-50%, -14px) scale(0.96)";
+  requestAnimationFrame(() => { popup.style.opacity = "1"; popup.style.transform = "translate(-50%, 0) scale(1)"; });
+  let i = 0;
+  function typeNext() {
+    if (i < message.length) { textEl.textContent += message.charAt(i++); nxPopupTypeTimer = setTimeout(typeNext, 16); }
+    else nxPopupTimer = setTimeout(hideHackerPopup, 14000);
+  }
+  typeNext();
+}
+function hideHackerPopup() {
+  const popup = document.getElementById("nx-hacker-popup");
+  if (!popup) return;
+  clearTimeout(nxPopupTypeTimer);
+  popup.style.opacity = "0"; popup.style.transform = "translate(-50%, -12px) scale(0.96)";
+  setTimeout(() => { popup.style.display = "none"; }, 420);
+}
+window.showHackerPopup = showHackerPopup; window.hideHackerPopup = hideHackerPopup;
+
+(function initAmbientCanvas() {
+  const canvas = document.createElement("canvas");
+  canvas.id = "nxAmbientCanvas";
+  canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:0.45;";
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!document.getElementById("nxAmbientCanvas")) document.body.prepend(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
+    window.addEventListener("resize", () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+    const dots = Array.from({ length: 26 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35 }));
+    function draw() {
+      const theme = document.documentElement.getAttribute("data-theme") || "dark";
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = theme === "stitch" ? "rgba(255,255,255,0.55)" : (theme === "light" ? "rgba(2,132,199,0.22)" : "rgba(56,189,248,0.35)");
+      for (const d of dots) {
+        d.x += d.vx; d.y += d.vy;
+        if (d.x < 0) d.x = w; if (d.x > w) d.x = 0;
+        if (d.y < 0) d.y = h; if (d.y > h) d.y = 0;
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  });
+})();
