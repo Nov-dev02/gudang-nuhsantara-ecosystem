@@ -1337,26 +1337,31 @@ let nxMatrixCanvas = null;
 let nxMatrixCtx = null;
 let nxMatrixRaf = null;
 let nxMatrixDrops = [];
+let nxMatrixSpeeds = [];
 let nxMatrixActive = false;
 
+// Palet hijau klasik ala video Matrix Code Rain + adaptif per tema
 const MATRIX_THEME_PALETTE = {
   dark: {
-    primary: "rgba(52, 211, 153, 0.56)",
-    accent: "rgba(134, 239, 172, 0.78)",
-    opacity: "0.24",
-    blend: "normal"
+    tail: "rgba(21, 128, 61, 0.42)",
+    body: "rgba(34, 197, 94, 0.85)",
+    head: "rgba(187, 247, 208, 0.98)",
+    opacity: "0.28",
+    blend: "screen"
   },
   light: {
-    primary: "rgba(21, 128, 61, 0.42)",
-    accent: "rgba(15, 118, 110, 0.58)",
-    opacity: "0.18",
+    tail: "rgba(20, 83, 45, 0.35)",
+    body: "rgba(21, 128, 61, 0.72)",
+    head: "rgba(22, 163, 74, 0.95)",
+    opacity: "0.22",
     blend: "multiply"
   },
   stitch: {
-    primary: "rgba(110, 231, 183, 0.52)",
-    accent: "rgba(167, 243, 208, 0.74)",
-    opacity: "0.21",
-    blend: "normal"
+    tail: "rgba(6, 95, 70, 0.38)",
+    body: "rgba(52, 211, 153, 0.82)",
+    head: "rgba(209, 250, 229, 0.96)",
+    opacity: "0.24",
+    blend: "screen"
   }
 };
 
@@ -1374,8 +1379,8 @@ function syncMatrixOverlayLayers() {
   const active = nxMatrixActive && isMatrixEnabled();
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
-  const frameBg = active ? "rgba(6, 12, 22, 0.80)" : "rgba(6, 12, 22, 0.96)";
-  const boxBg = active ? "rgba(3, 7, 14, 0.74)" : "#03070e";
+  const frameBg = active ? "rgba(4, 10, 7, 0.82)" : "rgba(6, 12, 22, 0.96)";
+  const boxBg = active ? "rgba(2, 6, 4, 0.76)" : "#03070e";
 
   [gate, boot].forEach((layer) => {
     if (!layer) return;
@@ -1390,7 +1395,7 @@ function syncMatrixOverlayLayers() {
 
 function applyCenterFadeMask(canvas) {
   if (!canvas) return;
-  const mask = "radial-gradient(ellipse 68% 42% at 50% 56%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.68) 62%, rgba(0,0,0,1) 100%)";
+  const mask = "radial-gradient(ellipse 70% 44% at 50% 56%, rgba(0,0,0,0.20) 0%, rgba(0,0,0,0.65) 62%, rgba(0,0,0,1) 100%)";
   canvas.style.webkitMaskImage = mask;
   canvas.style.maskImage = mask;
 }
@@ -1418,8 +1423,9 @@ function ensureMatrixCanvas() {
     if (!nxMatrixCanvas) return;
     nxMatrixCanvas.width = window.innerWidth;
     nxMatrixCanvas.height = window.innerHeight;
-    const cols = Math.floor(nxMatrixCanvas.width / 18);
-    nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -40);
+    const cols = Math.floor(nxMatrixCanvas.width / 16);
+    nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -45);
+    nxMatrixSpeeds = Array.from({ length: Math.max(1, cols) }, () => 0.35 + Math.random() * 0.55);
   };
   resize();
   window.addEventListener("resize", resize);
@@ -1442,21 +1448,42 @@ function drawMatrixFrame() {
   const ctx = nxMatrixCtx;
   const w = nxMatrixCanvas.width;
   const h = nxMatrixCanvas.height;
+  const fontSize = 14;
+  const trailLen = 14;
 
   ctx.clearRect(0, 0, w, h);
+  ctx.font = `${fontSize}px ui-monospace, Consolas, monospace`;
 
-  ctx.font = "13px ui-monospace, Consolas, monospace";
-  const glyphs = "01SPXTTSNX#@";
+  const glyphs = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:・.=*+-<>";
 
   for (let i = 0; i < nxMatrixDrops.length; i++) {
-    const ch = glyphs.charAt((i * 7 + Math.floor(nxMatrixDrops[i])) % glyphs.length);
-    const x = i * 18;
-    const y = nxMatrixDrops[i] * 18;
-    ctx.fillStyle = i % 9 === 0 ? palette.accent : palette.primary;
-    ctx.fillText(ch, x, y);
+    const headRow = nxMatrixDrops[i];
+    const x = i * 16;
 
-    if (y > h && Math.random() > 0.975) nxMatrixDrops[i] = 0;
-    nxMatrixDrops[i] += 0.55;
+    for (let t = 0; t < trailLen; t++) {
+      const row = Math.floor(headRow) - t;
+      const y = row * fontSize;
+      if (y < -fontSize || y > h + fontSize) continue;
+
+      const ch = glyphs.charAt((i * 13 + row * 7 + Math.floor(headRow * 0.25)) % glyphs.length);
+      if (t === 0) {
+        ctx.fillStyle = palette.head;
+      } else if (t < 5) {
+        ctx.fillStyle = palette.body;
+      } else {
+        ctx.globalAlpha = Math.max(0.12, 1 - t / trailLen);
+        ctx.fillStyle = palette.tail;
+      }
+      ctx.fillText(ch, x, y);
+      ctx.globalAlpha = 1;
+    }
+
+    if (headRow * fontSize > h + trailLen * fontSize && Math.random() > 0.965) {
+      nxMatrixDrops[i] = Math.random() * -25;
+      nxMatrixSpeeds[i] = 0.35 + Math.random() * 0.55;
+    } else {
+      nxMatrixDrops[i] += nxMatrixSpeeds[i] || 0.5;
+    }
   }
   nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
 }
