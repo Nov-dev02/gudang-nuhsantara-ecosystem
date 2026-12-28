@@ -115,6 +115,13 @@ function checkGasCycleGuard() {
   };
 }
 
+function scrollLogToBottom(logDiv) {
+  if (!logDiv) return;
+  requestAnimationFrame(() => {
+    logDiv.scrollTop = logDiv.scrollHeight;
+  });
+}
+
 function triggerGasCycleBlock(guardStatus, contextLabel = "EXECUTE") {
   const msg = `[ROOT@NOVAN // CYCLE_LOCK] Siklus tutup buku tgl 26 (${guardStatus.period}) terdeteksi. Endpoint GAS bulan lalu masih nyangkut — masukin link GAS bulan baru dulu ya, biar resi nggak nyasar ke buku lama.`;
 
@@ -127,7 +134,7 @@ function triggerGasCycleBlock(guardStatus, contextLabel = "EXECUTE") {
       "~/gas-guard"
     );
   }
-  if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+  scrollLogToBottom(logDiv);
 
   showCustomToastNotification(
     `CYCLE_LOCK ${guardStatus.period}: Ganti link GAS bulan baru dulu ya!`,
@@ -513,16 +520,16 @@ async function processData() {
 
   if (logDiv) logDiv.style.display = "block";
   if (logTextSpan) logTextSpan.innerHTML = formatTermuxLogLine('<i class="fa-solid fa-network-wired" style="color: #4ade80; margin-right: 6px;"></i>Menghubungkan ke Cloud Database Google Drive...');
-  if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+  scrollLogToBottom(logDiv);
 
   await new Promise(resolve => setTimeout(resolve, 600));
   if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-magnifying-glass" style="color: #38bdf8; margin-right: 6px;"></i>Memvalidasi format data Shopee & TikTok Shop...');
-  if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+  scrollLogToBottom(logDiv);
 
   try {
     await new Promise(resolve => setTimeout(resolve, 700));
     if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-bolt" style="color: #fbbf24; margin-right: 6px;"></i>Mengirim payload ke database... (Mohon tunggu sebentar)');
-    if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+    scrollLogToBottom(logDiv);
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 120000);
@@ -544,7 +551,7 @@ async function processData() {
 
       await new Promise(resolve => setTimeout(resolve, 400));
       if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-check" style="color: #4ade80; margin-right: 6px;"></i>Menerima respon sukses dari server pusat.');
-      if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+      scrollLogToBottom(logDiv);
 
       const now = new Date();
       const formattedSyncTime = `${now.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} - ${now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })} WIB`;
@@ -552,7 +559,7 @@ async function processData() {
       updateLastSyncDisplay(formattedSyncTime);
 
       const messageLines = res.message ? res.message.split("\n") : [];
-      if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+      scrollLogToBottom(logDiv);
 
       textarea.value = "";
       if (rowCounter) rowCounter.innerHTML = `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data`;
@@ -572,7 +579,7 @@ async function processData() {
       }, 1200);
     } else {
       if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-triangle-exclamation" style="color: #ef4444; margin-right: 6px;"></i>Error: ' + res.message);
-      if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+      scrollLogToBottom(logDiv);
       setTimeout(() => showCustomAlert("Terjadi Kesalahan: " + res.message, ""), 800);
     }
   } catch (error) {
@@ -580,7 +587,7 @@ async function processData() {
       ? "Batas waktu tunggu habis (> 2 menit). Proses server terlalu lama atau koneksi terputus."
       : error.message;
     if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-xmark" style="color: #ef4444; margin-right: 6px;"></i>System Error: ' + errorMessage);
-    if (logDiv) logDiv.scrollTop = logDiv.scrollHeight;
+    scrollLogToBottom(logDiv);
     setTimeout(() => showCustomAlert("Terjadi Kesalahan: " + errorMessage, ""), 800);
   }
 
