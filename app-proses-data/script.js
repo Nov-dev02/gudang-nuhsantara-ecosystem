@@ -1344,7 +1344,7 @@ const MATRIX_THEME_PALETTE = {
   dark: {
     primary: "rgba(74, 222, 128, 0.72)",
     accent: "rgba(56, 189, 248, 0.92)",
-    opacity: "0.28",
+    opacity: "0.26",
     blend: "screen"
   },
   light: {
@@ -1371,6 +1371,24 @@ function isMatrixEnabled() {
   return saved === null ? true : saved === "true";
 }
 
+function syncMatrixOverlayLayers() {
+  const active = nxMatrixActive && isMatrixEnabled();
+  const gate = document.getElementById("tap-to-enter-gate");
+  const boot = document.getElementById("boot-screen");
+  const frameBg = active ? "rgba(6, 12, 22, 0.78)" : "rgba(6, 12, 22, 0.96)";
+  const boxBg = active ? "rgba(3, 7, 14, 0.72)" : "#03070e";
+
+  [gate, boot].forEach((layer) => {
+    if (!layer) return;
+    layer.querySelectorAll(".tui-frame").forEach((el) => {
+      el.style.background = frameBg;
+    });
+    layer.querySelectorAll(".kali-sys-writer-box, .tui-box").forEach((el) => {
+      el.style.backgroundColor = boxBg;
+    });
+  });
+}
+
 function ensureMatrixCanvas() {
   if (nxMatrixCanvas) return nxMatrixCanvas;
   const c = document.createElement("canvas");
@@ -1381,7 +1399,7 @@ function ensureMatrixCanvas() {
     "width:100vw",
     "height:100vh",
     "pointer-events:none",
-    "z-index:50",
+    "z-index:2147483640",
     "opacity:0",
     "transition:opacity 0.45s ease"
   ].join(";");
@@ -1406,6 +1424,7 @@ function applyMatrixThemeStyle() {
   const palette = MATRIX_THEME_PALETTE[getActiveMatrixTheme()];
   nxMatrixCanvas.style.mixBlendMode = palette.blend;
   nxMatrixCanvas.style.opacity = nxMatrixActive ? palette.opacity : "0";
+  syncMatrixOverlayLayers();
 }
 
 function drawMatrixFrame() {
@@ -1416,7 +1435,6 @@ function drawMatrixFrame() {
   const w = nxMatrixCanvas.width;
   const h = nxMatrixCanvas.height;
 
-  // Bersihkan frame agar tidak menumpuk lapisan warna di atas .container
   ctx.clearRect(0, 0, w, h);
 
   ctx.font = "13px ui-monospace, Consolas, monospace";
@@ -1455,6 +1473,7 @@ function stopMatrixRain(clearCanvas = true) {
       nxMatrixCtx.clearRect(0, 0, nxMatrixCanvas.width, nxMatrixCanvas.height);
     }
   }
+  syncMatrixOverlayLayers();
 }
 
 function toggleMatrixMood() {
@@ -1490,10 +1509,9 @@ document.addEventListener("DOMContentLoaded", () => {
     updateMatrixButtonUI();
   }
 
-  // Nyala terus sejak awal kalau Matrix ON
   if (isMatrixEnabled()) startMatrixRain();
+  else syncMatrixOverlayLayers();
 
-  // Pantau perubahan data-theme (Dark / Light / Stitch)
   const themeObserver = new MutationObserver(() => {
     if (isMatrixEnabled()) {
       ensureMatrixCanvas();
@@ -1516,4 +1534,3 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
