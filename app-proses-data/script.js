@@ -10,16 +10,22 @@ const GAS_STORAGE_KEYS = {
   PREV_URL: "GUDANG_GAS_PREV_URL",
   LOCKED_FOR_CYCLE: "GUDANG_GAS_LOCKED_FOR_CYCLE"
 };
+
 const GAS_DATE_UNLOCKED_KEY = "GUDANG_GAS_UNLOCKED_DATE_KEY";
 
 function getTodayDateKey(dateObj = new Date()) {
   return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
 }
-function isMonthlyCutoffDay26(dateObj = new Date()) { return dateObj.getDate() === 26; }
+
+function isMonthlyCutoffDay26(dateObj = new Date()) {
+  return dateObj.getDate() === 26;
+}
+
 function needsDay26GasLock(dateObj = new Date()) {
   if (!isMonthlyCutoffDay26(dateObj)) return false;
   return localStorage.getItem(GAS_DATE_UNLOCKED_KEY) !== getTodayDateKey(dateObj);
 }
+
 function setGasCancelButtonLocked(locked) {
   const cancelBtn = document.getElementById("btn-cancel-gas-modal");
   if (!cancelBtn) return;
@@ -28,11 +34,17 @@ function setGasCancelButtonLocked(locked) {
   cancelBtn.style.cursor = locked ? "not-allowed" : "pointer";
   cancelBtn.title = locked ? "Wajib simpan link GAS baru di tanggal 26" : "";
 }
+
 function enforceDay26GasModalOnEntry() {
-  if (!needsDay26GasLock()) { setGasCancelButtonLocked(false); return false; }
+  if (!needsDay26GasLock()) {
+    setGasCancelButtonLocked(false);
+    return false;
+  }
+
   const todayKey = getTodayDateKey();
   localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "false");
-  const msg = getThemeLockMessage(todayKey);
+  const msg = `[ROOT@NOVAN // CYCLE_LOCK_${todayKey}] Tanggal 26 terdeteksi. Masukin link GAS bulan baru dulu ya sebelum proses data, biar resi nggak nyasar ke buku lama.`;
+
   bukaModalGas(msg);
   setGasCancelButtonLocked(true);
   return true;
@@ -40,77 +52,114 @@ function enforceDay26GasModalOnEntry() {
 window.enforceDay26GasModalOnEntry = enforceDay26GasModalOnEntry;
 
 function getGasCyclePeriod(dateObj = new Date()) {
-  const year = dateObj.getFullYear(), month = dateObj.getMonth(), day = dateObj.getDate();
-  const target = (day >= 26) ? new Date(year, month + 1, 1) : new Date(year, month, 1);
+  const year = dateObj.getFullYear();
+  const month = dateObj.getMonth();
+  const day = dateObj.getDate();
+
+  const target = (day >= 26)
+    ? new Date(year, month + 1, 1)
+    : new Date(year, month, 1);
+
   return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}`;
 }
-function isValidGasUrl(url) { return typeof url === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec(?:\?.*)?$/.test(url.trim()); }
+
+function isValidGasUrl(url) {
+  return typeof url === "string" && /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec(?:\?.*)?$/.test(url.trim());
+}
+
 function getGasUrl() {
   const saved = localStorage.getItem(GAS_STORAGE_KEYS.URL);
   return (saved && saved.trim() !== "") ? saved.trim() : DEFAULT_GAS_URL;
 }
+
 function ensureGasCycleBaseline() {
-  const currentPeriod = getGasCyclePeriod(), currentUrl = getGasUrl();
+  const currentPeriod = getGasCyclePeriod();
+  const currentUrl = getGasUrl();
   const savedPeriod = localStorage.getItem(GAS_STORAGE_KEYS.CYCLE_PERIOD);
   const savedPrevUrl = localStorage.getItem(GAS_STORAGE_KEYS.PREV_URL);
+
   if (!savedPeriod) {
     localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, currentPeriod);
     localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, currentUrl);
     localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, needsDay26GasLock() ? "false" : "true");
     return;
   }
+
   if (savedPeriod !== currentPeriod) {
-    localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, (savedPrevUrl && savedPrevUrl.trim() !== "") ? savedPrevUrl.trim() : currentUrl);
+    const prevCandidate = (savedPrevUrl && savedPrevUrl.trim() !== "") ? savedPrevUrl.trim() : currentUrl;
+    localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, prevCandidate);
     localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, currentPeriod);
     localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "false");
   }
 }
+
 function checkGasCycleGuard() {
   ensureGasCycleBaseline();
-  const period = getGasCyclePeriod(), activeUrl = getGasUrl();
+
+  const period = getGasCyclePeriod();
+  const activeUrl = getGasUrl();
   const prevUrl = (localStorage.getItem(GAS_STORAGE_KEYS.PREV_URL) || "").trim();
   const lockedForCycle = localStorage.getItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE) === "true";
+
   const isSameAsPrev = Boolean(prevUrl && activeUrl === prevUrl);
   const needsRotation = !isValidGasUrl(activeUrl) || needsDay26GasLock() || (!lockedForCycle && isSameAsPrev);
-  return { allowed: !needsRotation, period, activeUrl, prevUrl };
+
+  return {
+    allowed: !needsRotation,
+    period,
+    activeUrl,
+    prevUrl,
+    reason: !isValidGasUrl(activeUrl)
+      ? "EMPTY_OR_INVALID_URL"
+      : (needsDay26GasLock() || isSameAsPrev ? "STALE_PREVIOUS_CYCLE_URL" : "OK")
+  };
 }
+
 function scrollLogToBottom(logDiv) {
   if (!logDiv) return;
-  requestAnimationFrame(() => { logDiv.scrollTop = logDiv.scrollHeight; });
+  requestAnimationFrame(() => {
+    logDiv.scrollTop = logDiv.scrollHeight;
+  });
 }
-function getThemeLockMessage(tag = "CYCLE_LOCK") {
-  const t = document.documentElement.getAttribute("data-theme") || "dark";
-  if (t === "stitch") return `🌺 [${tag}] Tanggal 26 terdeteksi! Ganti link GAS bulan baru dulu ya biar resi Ohana nggak nyasar ke buku lama.`;
-  if (t === "glass") return `💎 [${tag}] Siklus tutup buku tanggal 26 aktif. Perbarui URL Web App GAS sebelum memproses data.`;
-  return `[ROOT@NOVAN // ${tag}] Siklus tutup buku tgl 26 terdeteksi. Masukin link GAS bulan baru dulu ya, biar resi nggak nyasar ke buku lama.`;
-}
+
 function triggerGasCycleBlock(guardStatus, contextLabel = "EXECUTE") {
-  const msg = getThemeLockMessage(`CYCLE_LOCK_${guardStatus.period}`);
-  const logDiv = document.getElementById("log"), logTextSpan = document.getElementById("logText");
+  const msg = `[ROOT@NOVAN // CYCLE_LOCK] Siklus tutup buku tgl 26 (${guardStatus.period}) terdeteksi. Endpoint GAS bulan lalu masih nyangkut — masukin link GAS bulan baru dulu ya, biar resi nggak nyasar ke buku lama.`;
+
+  const logDiv = document.getElementById("log");
+  const logTextSpan = document.getElementById("logText");
   if (logDiv) logDiv.style.display = "block";
   if (logTextSpan) {
-    logTextSpan.dataset.isStandby = "0";
-    logTextSpan.innerHTML += formatTermuxLogLine(`<span style="color:#f43f5e;font-weight:700;">[${escapeHtml(contextLabel)}]</span> ${escapeHtml(msg)}`, "~/gas-guard");
+    logTextSpan.innerHTML += formatTermuxLogLine(
+      `<span style="color:#f43f5e;font-weight:700;">[CYCLE_LOCK // ${escapeHtml(contextLabel)}]</span> ${escapeHtml(msg)}`,
+      "~/gas-guard"
+    );
   }
   scrollLogToBottom(logDiv);
-  showCustomToastNotification(`CYCLE_LOCK ${guardStatus.period}: Ganti link GAS bulan baru dulu ya!`, "#f43f5e");
+
+  showCustomToastNotification(
+    `CYCLE_LOCK ${guardStatus.period}: Ganti link GAS bulan baru dulu ya!`,
+    "#f43f5e"
+  );
+
   bukaModalGas(msg);
   if (needsDay26GasLock()) setGasCancelButtonLocked(true);
 }
-if (!Object.getOwnPropertyDescriptor(window, "WEB_APP_URL")) {
-  Object.defineProperty(window, "WEB_APP_URL", { get: function() { return getGasUrl(); }, configurable: true });
-}
+
+Object.defineProperty(window, "WEB_APP_URL", {
+  get: function() { return getGasUrl(); },
+  configurable: true
+});
 
 async function syncGasUrlFromCloud() {
   ensureGasCycleBaseline();
   try {
-    const res = await fetch(`${FIREBASE_CONFIG_URL}?t=${Date.now()}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const res = await fetch(`${FIREBASE_CONFIG_URL}?t=${Date.now()}`);
     const cloudUrl = await res.json();
     if (cloudUrl && typeof cloudUrl === "string" && isValidGasUrl(cloudUrl.trim())) {
       const normalized = cloudUrl.trim();
       const localUrl = localStorage.getItem(GAS_STORAGE_KEYS.URL);
       const lockedForCycle = localStorage.getItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE) === "true";
+
       if (!localUrl) {
         localStorage.setItem(GAS_STORAGE_KEYS.URL, normalized);
         localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, normalized);
@@ -120,7 +169,9 @@ async function syncGasUrlFromCloud() {
         localStorage.setItem(GAS_STORAGE_KEYS.URL, normalized);
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn("Gagal sinkronisasi link GAS dari cloud, menggunakan cache lokal.", e);
+  }
   renderGasCycleMetaUI();
 }
 document.addEventListener("DOMContentLoaded", syncGasUrlFromCloud);
@@ -129,258 +180,23 @@ let currentDownloadUrl = "";
 const SCRIPT_URL_REKAPAN = "https://script.google.com/macros/s/AKfycbzLud58sY-o4azbshEww7-JSXCLoZ2sbmALaS2z6aRhmT-Q_vvXCzlDn4NqzBCedZpS/exec";
 
 // ==========================================
-// 🎨 TEMA DARK / LIGHT / STITCH / GLASS + FULL COPY & LOG SYNC
+// 🎨 SCRIPT PENGATUR TEMA DARK / LIGHT / STITCH
 // ==========================================
-const THEME_ORDER = ["dark", "light", "stitch", "glass"];
-const DEFAULT_ROOT_COPY = {};
-
-const THEME_COPY = {
-  root: {
-    portalTitle: "[ ROOT@NOVAN ]",
-    portalBadge: "ROOT 1.6",
-    portalPrompt: "ROOT@NOVAN>>>",
-    portalPlaceholderLocked: "Menunggu inisialisasi shell...",
-    portalPlaceholderReady: "Ketik nama operator...",
-    portalBtn: '<span class="tui-root-prompt">[ROOT@NOVAN]-[~]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> sudo ./enter_portal.sh <span style="color: #7dd3fc;">--exec</span>',
-    bootTitle: "[ ROOT@NOVAN // GUDANG_NM_PIPELINE_ENGINE ]",
-    bootBadge: "ROOT // ENGINE",
-    bootBtn: '<span style="color: #10b981;">[</span><span style="color: #38bdf8;">ROOT</span><span style="color: #fbbf24;">@</span><span style="color: #4ade80;">NOVAN</span><span style="color: #10b981;">]</span> <span style="color: #38bdf8;">&gt;&gt;&gt;</span> ./run_pipeline.sh <span style="color: #7dd3fc;">--init</span> <span class="tui-cursor"></span>',
-    bootStandbyText: "Menunggu inisialisasi manual...",
-    threadStandby: "THREAD: STANDBY",
-    telemetryStandby: "STANDBY",
-    activeBadge: "Sistem Aktif",
-    textareaPlaceholder: "Paste data unduhan Shopee & Tiktok Shop di sini tanpa batas baris...",
-    executeLabel: '<i class="fa-solid fa-bolt-lightning"></i> EXECUTE',
-    analyticsHeader: "[ ROOT@NOVAN // LIVE_ANALYTICS ]",
-    footerBar: "[ ROOT@NOVAN // FOOTER_TTY ]",
-    logPath: "~/proses-data",
-    logStandby: "Menunggu masukan data transaksi gudang...",
-    popupMsg:
-`[KONEKSI TERBENTUK :: ROOT@NOVAN]
-Salam, Tim Nuhsantara. Ruang kerja Anda kini telah dibuka dan diamankan.
-Seluruh alur data SPX & TTS telah disiapkan untuk pemrosesan berkelompok (batch processing).
-Masukkan laporan harian Anda ke dalam konsol, periksa kembali setiap barisnya, lalu jalankan perintah EXECUTE.
-Mari selesaikan antrean hari ini tanpa ada kesalahan sedikit pun.`
-  },
-  stitch: {
-    portalTitle: "🌺 Ohana Portal • Experiment 626",
-    portalBadge: "OHANA 626",
-    portalPrompt: "🐾 Ohana:",
-    portalPlaceholderLocked: "Menyiapkan portal Ohana...",
-    portalPlaceholderReady: "Ketik nama operator Ohana...",
-    portalBtn: "🌺 Masuk ke Portal Ohana",
-    bootTitle: "🐾 Gudang Ohana • Pipeline Ceria",
-    bootBadge: "OHANA SYNC",
-    bootBtn: "🐾 Mulai Sinkronisasi Ohana",
-    bootStandbyText: "Stitch siap bantu susun resi hari ini!",
-    threadStandby: "OHANA: STANDBY",
-    telemetryStandby: "CERIA",
-    activeBadge: "Ohana Aktif",
-    textareaPlaceholder: "Tempel data Shopee & TikTok di sini ya, Stitch bantu rapihin...",
-    executeLabel: '<i class="fa-solid fa-paw"></i> GAS PROSES',
-    analyticsHeader: "🌺 Live Analytics • Ohana Board",
-    footerBar: "💙 Ohana Means Family • Gudang Nuhsantara",
-    logPath: "~/ohana-gudang",
-    logStandby: "Menunggu resi masuk, Stitch siap bantu!",
-    popupMsg:
-`[OHANA TERHUBUNG :: EXPERIMENT 626]
-Aloha, Tim Nuhsantara! Portal Ohana siap bantu beresin antrean paket hari ini.
-Tempel laporan SPX & TTS ke kotak input, cek ulang barisnya, lalu klik GAS PROSES.
-Ohana means family — nggak ada resi yang tertinggal!`
-  },
-  glass: {
-    portalTitle: "Gudang Nuhsantara • Glass Workspace",
-    portalBadge: "WORKSPACE",
-    portalPrompt: "Operator:",
-    portalPlaceholderLocked: "Menyiapkan sesi workspace...",
-    portalPlaceholderReady: "Masukkan nama operator...",
-    portalBtn: "Masuk ke Workspace",
-    bootTitle: "Gudang Nuhsantara • Sinkronisasi Sistem",
-    bootBadge: "CLOUD SYNC",
-    bootBtn: "Mulai Sinkronisasi Workspace",
-    bootStandbyText: "Siap memulai sinkronisasi batch.",
-    threadStandby: "STATUS: SIAP",
-    telemetryStandby: "SIAP",
-    activeBadge: "Workspace Aktif",
-    textareaPlaceholder: "Tempel laporan Shopee & TikTok Shop di sini...",
-    executeLabel: '<i class="fa-solid fa-play"></i> Proses Data',
-    analyticsHeader: "Live Analytics Workspace",
-    footerBar: "Gudang Nuhsantara • Cloud Portal",
-    logPath: "~/workspace",
-    logStandby: "Menunggu data transaksi Shopee & TikTok Shop untuk diproses.",
-    popupMsg:
-`[WORKSPACE TERHUBUNG]
-Ruang kerja Gudang Nuhsantara siap digunakan.
-Tempel data transaksi SPX & TTS, periksa kelengkapan baris, lalu jalankan Proses Data.`
-  }
-};
-
-const THEME_LOG_LINES = {
-  root: {
-    portal: [
-      { tag: "[BOOT]", cls: "kali-sys-tag-boot", text: "init tty1 on /dev/pts/0" },
-      { tag: "[PROJ]", cls: "kali-sys-tag-net", text: "loading Gudang Nuhsantara // modul proses-data (SPX & TTS)" },
-      { tag: "[AUTH]", cls: "kali-sys-tag-auth", text: "pam_unix(sudo:auth): waiting for operator_id" },
-      { tag: "[READY]", cls: "kali-sys-tag-ok", text: "await sudo escalation to unlock shell" }
-    ],
-    bootCmd: "uname -srm && id -un",
-    bootOut: "Linux 6.8.0-engine x86_64 • user=ROOT@NOVAN"
-  },
-  stitch: {
-    portal: [
-      { tag: "[OHANA]", cls: "kali-sys-tag-boot", text: "Menyiapkan portal ceria Experiment 626..." },
-      { tag: "[MODUL]", cls: "kali-sys-tag-net", text: "Memuat jalur resi Shopee & TikTok" },
-      { tag: "[OPERATOR]", cls: "kali-sys-tag-auth", text: "Siapa nama Ohana yang jaga hari ini?" },
-      { tag: "[SIAP]", cls: "kali-sys-tag-ok", text: "Yuk masuk dan beresin paket!" }
-    ],
-    bootCmd: "ohana --check-queue",
-    bootOut: "Ohana workspace siap • jalur SPX & TTS aktif"
-  },
-  glass: {
-    portal: [
-      { tag: "[SESI]", cls: "kali-sys-tag-boot", text: "Menyiapkan workspace kaca Gudang Nuhsantara..." },
-      { tag: "[MODUL]", cls: "kali-sys-tag-net", text: "Memuat antarmuka Proses Data (Shopee & TikTok Shop)" },
-      { tag: "[OPERATOR]", cls: "kali-sys-tag-auth", text: "Menunggu input nama petugas aktif" },
-      { tag: "[SIAP]", cls: "kali-sys-tag-ok", text: "Silakan masuk ke workspace" }
-    ],
-    bootCmd: "workspace --status",
-    bootOut: "Sesi cloud siap • antrean sinkronisasi aktif"
-  }
-};
-
-function getThemeCopySet(theme) {
-  if (theme === "stitch") return THEME_COPY.stitch;
-  if (theme === "glass") return THEME_COPY.glass;
-  return THEME_COPY.root;
-}
-
-function captureDefaultRootCopy() {
-  if (Object.keys(DEFAULT_ROOT_COPY).length > 0) return;
-  const shellBadge = document.getElementById("portal-shell-badge");
-  const hintEl = document.getElementById("portal-status-hint");
-  DEFAULT_ROOT_COPY.portalShellBadge = shellBadge ? shellBadge.textContent : "SHELL: INITIALIZING";
-  DEFAULT_ROOT_COPY.portalHint = hintEl ? hintEl.textContent : "TTY1 :: LOCKED_UNTIL_EOF";
-}
-
-function syncGlassAndMeterBars(percent) {
-  const blockBar = document.getElementById("boot-block-bar");
-  if (blockBar) {
-    const rawPct = typeof percent === "number"
-      ? percent
-      : parseFloat(document.getElementById("boot-progress-fill")?.dataset?.percent || "0");
-    const clamped = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
-    blockBar.style.setProperty("--boot-pct", `${clamped}%`);
-  }
-  document.querySelectorAll(".tui-meter-row").forEach((row) => {
-    const bar = row.querySelector(".tui-meter-bar");
-    const val = row.querySelector(".tui-meter-val");
-    if (bar && val) {
-      const n = parseInt(val.textContent, 10);
-      if (!Number.isNaN(n)) bar.style.setProperty("--meter-pct", `${Math.max(0, Math.min(100, n))}%`);
-    }
-  });
-}
-window.syncGlassAndMeterBars = syncGlassAndMeterBars;
-
-function applyThemeCopy(theme) {
-  captureDefaultRootCopy();
-  const copy = getThemeCopySet(theme);
-  const setHtml = (sel, html) => { const el = document.querySelector(sel); if (el) el.innerHTML = html; };
-  const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-
-  setHtml("#tap-to-enter-gate .tui-title", copy.portalTitle);
-  setHtml("#tap-to-enter-gate .tui-badge", copy.portalBadge);
-  setHtml("#portalInputWrap .tui-root-prompt", copy.portalPrompt);
-
-  const portalInput = document.getElementById("portalOperatorNameInput");
-  if (portalInput) portalInput.placeholder = portalInput.disabled ? copy.portalPlaceholderLocked : copy.portalPlaceholderReady;
-
-  const portalBtn = document.getElementById("btnPortalEnterSudo");
-  if (portalBtn) portalBtn.innerHTML = copy.portalBtn;
-
-  setHtml("#boot-screen .tui-title", copy.bootTitle);
-  setHtml("#kali-cli-mode-badge", copy.bootBadge);
-
-  const initBtn = document.getElementById("init-btn");
-  if (initBtn && !initBtn.disabled) initBtn.innerHTML = copy.bootBtn;
-
-  const bootText = document.getElementById("boot-text");
-  if (bootText && !window.__bootRunning) bootText.textContent = copy.bootStandbyText;
-
-  const threadLabel = document.getElementById("kali-cli-status-label");
-  if (threadLabel && !window.__bootRunning) threadLabel.textContent = copy.threadStandby;
-
-  const telemMode = document.getElementById("kali-telemetry-mode");
-  if (telemMode && !window.__bootRunning) telemMode.textContent = copy.telemetryStandby;
-
-  const activeSpan = document.querySelector(".anim-2 span:last-child");
-  if (activeSpan) activeSpan.textContent = copy.activeBadge;
-
-  const textarea = document.getElementById("shopeeData");
-  if (textarea) textarea.placeholder = copy.textareaPlaceholder;
-
-  const submitBtn = document.getElementById("submitBtn");
-  const btnText = document.getElementById("btnText");
-  if (btnText && (!submitBtn || !submitBtn.disabled)) btnText.innerHTML = copy.executeLabel;
-
-  setHtml(".analytics-header span", copy.analyticsHeader);
-  setHtml(".hacker-footer-bar span", copy.footerBar);
-
-  if (theme === "stitch") {
-    setText("portal-shell-badge", "OHANA: MEMUAT");
-    setText("portal-status-hint", "OHANA :: MENUNGGU OPERATOR");
-  } else if (theme === "glass") {
-    setText("portal-shell-badge", "SESSION: READY");
-    setText("portal-status-hint", "WORKSPACE :: MENUNGGU OPERATOR");
-  } else {
-    setText("portal-shell-badge", DEFAULT_ROOT_COPY.portalShellBadge);
-    setText("portal-status-hint", DEFAULT_ROOT_COPY.portalHint);
-  }
-}
-window.applyThemeCopy = applyThemeCopy;
-
-function syncThemeTextsEverywhere(theme = document.documentElement.getAttribute("data-theme") || "dark") {
-  applyThemeCopy(theme);
-  syncGlassAndMeterBars();
-
-  const pack = THEME_LOG_LINES[theme] || THEME_LOG_LINES.root;
-  const copy = getThemeCopySet(theme);
-
-  const portalBox = document.getElementById("kaliSysWriterLines");
-  if (portalBox && portalBox.dataset.renderedOnce === "1") {
-    portalBox.innerHTML = pack.portal
-      .map((item) => `<div class="kali-sys-line"><span class="${item.cls}">${escapeHtml(item.tag)}</span> <span style="color:#e2e8f0;">${escapeHtml(item.text)}</span></div>`)
-      .join("");
-  }
-
-  const cliConsole = document.getElementById("kali-cli-console");
-  if (cliConsole && !window.__bootRunning) {
-    const firstCmd = cliConsole.querySelector(".termux-prompt-cmd span:last-child");
-    const firstOut = cliConsole.querySelector(".tui-line[style*='padding-left']");
-    if (firstCmd) firstCmd.textContent = pack.bootCmd;
-    if (firstOut) firstOut.textContent = pack.bootOut;
-  }
-
-  const logText = document.getElementById("logText");
-  if (logText && logText.dataset.isStandby !== "0") {
-    logText.dataset.isStandby = "1";
-    logText.innerHTML = formatTermuxLogLine(escapeHtml(copy.logStandby), copy.logPath);
-  }
-}
+const THEME_ORDER = ["dark", "light", "stitch"];
 
 function setTheme(theme) {
   const validTheme = THEME_ORDER.includes(theme) ? theme : "dark";
   document.documentElement.setAttribute("data-theme", validTheme);
   localStorage.setItem("gudang_theme", validTheme);
   updateThemeButtonUI(validTheme);
-  syncThemeTextsEverywhere(validTheme);
 }
-window.setTheme = setTheme;
 
 function cycleTheme() {
   const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
-  setTheme(THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length]);
+  const currentIndex = THEME_ORDER.indexOf(currentTheme);
+  setTheme(THEME_ORDER[(currentIndex + 1) % THEME_ORDER.length]);
 }
+
 function toggleDarkLightMode() { cycleTheme(); }
 
 function updateThemeButtonUI(theme) {
@@ -392,9 +208,6 @@ function updateThemeButtonUI(theme) {
   } else if (theme === "stitch") {
     if (labelEl) labelEl.textContent = "Stitch";
     if (thumbEl) { thumbEl.style.transform = "translateX(44px)"; thumbEl.style.background = "#fb7185"; thumbEl.innerHTML = '<i class="fa-solid fa-paw" style="font-size: 11px; color: #ffffff;"></i>'; }
-  } else if (theme === "glass") {
-    if (labelEl) labelEl.textContent = "Glass";
-    if (thumbEl) { thumbEl.style.transform = "translateX(66px)"; thumbEl.style.background = "linear-gradient(135deg, #7dd3fc, #c084fc)"; thumbEl.innerHTML = '<i class="fa-solid fa-gem" style="font-size: 10px; color: #0f172a;"></i>'; }
   } else {
     if (labelEl) labelEl.textContent = "Dark";
     if (thumbEl) { thumbEl.style.transform = "translateX(0px)"; thumbEl.style.background = "#38bdf8"; thumbEl.innerHTML = '<i class="fa-solid fa-moon" style="font-size: 11px; color: #070b14;"></i>'; }
@@ -402,8 +215,6 @@ function updateThemeButtonUI(theme) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const portalBox = document.getElementById("kaliSysWriterLines");
-  if (portalBox) portalBox.dataset.renderedOnce = "1";
   setTheme(localStorage.getItem("gudang_theme") || "dark");
 });
 
@@ -414,6 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const mascot = document.getElementById("stitchMascotFloat");
   if (!mascot || mascot.dataset.dragBound === "1") return;
   mascot.dataset.dragBound = "1";
+
   const STORAGE_POS_KEY = "gudang_stitch_pos";
   let isPointerDown = false, hasMoved = false, startX = 0, startY = 0, originLeft = 0, originTop = 0;
 
@@ -425,124 +237,237 @@ document.addEventListener("DOMContentLoaded", () => {
       top: Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - height - margin))
     };
   }
+
   try {
     const raw = localStorage.getItem(STORAGE_POS_KEY);
     if (raw) {
       const pos = JSON.parse(raw);
       if (typeof pos.left === "number" && typeof pos.top === "number") {
-        const c = clampPosition(pos.left, pos.top);
-        mascot.style.left = `${c.left}px`; mascot.style.top = `${c.top}px`; mascot.style.right = "auto"; mascot.style.bottom = "auto";
+        const clamped = clampPosition(pos.left, pos.top);
+        mascot.style.left = `${clamped.left}px`;
+        mascot.style.top = `${clamped.top}px`;
+        mascot.style.right = "auto";
+        mascot.style.bottom = "auto";
       }
     }
   } catch (e) {}
 
   mascot.addEventListener("pointerdown", (e) => {
     if (document.documentElement.getAttribute("data-theme") !== "stitch") return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
     isPointerDown = true; hasMoved = false; startX = e.clientX; startY = e.clientY;
     const rect = mascot.getBoundingClientRect();
     originLeft = rect.left; originTop = rect.top;
+    mascot.style.left = `${originLeft}px`; mascot.style.top = `${originTop}px`; mascot.style.right = "auto"; mascot.style.bottom = "auto";
     mascot.classList.add("is-dragging");
     try { mascot.setPointerCapture(e.pointerId); } catch (err) {}
   });
+
   mascot.addEventListener("pointermove", (e) => {
     if (!isPointerDown) return;
-    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) hasMoved = true;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (Math.hypot(dx, dy) > 6) hasMoved = true;
     if (hasMoved) {
-      const c = clampPosition(originLeft + (e.clientX - startX), originTop + (e.clientY - startY));
-      mascot.style.left = `${c.left}px`; mascot.style.top = `${c.top}px`; mascot.style.right = "auto"; mascot.style.bottom = "auto";
+      const clamped = clampPosition(originLeft + dx, originTop + dy);
+      mascot.style.left = `${clamped.left}px`; mascot.style.top = `${clamped.top}px`;
     }
   });
+
   function finishDrag(e) {
     if (!isPointerDown) return;
     isPointerDown = false; mascot.classList.remove("is-dragging");
-    try { if (e && e.pointerId !== undefined) mascot.releasePointerCapture(e.pointerId); } catch (err) {}
+    try { if (e && e.pointerId !== undefined && mascot.hasPointerCapture(e.pointerId)) mascot.releasePointerCapture(e.pointerId); } catch (err) {}
     if (hasMoved) {
       const rect = mascot.getBoundingClientRect();
-      const c = clampPosition(rect.left, rect.top);
-      localStorage.setItem(STORAGE_POS_KEY, JSON.stringify(c));
+      const clamped = clampPosition(rect.left, rect.top);
+      mascot.style.left = `${clamped.left}px`; mascot.style.top = `${clamped.top}px`;
+      localStorage.setItem(STORAGE_POS_KEY, JSON.stringify(clamped));
+    } else if (typeof showNxToast === "function") {
+      showNxToast("Ohana means family! 💙 Experiment 626 siap bantu gudang!", "🐾");
     }
   }
+
   mascot.addEventListener("pointerup", finishDrag);
   mascot.addEventListener("pointercancel", finishDrag);
+  window.addEventListener("resize", () => {
+    if (!mascot.style.left || !mascot.style.top) return;
+    const currentLeft = parseFloat(mascot.style.left), currentTop = parseFloat(mascot.style.top);
+    if (!Number.isNaN(currentLeft) && !Number.isNaN(currentTop)) {
+      const clamped = clampPosition(currentLeft, currentTop);
+      mascot.style.left = `${clamped.left}px`; mascot.style.top = `${clamped.top}px`;
+    }
+  });
 });
 
 // ==========================================
-// 🛡️ OPERATOR SHIFT, LOG, PROSES DATA & MODAL
+// 🛡️ DATABASE & VERIFIKASI OPERATOR SHIFT
 // ==========================================
-const operatorsProfile = { "DWI": { id: "GDN-003", name: "DWI", photo: "" }, "ERIKA": { id: "GDN-004", name: "ERIKA", photo: "" } };
+const operatorsProfile = {
+  "DWI": { id: "GDN-003", name: "DWI", photo: "" },
+  "ERIKA": { id: "GDN-004", name: "ERIKA", photo: "" }
+};
 
 function setOperatorProfile(namaOperator) {
-  const elName = document.getElementById("operatorName"), elId = document.getElementById("operatorId"), elAvatarBox = document.getElementById("operatorAvatarBox"), settingBtn = document.getElementById("settingBtn");
+  const elName = document.getElementById("operatorName");
+  const elId = document.getElementById("operatorId");
+  const elAvatarBox = document.getElementById("operatorAvatarBox");
+  const settingBtn = document.getElementById("settingBtn");
+
   if (!namaOperator) {
     if (elName) elName.innerText = "---";
     if (elId) elId.innerText = "ID: ---";
     if (elAvatarBox) { elAvatarBox.innerHTML = '<i class="fa-solid fa-lock"></i>'; elAvatarBox.style.background = "rgba(239, 68, 68, 0.2)"; elAvatarBox.style.color = "#ef4444"; }
-    if (settingBtn) { settingBtn.disabled = true; settingBtn.style.opacity = "0.5"; }
+    if (settingBtn) { settingBtn.disabled = true; settingBtn.style.opacity = "0.5"; settingBtn.style.cursor = "not-allowed"; }
     return;
   }
-  if (settingBtn) { settingBtn.disabled = false; settingBtn.style.opacity = "1"; }
-  const cleanName = namaOperator.toUpperCase(), profile = operatorsProfile[cleanName] || { id: "GDN-999", name: namaOperator, photo: "" };
+
+  if (settingBtn) { settingBtn.disabled = false; settingBtn.style.opacity = "1"; settingBtn.style.cursor = "pointer"; }
+  const cleanName = namaOperator.toUpperCase();
+  const profile = operatorsProfile[cleanName] || { id: "GDN-999", name: namaOperator, photo: "" };
   if (elName) elName.innerText = profile.name;
   if (elId) elId.innerText = `ID: ${profile.id}`;
-  if (elAvatarBox) { elAvatarBox.style.color = ""; elAvatarBox.innerHTML = profile.name.slice(0, 2).toUpperCase(); elAvatarBox.style.background = "rgba(56, 189, 248, 0.3)"; }
+  if (elAvatarBox) {
+    elAvatarBox.style.color = "";
+    if (profile.photo && profile.photo.trim() !== "") {
+      elAvatarBox.innerHTML = `<img src="${profile.photo}" alt="${profile.name}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 3px;">`;
+      elAvatarBox.style.background = "transparent";
+    } else {
+      elAvatarBox.innerHTML = profile.name.slice(0, 2).toUpperCase();
+      elAvatarBox.style.background = "rgba(56, 189, 248, 0.3)";
+    }
+  }
 }
 
 function verifyOperatorLogin() {
   const inputEl = document.getElementById("inputOperatorKey");
   if (!inputEl) return;
-  const inputVal = inputEl.value.trim().toUpperCase(), errorMsg = document.getElementById("loginErrorMsg"), alertBox = document.getElementById("loginAlertBox"), modal = document.getElementById("loginModal");
+  const inputVal = inputEl.value.trim().toUpperCase();
+  const errorMsg = document.getElementById("loginErrorMsg");
+  const alertBox = document.getElementById("loginAlertBox");
+  const modal = document.getElementById("loginModal");
   const activeShiftOperator = (typeof window.getActiveOperator === "function" ? window.getActiveOperator() : "DWI") || "DWI";
   const activeProfile = operatorsProfile[activeShiftOperator];
+
   if ((inputVal === activeShiftOperator) || (activeProfile && inputVal === activeProfile.id)) {
     localStorage.setItem("gudang_active_operator", JSON.stringify({ name: activeShiftOperator, loginTime: Date.now() }));
     if (errorMsg) errorMsg.style.display = "none";
-    if (alertBox) { alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>Verifikasi Berhasil! Selamat Bertugas, ${activeShiftOperator}!</span>`; alertBox.style.top = "0px"; }
+    if (alertBox) { alertBox.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span id="alertSuccessText">Verifikasi Berhasil! Selamat Bertugas, ${activeShiftOperator}!</span>`; alertBox.style.top = "0px"; }
     setOperatorProfile(activeShiftOperator);
-    setTimeout(() => { if (modal) { modal.style.opacity = "0"; setTimeout(() => { modal.style.display = "none"; }, 300); } }, 1000);
-  } else if (errorMsg) { errorMsg.textContent = "Access Denied! Harap masukkan operator yang valid"; errorMsg.style.display = "block"; }
+    setTimeout(() => {
+      if (modal) {
+        modal.style.opacity = "0";
+        setTimeout(() => {
+          modal.style.display = "none";
+          const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/${activeShiftOperator}.mp3?v=99`);
+          welcomeAudio.volume = 0.9;
+          welcomeAudio.play().catch(err => console.log("Audio play blocked/error:", err));
+        }, 300);
+      }
+    }, 1000);
+  } else if (errorMsg) {
+    errorMsg.innerHTML = `<i class="fa-solid fa-circle-xmark" style="margin-right: 4px;"></i> Access Denied! Harap masukkan operator yang valid`;
+    errorMsg.style.display = "block";
+  }
 }
 
 function updateRowCounter() {
-  const textarea = document.getElementById("shopeeData"), rowCounter = document.getElementById("rowCounter");
+  const textarea = document.getElementById("shopeeData");
+  const rowCounter = document.getElementById("rowCounter");
   if (!textarea || !rowCounter) return;
-  const lines = textarea.value.split("\n").filter(l => l.trim() !== "");
-  if (lines.length === 0) { rowCounter.innerHTML = '<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data'; return; }
-  let spx = 0, tts = 0;
-  lines.forEach(raw => {
-    const line = raw.trim(), up = line.toUpperCase();
-    if (/^\d{6}[A-Z0-9]{8}$/i.test(line)) spx++;
-    else if (up.startsWith("JY") || up.startsWith("TG") || up.startsWith("GTL") || up.includes("TIKTOK")) tts++;
+  const lines = textarea.value.split("\n").filter(line => line.trim() !== "");
+  if (lines.length === 0) { rowCounter.innerHTML = `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data`; return; }
+
+  let shopeeCount = 0, tiktokCount = 0;
+  lines.forEach(rawLine => {
+    const line = rawLine.trim(), upperLine = line.toUpperCase();
+    if (/^\d{6}[A-Z0-9]{8}$/i.test(line)) shopeeCount++;
+    else if (upperLine.startsWith("JY") || upperLine.startsWith("TG") || upperLine.startsWith("GTL") || upperLine.includes("TIKTOK")) tiktokCount++;
   });
-  rowCounter.innerHTML = (spx || tts)
-    ? `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> ${lines.length.toLocaleString()} baris <span style="font-size:11.5px;opacity:0.85;">(Shopee: ${spx} | TikTok: ${tts})</span>`
+
+  rowCounter.innerHTML = (shopeeCount > 0 || tiktokCount > 0)
+    ? `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> ${lines.length.toLocaleString()} baris <span style="font-size: 11.5px; opacity: 0.85; margin-left: 4px; font-weight: normal;">(Shopee: ${shopeeCount} | TikTok: ${tiktokCount})</span>`
     : `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> ${lines.length.toLocaleString()} baris data`;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initAppListeners() {
   const textarea = document.getElementById("shopeeData");
-  if (textarea) ["input", "keyup", "paste"].forEach(ev => textarea.addEventListener(ev, () => setTimeout(updateRowCounter, 40)));
-});
+  if (textarea) {
+    textarea.addEventListener("input", updateRowCounter);
+    textarea.addEventListener("keyup", updateRowCounter);
+    textarea.addEventListener("paste", () => setTimeout(updateRowCounter, 100));
+  }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAppListeners);
+else initAppListeners();
 
 function renderDotsLoaderHtml(labelText, color = "#34d399") {
   return `<span class="loading-fade-text">${labelText}</span><span class="bouncing-dots" style="color:${color};"><span></span><span></span><span></span></span>`;
 }
-function escapeHtml(str) {
-  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-function formatTermuxLogLine(messageHtml, pathLabel) {
+
+function formatTermuxLogLine(messageHtml, pathLabel = "~/proses-data") {
   const timeStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
-  const t = document.documentElement.getAttribute("data-theme") || "dark";
-  const ps1 = t === "stitch" ? "OHANA@626" : (t === "glass" ? "WORKSPACE" : "ROOT@NOVAN");
-  const resolvedPath = pathLabel || (t === "stitch" ? "~/ohana-gudang" : (t === "glass" ? "~/workspace" : "~/proses-data"));
   return `
     <div class="termux-log-block">
       <div class="termux-log-header">
-        <span class="termux-log-ps1">[${ps1}]-[${resolvedPath}]</span>
+        <span class="termux-log-ps1">[<span class="tx-user">ROOT</span><span class="tx-at">@</span><span class="tx-host">NOVAN</span>]-[<span class="tx-path">${pathLabel}</span>]</span>
         <span class="termux-log-time">[${timeStr}]</span>
       </div>
-      <div class="termux-log-body">
+      <div class="termux-log-body" style="color: #4ade80;">
         <span class="termux-log-chev">&gt;&gt;&gt;</span>
-        <span>${messageHtml}</span>
+        <span style="color: #4ade80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.25);">${messageHtml}</span>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderDualSuccessTerminal(res, messageLines) {
+  const summaryHtml = (messageLines || [])
+    .filter(line => line.trim() !== "")
+    .map(line => `<li>${escapeHtml(line)}</li>`)
+    .join("");
+
+  const stats = res.skuStats || {};
+  const fastList = Array.isArray(stats.fastMoving) ? stats.fastMoving : [];
+  const slowList = Array.isArray(stats.slowMoving) ? stats.slowMoving : [];
+
+  const fastHtml = fastList.length
+    ? fastList.map(item => `<li><span class="termux-sku-tag-fast">${escapeHtml(item.sku)}</span> — ${Number(item.count || 0)}x <span style="color:#94a3b8;">(${escapeHtml(item.pic || "-")})</span></li>`).join("")
+    : '<li style="color:#64748b;">Belum ada data SKU</li>';
+
+  const slowHtml = slowList.length
+    ? slowList.map(item => `<li><span class="termux-sku-tag-slow">${escapeHtml(item.sku)}</span> — ${Number(item.count || 0)}x <span style="color:#94a3b8;">(${escapeHtml(item.pic || "-")})</span></li>`).join("")
+    : '<li style="color:#64748b;">Belum ada data SKU</li>';
+
+  const timeStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
+
+  return `
+    <div class="termux-dual-grid">
+      <div class="termux-panel">
+        <div class="termux-panel-head">
+          <span>[TX_SUMMARY]</span>
+          <span style="color:#4ade80;">${timeStr}</span>
+        </div>
+        <ul class="termux-panel-list">
+          ${summaryHtml || "<li>Proses selesai.</li>"}
+        </ul>
+      </div>
+      <div class="termux-panel">
+        <div class="termux-panel-head">
+          <span>[SKU_VELOCITY // FREQ]</span>
+          <span style="color:#fbbf24;">${Number(stats.totalUniqueSku || 0)} SKU</span>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:#4ade80;margin-bottom:2px;">▲ FAST MOVING</div>
+        <ul class="termux-panel-list" style="margin-bottom:7px;">${fastHtml}</ul>
+        <div style="font-size:11.5px;font-weight:700;color:#fbbf24;margin-bottom:2px;">▼ SLOW MOVING</div>
+        <ul class="termux-panel-list">${slowHtml}</ul>
       </div>
     </div>
   `;
@@ -550,151 +475,289 @@ function formatTermuxLogLine(messageHtml, pathLabel) {
 
 function countChannelsInRaw(rawText) {
   let spx = 0, tts = 0;
-  String(rawText || "").split("\n").forEach(raw => {
-    const line = raw.trim(), up = line.toUpperCase();
+  String(rawText || "").split("\n").forEach(rawLine => {
+    const line = rawLine.trim();
     if (!line) return;
+    const upper = line.toUpperCase();
     if (/^\d{6}[A-Z0-9]{8}$/i.test(line)) spx++;
-    else if (up.startsWith("JY") || up.startsWith("TG") || up.startsWith("GTL") || up.includes("TIKTOK")) tts++;
+    else if (upper.startsWith("JY") || upper.startsWith("TG") || upper.startsWith("GTL") || upper.includes("TIKTOK")) tts++;
   });
   return { spx, tts };
 }
 
 async function processData() {
   const guardStatus = checkGasCycleGuard();
-  if (!guardStatus.allowed) { triggerGasCycleBlock(guardStatus, "EXECUTE"); return; }
-  const textarea = document.getElementById("shopeeData"), rowCounter = document.getElementById("rowCounter");
+  if (!guardStatus.allowed) {
+    triggerGasCycleBlock(guardStatus, "EXECUTE");
+    return;
+  }
+
+  const textarea = document.getElementById("shopeeData");
+  const rowCounter = document.getElementById("rowCounter");
   if (!textarea) return;
   const shopeeData = textarea.value.trim();
-  const btn = document.getElementById("submitBtn"), btnText = document.getElementById("btnText"), logDiv = document.getElementById("log"), logTextSpan = document.getElementById("logText");
-  if (!shopeeData) { showCustomAlert("Silakan paste data Shopee & TikTok terlebih dahulu ya!", ""); return; }
+
+  const btn = document.getElementById("submitBtn");
+  const btnSpinner = document.getElementById("btnSpinner");
+  const btnText = document.getElementById("btnText");
+  const logDiv = document.getElementById("log");
+  const logTextSpan = document.getElementById("logText");
+
+  if (!shopeeData) {
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Silakan paste data Shopee & TikTok terlebih dahulu ya!", false);
+    else showCustomAlert("Silakan paste data Shopee & TikTok terlebih dahulu ya!", "");
+    return;
+  }
 
   const channelCounts = countChannelsInRaw(shopeeData);
-  const copy = getThemeCopySet(document.documentElement.getAttribute("data-theme") || "dark");
+
   if (btn) btn.disabled = true;
-  if (btnText) btnText.innerHTML = renderDotsLoaderHtml("Memproses", "#34d399");
-  if (logDiv) logDiv.style.display = "block";
-  if (logTextSpan) {
-    logTextSpan.dataset.isStandby = "0";
-    logTextSpan.innerHTML = formatTermuxLogLine("Menghubungkan ke Cloud Database Google Drive...", copy.logPath);
+  if (btnSpinner) btnSpinner.style.setProperty("display", "none", "important");
+  if (btnText) {
+    btnText.style.setProperty("display", "inline-flex", "important");
+    btnText.innerHTML = renderDotsLoaderHtml("Memproses", "#34d399");
   }
+
+  if (logDiv) logDiv.style.display = "block";
+  if (logTextSpan) logTextSpan.innerHTML = formatTermuxLogLine('<i class="fa-solid fa-network-wired" style="color: #4ade80; margin-right: 6px;"></i>Menghubungkan ke Cloud Database Google Drive...');
+  scrollLogToBottom(logDiv);
+
+  await new Promise(resolve => setTimeout(resolve, 600));
+  if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-magnifying-glass" style="color: #38bdf8; margin-right: 6px;"></i>Memvalidasi format data Shopee & TikTok Shop...');
   scrollLogToBottom(logDiv);
 
   try {
+    await new Promise(resolve => setTimeout(resolve, 700));
+    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-bolt" style="color: #fbbf24; margin-right: 6px;"></i>Mengirim payload ke database... (Mohon tunggu sebentar)');
+    scrollLogToBottom(logDiv);
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 120000);
+
     const response = await fetch(WEB_APP_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ shopeeData, cyclePeriod: guardStatus.period }),
+      body: JSON.stringify({ shopeeData: shopeeData, cyclePeriod: guardStatus.period }),
       signal: controller.signal
     });
     clearTimeout(timeoutId);
-    const rawText = await response.text();
-    const res = JSON.parse(rawText);
+
+    if (!response.ok) throw new Error(`Server merespons dengan status error HTTP: ${response.status}`);
+    const result = await response.text();
+    const res = JSON.parse(result);
+
     if (res.status === "success") {
-      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Respon sukses diterima dari server pusat.", copy.logPath);
+      if (typeof hideHackerPopupAfter === "function") hideHackerPopupAfter(2500);
+
+      await new Promise(resolve => setTimeout(resolve, 400));
+      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-check" style="color: #4ade80; margin-right: 6px;"></i>Menerima respon sukses dari server pusat.');
       scrollLogToBottom(logDiv);
+
       const now = new Date();
-      const formattedSyncTime = `${now.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} - ${now.toLocaleTimeString("id-ID", { hour12: false })} WIB`;
+      const formattedSyncTime = `${now.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} - ${now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })} WIB`;
       localStorage.setItem("gudang_last_sync", formattedSyncTime);
       updateLastSyncDisplay(formattedSyncTime);
-      const messageLines = res.message ? res.message.split("\n").filter(Boolean) : [];
-      const processedCount = Number(res.processedCount ?? res.total ?? messageLines.length);
+
+      const messageLines = res.message ? res.message.split("\n") : [];
+      scrollLogToBottom(logDiv);
+
       textarea.value = "";
-      if (rowCounter) rowCounter.innerHTML = '<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data';
+      if (rowCounter) rowCounter.innerHTML = `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data`;
+
       playSuccessSound();
-      addCumulativeTotal(processedCount);
-      recordAnalyticsData(processedCount, res.skuStats, channelCounts);
+      addCumulativeTotal(messageLines.length);
+
+      recordAnalyticsData(messageLines.length, res.skuStats, channelCounts);
+
       currentDownloadUrl = res.downloadUrl || res.fileUrl || res.spreadsheetUrl || "";
       window.globalServerResponse = res;
+
       setTimeout(() => {
         const modalKonfirmasi = document.getElementById("modalKonfirmasi");
         if (modalKonfirmasi) modalKonfirmasi.style.display = "flex";
         else showCustomAlert(res.message || "Transaksi selesai.", currentDownloadUrl);
-      }, 900);
-    } else throw new Error(res.message || "Gagal memproses.");
+      }, 1200);
+    } else {
+      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-triangle-exclamation" style="color: #ef4444; margin-right: 6px;"></i>Error: ' + res.message);
+      scrollLogToBottom(logDiv);
+      setTimeout(() => showCustomAlert("Terjadi Kesalahan: " + res.message, ""), 800);
+    }
   } catch (error) {
-    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine("Error: " + escapeHtml(error.message), copy.logPath);
+    const errorMessage = error.name === "AbortError"
+      ? "Batas waktu tunggu habis (> 2 menit). Proses server terlalu lama atau koneksi terputus."
+      : error.message;
+    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-xmark" style="color: #ef4444; margin-right: 6px;"></i>System Error: ' + errorMessage);
     scrollLogToBottom(logDiv);
-    showCustomAlert("Terjadi Kesalahan: " + error.message, "");
+    setTimeout(() => showCustomAlert("Terjadi Kesalahan: " + errorMessage, ""), 800);
   }
+
   if (btn) btn.disabled = false;
-  if (btnText) btnText.innerHTML = copy.executeLabel;
+  if (btnSpinner) btnSpinner.style.setProperty("display", "none", "important");
+  if (btnText) {
+    btnText.style.setProperty("display", "inline-flex", "important");
+    btnText.innerHTML = '<i class="fa-solid fa-bolt-lightning"></i> EXECUTE';
+  }
 }
 
 function showCustomAlert(message, downloadUrl) {
   currentDownloadUrl = downloadUrl || "";
   const msgEl = document.getElementById("customAlertMessage");
-  if (msgEl) msgEl.innerText = message || "";
+  if (msgEl) {
+    const resObj = window.globalServerResponse;
+    if (resObj && resObj.status === "success" && (downloadUrl || resObj.skuStats)) {
+      const lines = (message || resObj.message || "").split("\n");
+      msgEl.innerHTML = renderDualSuccessTerminal(resObj, lines);
+    } else {
+      msgEl.innerText = message || "";
+    }
+  }
   const downloadBtn = document.getElementById("downloadBtn");
-  if (downloadBtn) { downloadBtn.disabled = false; downloadBtn.style.display = (downloadUrl && downloadUrl.trim() !== "") ? "flex" : "none"; }
+  const progressBar = document.getElementById("downloadProgressBar");
+  const downloadBtnText = document.getElementById("downloadBtnText");
+
+  if (progressBar) progressBar.style.width = "0%";
+  if (downloadBtnText) downloadBtnText.innerHTML = '<i class="fa-solid fa-download" style="margin-right: 6px;"></i> Download Laporan Excel';
+  if (downloadBtn) {
+    downloadBtn.disabled = false;
+    downloadBtn.style.display = (downloadUrl && downloadUrl.trim() !== "") ? "flex" : "none";
+  }
+
   const modal = document.getElementById("customAlertModal");
   if (modal) modal.style.display = "flex";
 }
-function closeCustomAlert() { const modal = document.getElementById("customAlertModal"); if (modal) modal.style.display = "none"; }
 
-async function downloadExcelWithProgress() {
+async function downloadExcelWithProgress(serverResponse) {
+  if (serverResponse) window.globalServerResponse = serverResponse;
   const targetUrl = currentDownloadUrl || (window.globalServerResponse && window.globalServerResponse.downloadUrl) || "";
-  if (!targetUrl) { closeCustomAlert(); return; }
-  const downloadBtn = document.getElementById("downloadBtn");
-  const bar = document.getElementById("downloadProgressBar");
-  if (downloadBtn) downloadBtn.disabled = true;
-  if (bar) bar.style.width = "45%";
-  try {
-    const res = await fetch(targetUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (bar) bar.style.width = "85%";
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `TRANSAKSI GUDANG ${getTodayDateKey()}.xlsx`;
-    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-    if (bar) bar.style.width = "100%";
+  if (!targetUrl) {
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("URL download belum tersedia dari server.", false);
     closeCustomAlert();
-  } catch (err) {
-    showCustomToastNotification("Gagal mengunduh file: " + err.message, "#ef4444");
-  } finally {
-    if (downloadBtn) downloadBtn.disabled = false;
-    setTimeout(() => { if (bar) bar.style.width = "0%"; }, 400);
+    return;
   }
+
+  const downloadBtn = document.getElementById("downloadBtn");
+  const closeModalBtn = document.getElementById("closeModalBtn");
+  const progressBar = document.getElementById("downloadProgressBar");
+  const downloadBtnText = document.getElementById("downloadBtnText");
+
+  if (downloadBtn) downloadBtn.disabled = true;
+  if (closeModalBtn) { closeModalBtn.style.opacity = "0.5"; closeModalBtn.style.pointerEvents = "none"; }
+
+  let progress = 10;
+  if (progressBar) progressBar.style.width = progress + "%";
+  if (downloadBtnText) downloadBtnText.innerHTML = renderDotsLoaderHtml(`Menyiapkan (${progress}%)`, "#ffffff");
+
+  try {
+    progress = 40;
+    if (progressBar) progressBar.style.width = progress + "%";
+    if (downloadBtnText) downloadBtnText.innerHTML = renderDotsLoaderHtml(`Mengambil (${progress}%)`, "#ffffff");
+
+    const response = await fetch(targetUrl);
+    const blobData = await response.blob();
+
+    progress = 80;
+    if (progressBar) progressBar.style.width = progress + "%";
+    if (downloadBtnText) downloadBtnText.innerHTML = renderDotsLoaderHtml(`Merakit (${progress}%)`, "#ffffff");
+
+    const months = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
+    const now = new Date();
+    const dynamicFileName = `TRANSAKSI GUDANG ${("0" + now.getDate()).slice(-2)} ${months[now.getMonth()]} ${now.getFullYear()}.xlsx`;
+
+    const blobUrl = window.URL.createObjectURL(blobData);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = dynamicFileName;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+
+    progress = 100;
+    if (progressBar) progressBar.style.width = progress + "%";
+    if (downloadBtnText) downloadBtnText.innerHTML = `<i class="fa-solid fa-circle-check" style="margin-right: 6px; color: #22c55e;"></i> Berhasil Diunduh!`;
+
+    setTimeout(() => {
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(blobUrl);
+      if (closeModalBtn) { closeModalBtn.style.opacity = "1"; closeModalBtn.style.pointerEvents = "auto"; }
+      closeCustomAlert();
+    }, 600);
+  } catch (err) {
+    console.error("Gagal mendownload file:", err);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Terjadi kesalahan saat mengunduh file Excel.", false);
+    if (downloadBtn) downloadBtn.disabled = false;
+    if (closeModalBtn) { closeModalBtn.style.opacity = "1"; closeModalBtn.style.pointerEvents = "auto"; }
+  }
+}
+
+function closeCustomAlert() {
+  const modal = document.getElementById("customAlertModal");
+  if (modal) modal.style.display = "none";
 }
 
 const fadeTexts = [
   "📦 SISTEM MANAJEMEN GUDANG ONLINE",
   "📑 Scan Resi atau No Transaksi dengan Cepat & Akurat",
   "⚡ Fitur Auto-Expand Baris & Konversi TikTok Aktif",
-  "💻 Database Cloud Teroptimasi & Aman"
+  "⚡ Pemrosesan & Sinkronisasi Transaksi Super Cepat",
+  "🔥 Operasional Gudang Siap Berjalan Maksimal!",
+  "💻 Database Cloud Teroptimasi & Aman",
 ];
+
 let fadeIndex = 0, rotatorInterval = null;
 function initTextFadeRotator() {
   const textEl = document.getElementById("rotating-text");
   if (!textEl) return;
   if (rotatorInterval) clearInterval(rotatorInterval);
-  textEl.textContent = fadeTexts[fadeIndex];
+  textEl.innerText = fadeTexts[fadeIndex];
   rotatorInterval = setInterval(() => {
     textEl.style.opacity = 0;
-    setTimeout(() => { fadeIndex = (fadeIndex + 1) % fadeTexts.length; textEl.textContent = fadeTexts[fadeIndex]; textEl.style.opacity = 1; }, 500);
-  }, 4500);
+    setTimeout(() => {
+      fadeIndex = (fadeIndex + 1) % fadeTexts.length;
+      textEl.innerText = fadeTexts[fadeIndex];
+      textEl.style.opacity = 1;
+    }, 800);
+  }, 5000);
 }
 
 function updateLastSyncDisplay(timeString) {
-  const el = document.getElementById("last-sync-text");
-  if (el) { el.textContent = timeString || "Belum ada"; el.style.color = timeString ? "#38bdf8" : "#e2e8f0"; }
+  const lastSyncEl = document.getElementById("last-sync-text");
+  if (!lastSyncEl) return;
+  if (timeString) { lastSyncEl.innerText = timeString; lastSyncEl.style.color = "#38bdf8"; }
+  else { lastSyncEl.innerText = "Belum ada"; lastSyncEl.style.color = "#e2e8f0"; }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  const savedLastSync = localStorage.getItem("gudang_last_sync");
+  if (savedLastSync) updateLastSyncDisplay(savedLastSync);
+});
+
+function openDeveloperModal() {
+  const modal = document.getElementById("developerModal");
+  if (modal) modal.style.setProperty("display", "flex", "important");
+}
+
+function closeDeveloperModal() {
+  const modal = document.getElementById("developerModal");
+  if (modal) modal.style.setProperty("display", "none", "important");
+}
+
 function playSuccessSound() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.frequency.setValueAtTime(523.25, ctx.currentTime); osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.1);
-    g.gain.setValueAtTime(0.1, ctx.currentTime); osc.connect(g); g.connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.25);
-    osc.onended = () => ctx.close().catch(() => {});
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+    oscillator.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+    oscillator.connect(gainNode); gainNode.connect(audioCtx.destination);
+    oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.3);
   } catch (e) {}
 }
+
 function getCumulativeTotal() { return parseInt(localStorage.getItem("gudang_total_alltime") || "0", 10); }
-function addCumulativeTotal(n) { localStorage.setItem("gudang_total_alltime", getCumulativeTotal() + Number(n || 0)); renderCumulativeCounter(); }
+function addCumulativeTotal(amount) { localStorage.setItem("gudang_total_alltime", getCumulativeTotal() + amount); renderCumulativeCounter(); }
 function renderCumulativeCounter() {
   const badge = document.getElementById("dailyCounterBadge");
   if (badge) badge.innerHTML = `<i class="fa-solid fa-box-archive" style="margin-right: 5px; color: #38bdf8;"></i> Total: ${getCumulativeTotal().toLocaleString()} paket`;
@@ -702,342 +765,1237 @@ function renderCumulativeCounter() {
 
 document.addEventListener("DOMContentLoaded", () => {
   renderCumulativeCounter();
-  const savedLastSync = localStorage.getItem("gudang_last_sync");
-  if (savedLastSync) updateLastSyncDisplay(savedLastSync);
-  const savedSession = localStorage.getItem("gudang_active_operator"), modal = document.getElementById("loginModal");
+  const savedSession = localStorage.getItem("gudang_active_operator");
+  const modal = document.getElementById("loginModal");
   if (savedSession) {
     try {
-      const s = JSON.parse(savedSession);
-      if (s && operatorsProfile[s.name]) { setOperatorProfile(s.name); if (modal) modal.style.display = "none"; return; }
-    } catch (e) {}
+      let operatorName = "", loginTime = 0;
+      if (savedSession.startsWith("{")) { const session = JSON.parse(savedSession); operatorName = session.name ? session.name.toUpperCase() : ""; loginTime = session.loginTime || 0; }
+      else { operatorName = savedSession.toUpperCase(); loginTime = Date.now(); }
+      if ((Date.now() - loginTime) < 7 * 24 * 60 * 60 * 1000 && operatorsProfile[operatorName]) {
+        setOperatorProfile(operatorName);
+        if (modal) modal.style.display = "none";
+        return;
+      }
+      localStorage.removeItem("gudang_active_operator");
+    } catch (e) { localStorage.removeItem("gudang_active_operator"); }
   }
   if (modal) modal.style.display = "flex";
   setOperatorProfile();
 });
 
 function pilihYaPending() {
-  const k = document.getElementById("modalKonfirmasi"), i = document.getElementById("modalInputPending");
-  if (k) k.style.display = "none"; if (i) i.style.display = "flex";
+  const modalKonfirmasi = document.getElementById("modalKonfirmasi");
+  const modalInputPending = document.getElementById("modalInputPending");
+  if (modalKonfirmasi) modalKonfirmasi.style.display = "none";
+  if (modalInputPending) modalInputPending.style.display = "flex";
+  const inputEl = document.getElementById("inputNoTrx");
+  if (inputEl) inputEl.focus();
 }
+
 function selesaiDanDownload() {
-  const i = document.getElementById("modalInputPending"); if (i) i.style.display = "none";
-  showCustomAlert((window.globalServerResponse && window.globalServerResponse.message) || "Selesai.", currentDownloadUrl);
+  const modalInput = document.getElementById("modalInputPending");
+  if (modalInput) modalInput.style.display = "none";
+  const msg = (window.globalServerResponse && window.globalServerResponse.message) || "Transaksi selesai dan laporan berhasil diproses!";
+  const url = currentDownloadUrl || (window.globalServerResponse && (window.globalServerResponse.downloadUrl || window.globalServerResponse.fileUrl || window.globalServerResponse.spreadsheetUrl)) || "";
+  showCustomAlert(msg, url);
 }
+
 async function kirimAksiPendingCancel(actionType) {
   const guardStatus = checkGasCycleGuard();
-  if (!guardStatus.allowed) { triggerGasCycleBlock(guardStatus, `ACTION_${actionType.toUpperCase()}`); return; }
-  const inputEl = document.getElementById("inputNoTrx"), noTransaksi = inputEl ? inputEl.value.trim() : "";
-  if (!noTransaksi) return;
-  const btnP = document.getElementById("btnSetPending"), btnC = document.getElementById("btnSetCancel");
-  if (btnP) btnP.disabled = true;
-  if (btnC) btnC.disabled = true;
+  if (!guardStatus.allowed) {
+    triggerGasCycleBlock(guardStatus, `ACTION_${actionType.toUpperCase()}`);
+    return;
+  }
+
+  const inputEl = document.getElementById("inputNoTrx");
+  const noTransaksi = inputEl ? inputEl.value.trim() : "";
+  if (!noTransaksi) {
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Harap masukkan atau scan Nomor Transaksi terlebih dahulu!", false);
+    return;
+  }
+
+  const btnId = actionType === "pending" ? "btnSetPending" : "btnSetCancel";
+  const btn = document.getElementById(btnId);
+  const actionLabel = actionType === "pending" ? "Pending" : "Cancel";
+  const accentColor = actionType === "pending" ? "#fbbf24" : "#f87171";
+
+  const toast = document.getElementById("glassToast");
+  const spinnerContainer = document.getElementById("toastIconContainer");
+  const toastTitle = document.getElementById("toastTitle");
+  const toastDesc = document.getElementById("toastDesc");
+
+  if (btn) { btn.disabled = true; btn.innerHTML = renderDotsLoaderHtml("Memproses", "#ffffff"); }
+  if (spinnerContainer) {
+    spinnerContainer.innerHTML = `<div class="bouncing-dots" style="color:${accentColor};"><span></span><span></span><span></span></div>`;
+    spinnerContainer.className = "toast-icon-wrapper";
+  }
+  if (toastTitle) { toastTitle.textContent = `Memproses data (${actionLabel})...`; toastTitle.classList.add("loading-fade-text"); }
+  if (toastDesc) toastDesc.textContent = `Sabar ya gais, lagi proses ${actionLabel.toLowerCase()} data gudang...`;
+  if (toast) toast.classList.add("show");
+
   try {
-    const response = await fetch(WEB_APP_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: actionType, noTransaksi, cyclePeriod: guardStatus.period }) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const response = await fetch(WEB_APP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: actionType, noTransaksi: noTransaksi, cyclePeriod: guardStatus.period })
+    });
     const res = JSON.parse(await response.text());
+
     if (res.status === "success") {
+      window.globalServerResponse = res;
+      const foundUrl = res.downloadUrl || res.fileUrl || res.spreadsheetUrl;
+      if (foundUrl) currentDownloadUrl = foundUrl;
+
       const listLog = document.getElementById("listLogPending");
-      if (listLog) listLog.innerHTML += `<li><b>[${actionType.toUpperCase()}]</b> ${escapeHtml(noTransaksi)}</li>`;
-      if (inputEl) inputEl.value = "";
-    } else throw new Error(res.message || "Gagal memperbarui status.");
-  } catch (err) {
-    showCustomToastNotification("Gagal kirim aksi: " + err.message, "#ef4444");
-  } finally {
-    if (btnP) btnP.disabled = false;
-    if (btnC) btnC.disabled = false;
+      if (listLog) {
+        if (listLog.children.length === 1 && listLog.children[0].style.color === "rgb(100, 116, 139)") listLog.innerHTML = "";
+        const badgeColor = actionType === "pending" ? "#f59e0b" : "#ef4444";
+        listLog.innerHTML += `<li><b style="color:${badgeColor}">[${actionType.toUpperCase()}]</b> TRX: ${noTransaksi}</li>`;
+      }
+
+      recordAnalyticsData(0, null, actionType === "pending" ? { pending: 1 } : { cancel: 1 });
+
+      if (inputEl) { inputEl.value = ""; inputEl.focus(); }
+      if (spinnerContainer) { spinnerContainer.innerHTML = '<span class="checkmark">✓</span>'; spinnerContainer.className = "toast-icon-wrapper success"; }
+      if (toastTitle) { toastTitle.textContent = "Berhasil diproses!"; toastTitle.classList.remove("loading-fade-text"); }
+      if (toastDesc) toastDesc.textContent = res.message || `Status gudang berhasil di-${actionLabel.toLowerCase()}.`;
+      if (btn) { btn.disabled = false; btn.innerHTML = `Set ${actionLabel}`; }
+
+      setTimeout(() => {
+        if (toast) toast.classList.remove("show");
+        showCustomAlert(res.message || `Transaksi ${noTransaksi} berhasil diproses.`, foundUrl);
+      }, 1500);
+    } else {
+      throw new Error(res.message || "Gagal memproses data.");
+    }
+  } catch (error) {
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Terjadi kesalahan: " + error.message, false);
+    if (btn) { btn.disabled = false; btn.innerHTML = `Set ${actionLabel}`; }
+    if (toastTitle) toastTitle.classList.remove("loading-fade-text");
+    if (toast) toast.classList.remove("show");
   }
 }
 
-function openDeveloperModal() { const m = document.getElementById("developerModal"); if (m) m.style.setProperty("display", "flex", "important"); }
-function closeDeveloperModal() { const m = document.getElementById("developerModal"); if (m) m.style.setProperty("display", "none", "important"); }
+document.addEventListener("DOMContentLoaded", () => {
+  const inputTrx = document.getElementById("inputNoTrx");
+  if (inputTrx) inputTrx.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+  const inputLogin = document.getElementById("inputOperatorKey");
+  if (inputLogin) inputLogin.addEventListener("keypress", (e) => { if (e.key === "Enter") { e.preventDefault(); verifyOperatorLogin(); } });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const origSubmitKaliRootPortal = window.submitKaliRootPortal;
+  if (typeof origSubmitKaliRootPortal === "function") {
+    window.submitKaliRootPortal = function() {
+      const inputEl = document.getElementById("portalOperatorNameInput");
+      const rawName = (inputEl && inputEl.value ? inputEl.value : "").trim();
+      if (rawName) {
+        const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/Welcome.mp3?v=${Date.now()}`);
+        welcomeAudio.volume = 0.9;
+        welcomeAudio.play().catch(err => console.log("Audio welcome error:", err));
+      }
+      return origSubmitKaliRootPortal.apply(this, arguments);
+    };
+  }
+});
 
 async function ambilDanPasteRekapan(btn) {
-  if (btn) btn.disabled = true;
+  const originalText = '<i class="fa-solid fa-rotate"></i> Sync';
+  if (btn) { btn.disabled = true; btn.innerHTML = renderDotsLoaderHtml("Sync", "#22c55e"); }
   try {
-    const resp = await fetch(SCRIPT_URL_REKAPAN);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const res = await resp.json();
-    const ta = document.getElementById("shopeeData");
-    if (ta && Array.isArray(res.transactions)) { ta.value = res.transactions.join("\n"); updateRowCounter(); }
+    const response = await fetch(SCRIPT_URL_REKAPAN);
+    const res = await response.json();
+    if (res.error) { if (typeof showNxCustomAlert === "function") showNxCustomAlert("Error: " + res.error, false); return; }
+    if (!res.transactions || res.transactions.length === 0) { if (typeof showNxCustomAlert === "function") showNxCustomAlert("Tidak ada No Transaksi yang ditemukan di Kolom H sheet 'ALL'!", false); return; }
+    const textarea = document.getElementById("shopeeData") || document.querySelector("textarea");
+    if (textarea) { textarea.value = res.transactions.join("\n"); textarea.dispatchEvent(new Event("input")); }
+    else if (typeof showNxCustomAlert === "function") showNxCustomAlert("Kotak teks (textarea) tidak ditemukan!", false);
   } catch (err) {
-    showCustomToastNotification("Gagal sync rekapan: " + err.message, "#ef4444");
-  } finally { if (btn) btn.disabled = false; }
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Gagal mengambil data rekapan: " + err, false);
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
+  }
 }
-async function refreshAplikasi() { window.location.reload(); }
+
+async function refreshAplikasi() {
+  const btnRefresh = document.getElementById("btn-refresh");
+  const iconRefresh = document.getElementById("icon-refresh");
+  const textRefresh = document.getElementById("text-refresh");
+  if (textRefresh) textRefresh.innerHTML = renderDotsLoaderHtml("Memuat", "#38bdf8");
+  if (iconRefresh) iconRefresh.classList.add("glitch-spin");
+  if (btnRefresh) btnRefresh.style.pointerEvents = "none";
+  try {
+    if (typeof loadDataGudang === "function") {
+      await loadDataGudang();
+      if (textRefresh) textRefresh.innerText = "Berhasil!";
+      setTimeout(() => { if (textRefresh) textRefresh.innerText = "Refresh"; }, 1500);
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      window.location.reload();
+    }
+  } catch (error) {
+    console.error("Gagal memuat data:", error);
+    if (textRefresh) textRefresh.innerText = "Gagal!";
+    setTimeout(() => { if (textRefresh) textRefresh.innerText = "Refresh"; }, 2000);
+  } finally {
+    if (iconRefresh) iconRefresh.classList.remove("glitch-spin");
+    if (btnRefresh) btnRefresh.style.pointerEvents = "auto";
+  }
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(err => console.log(err));
+  else if (document.exitFullscreen) document.exitFullscreen();
+}
+
+function tutupAplikasi() {
+  if (typeof showNxCustomAlert === "function") showNxCustomAlert("Tutup halaman lewat navigasi tab browser kamu ya, Bro!", false);
+}
 
 function renderGasCycleMetaUI(customAlertMsg = "") {
   const status = checkGasCycleGuard();
-  const periodEl = document.getElementById("gas-cycle-period-badge"), prevEl = document.getElementById("gas-cycle-prev-url"), alertEl = document.getElementById("gas-cycle-lock-alert");
-  if (periodEl) periodEl.textContent = `PERIODE: ${status.period} ${status.allowed ? "[UNLOCKED]" : "[LOCKED]"}`;
-  if (prevEl) prevEl.textContent = status.prevUrl || "-";
-  if (alertEl) { const txt = customAlertMsg || (!status.allowed ? getThemeLockMessage("CYCLE_LOCK") : ""); alertEl.textContent = txt; alertEl.style.display = txt ? "block" : "none"; }
+  const periodEl = document.getElementById("gas-cycle-period-badge");
+  const prevEl = document.getElementById("gas-cycle-prev-url");
+  const alertEl = document.getElementById("gas-cycle-lock-alert");
+
+  if (periodEl) {
+    periodEl.textContent = `PERIODE: ${status.period} ${status.allowed ? "[UNLOCKED]" : "[LOCKED]"}`;
+    periodEl.style.color = status.allowed ? "#4ade80" : "#f43f5e";
+    periodEl.style.borderColor = status.allowed ? "rgba(74,222,128,0.45)" : "rgba(244,63,94,0.6)";
+  }
+  if (prevEl) {
+    prevEl.textContent = status.prevUrl || "-";
+  }
+  if (alertEl) {
+    const text = customAlertMsg || (!status.allowed
+      ? `[ROOT@NOVAN // CYCLE_LOCK] Siklus tutup buku tgl 26 terdeteksi. Endpoint GAS bulan lalu masih nyangkut — masukin link GAS bulan baru dulu ya, biar resi nggak nyasar ke buku lama.`
+      : "");
+    alertEl.textContent = text;
+    alertEl.style.display = text ? "block" : "none";
+  }
 }
+
 function bukaModalGas(customAlertMsg = "") {
   ensureGasCycleBaseline();
-  const modal = document.getElementById("modal-gas-config"), input = document.getElementById("input-gas-url");
-  if (modal && input) { input.value = getGasUrl(); renderGasCycleMetaUI(customAlertMsg); setGasCancelButtonLocked(needsDay26GasLock()); modal.style.display = "flex"; }
+  const modal = document.getElementById("modal-gas-config");
+  const input = document.getElementById("input-gas-url");
+  if (modal && input) {
+    input.value = getGasUrl();
+    renderGasCycleMetaUI(customAlertMsg);
+    setGasCancelButtonLocked(needsDay26GasLock());
+    modal.style.display = "flex";
+    setTimeout(() => input.focus(), 50);
+  }
 }
-function tutupModalGas() { if (needsDay26GasLock()) return; const m = document.getElementById("modal-gas-config"); if (m) m.style.display = "none"; }
+
+function tutupModalGas() {
+  if (needsDay26GasLock()) {
+    showCustomToastNotification("Tanggal 26 wajib simpan link GAS baru dulu ya!", "#f43f5e");
+    return;
+  }
+  const modal = document.getElementById("modal-gas-config");
+  if (modal) modal.style.display = "none";
+}
+
 async function simpanGasUrl() {
-  const input = document.getElementById("input-gas-url"); if (!input) return;
+  const input = document.getElementById("input-gas-url");
+  if (!input || input.value.trim() === "") {
+    showCustomToastNotification("Harap masukkan URL GAS yang valid!", "#f43f5e");
+    return;
+  }
+
   const newUrl = input.value.trim();
-  if (!isValidGasUrl(newUrl)) { showCustomToastNotification("Format URL GAS tidak valid!", "#ef4444"); return; }
-  const oldUrl = getGasUrl(), period = getGasCyclePeriod();
+  if (!isValidGasUrl(newUrl)) {
+    showCustomToastNotification("Format URL GAS tidak valid! Harus berawalan https://script.google.com/macros/s/.../exec", "#f43f5e");
+    return;
+  }
+
+  const currentPeriod = getGasCyclePeriod();
+  const oldUrl = getGasUrl();
+  const prevUrl = (localStorage.getItem(GAS_STORAGE_KEYS.PREV_URL) || "").trim();
+  const lockedForCycle = localStorage.getItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE) === "true";
+
+  if ((!lockedForCycle || needsDay26GasLock()) && (newUrl === oldUrl || (prevUrl && newUrl === prevUrl))) {
+    const lockMsg = `[ROOT@NOVAN // CYCLE_LOCK] Link GAS masih sama dengan siklus sebelumnya (${currentPeriod}). Tempelin link GAS bulan baru dulu ya!`;
+    renderGasCycleMetaUI(lockMsg);
+    showCustomToastNotification("Link GAS belum diganti dari siklus bulan lalu!", "#f43f5e");
+    return;
+  }
+
   localStorage.setItem(GAS_STORAGE_KEYS.PREV_URL, oldUrl);
   localStorage.setItem(GAS_STORAGE_KEYS.URL, newUrl);
-  localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, period);
+  localStorage.setItem(GAS_STORAGE_KEYS.CYCLE_PERIOD, currentPeriod);
   localStorage.setItem(GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE, "true");
   localStorage.setItem(GAS_DATE_UNLOCKED_KEY, getTodayDateKey());
   localStorage.setItem("GUDANG_REFRESH_BYPASS", "true");
-  try { await fetch(FIREBASE_CONFIG_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newUrl) }); } catch (e) {}
+
   setGasCancelButtonLocked(false);
-  const modal = document.getElementById("modal-gas-config"); if (modal) modal.style.display = "none";
-  showCustomToastNotification(`Link GAS diperbarui untuk periode ${period}!`, "#22c55e");
-}
-function clearGasInput() { const i = document.getElementById("input-gas-url"); if (i) { i.value = ""; i.focus(); } }
+  const modal = document.getElementById("modal-gas-config");
+  if (modal) modal.style.display = "none";
 
-function showCustomToastNotification(msg, borderColor = "#38bdf8") {
-  let c = document.getElementById("toast-container");
-  if (!c) { c = document.createElement("div"); c.id = "toast-container"; document.body.appendChild(c); }
-  const t = document.createElement("div");
-  t.style.cssText = `background:rgba(15,23,42,0.96);color:#f8fafc;border:1px solid ${borderColor};padding:12px 18px;border-radius:10px;font-family:monospace;font-size:13px;box-shadow:0 10px 25px rgba(0,0,0,0.45);pointer-events:auto;`;
-  t.textContent = msg;
-  c.appendChild(t);
-  setTimeout(() => { t.style.opacity = "0"; setTimeout(() => t.remove(), 300); }, 3200);
-}
+  showCustomToastNotification(
+    `[OK] Uplink GAS periode ${currentPeriod} terkunci. Jalur aman, silakan gas proses.`,
+    "#22c55e"
+  );
 
-const NX_PIN_KEY = "NX_SUPER_PIN", NX_TOKEN_STORAGE_KEY = "NX_MASTER_TOKEN", DEFAULT_NX_PIN = "2026";
-let nxCountdownInterval = null, nxSecretClickCount = 0, nxSecretClickTimer = null;
-
-function bukaModalNxAdmin() {
-  const m = document.getElementById("modal-nx-admin"), p = document.getElementById("nx-pin-step"), s = document.getElementById("nx-panel-step"), i = document.getElementById("inputNxPin"), e = document.getElementById("nxPinError");
-  if (!m) return;
-  if (p) p.style.display = "block"; if (s) s.style.display = "none"; if (e) e.style.display = "none";
-  if (i) { i.value = ""; setTimeout(() => i.focus(), 100); }
-  m.style.display = "flex";
-}
-function tutupModalNxAdmin() { const m = document.getElementById("modal-nx-admin"); if (m) m.style.display = "none"; if (nxCountdownInterval) clearInterval(nxCountdownInterval); }
-function verifikasiNxPin() {
-  const i = document.getElementById("inputNxPin"), e = document.getElementById("nxPinError");
-  if (!i) return;
-  if (i.value.trim() === (localStorage.getItem(NX_PIN_KEY) || DEFAULT_NX_PIN)) {
-    if (e) e.style.display = "none";
-    document.getElementById("nx-pin-step").style.display = "none";
-    document.getElementById("nx-panel-step").style.display = "block";
-    renderNxPanelData();
-  } else if (e) e.style.display = "block";
-}
-function renderNxPanelData() {
-  const badge = document.getElementById("nxStatusBadge"), exp = document.getElementById("nxExpiryText"), cd = document.getElementById("nxCountdownText"), inp = document.getElementById("inputPanelNxToken");
-  const raw = localStorage.getItem(NX_TOKEN_STORAGE_KEY) || (window.NX_GUARD && window.NX_GUARD.getToken ? window.NX_GUARD.getToken() : "") || "";
-  if (inp) inp.value = raw;
-  let expiryMs = null;
-  if (raw.includes(".")) {
-    try { const p = JSON.parse(atob(raw.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))); if (p && p.exp) expiryMs = Number(p.exp); } catch (e) {}
-  }
-  const update = () => {
-    if (!expiryMs) { if (badge) { badge.textContent = "NO TOKEN"; badge.style.color = "#f59e0b"; } if (exp) exp.textContent = "Belum terpasang"; if (cd) cd.textContent = "-"; return; }
-    const rem = expiryMs - Date.now();
-    if (exp) exp.textContent = new Date(expiryMs).toLocaleString("id-ID");
-    if (rem <= 0) { if (badge) { badge.textContent = "EXPIRED"; badge.style.color = "#ef4444"; } if (cd) cd.textContent = "00:00:00"; }
-    else {
-      if (badge) { badge.textContent = "AKTIF"; badge.style.color = "#22c55e"; }
-      const d = Math.floor(rem / 86400000), h = Math.floor((rem % 86400000) / 3600000), m = Math.floor((rem % 3600000) / 60000), s = Math.floor((rem % 60000) / 1000);
-      if (cd) cd.textContent = `${d}h ${h}j ${m}m ${s}d`;
-    }
-  };
-  update(); if (nxCountdownInterval) clearInterval(nxCountdownInterval); nxCountdownInterval = setInterval(update, 1000);
-}
-function simpanTokenDariPanel() {
-  const inp = document.getElementById("inputPanelNxToken"), tok = inp ? inp.value.trim() : "";
-  if (!tok) return;
-  localStorage.setItem(NX_TOKEN_STORAGE_KEY, tok);
-  if (window.NX_GUARD && typeof window.NX_GUARD.setToken === "function") window.NX_GUARD.setToken(tok);
-  renderNxPanelData();
-  showCustomToastNotification("Token NX berhasil diperbarui!", "#22c55e");
-}
-function simulasiKunciSistem() { localStorage.removeItem(NX_TOKEN_STORAGE_KEY); tutupModalNxAdmin(); window.location.reload(); }
-
-document.addEventListener("DOMContentLoaded", () => {
-  const badge = document.querySelector(".status-badge.active");
-  if (badge) {
-    badge.style.cursor = "pointer";
-    badge.addEventListener("click", () => {
-      nxSecretClickCount++; clearTimeout(nxSecretClickTimer);
-      if (nxSecretClickCount >= 5) { nxSecretClickCount = 0; bukaModalNxAdmin(); }
-      else nxSecretClickTimer = setTimeout(() => { nxSecretClickCount = 0; }, 1200);
-    });
-  }
-  const pinInput = document.getElementById("inputNxPin");
-  if (pinInput) pinInput.addEventListener("keypress", (e) => { if (e.key === "Enter") verifikasiNxPin(); });
-});
-
-// =========================================================================
-// 📊 ANALYTICS DASHBOARD + LEADERBOARD SKU
-// =========================================================================
-const ANALYTICS_STORAGE_KEY = "gn_analytics_history_v1";
-const ANALYTICS_COLLAPSED_KEY = "gn_analytics_collapsed_v1";
-let warehouseTrendChartInstance = null;
-
-function getLastNDates(n = 7) {
-  const out = [], now = new Date();
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const label = d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
-    out.push({ key, label });
-  }
-  return out;
-}
-function loadAnalyticsStore() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(ANALYTICS_STORAGE_KEY) || "{}");
-    return { daily: parsed.daily || {}, skuFreq: parsed.skuFreq || {}, issues: parsed.issues || { pending: 0, cancel: 0 } };
-  } catch (e) { return { daily: {}, skuFreq: {}, issues: { pending: 0, cancel: 0 } }; }
-}
-function saveAnalyticsStore(store) { try { localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(store)); } catch (e) {} }
-function recordAnalyticsData(processedCount, skuStats, channelCounts) {
-  const store = loadAnalyticsStore(), todayKey = getTodayDateKey();
-  const prev = store.daily[todayKey] || { spx: 0, tts: 0, total: 0 };
-  const spxAdd = Number(channelCounts?.spx || 0), ttsAdd = Number(channelCounts?.tts || 0);
-  const totalAdd = Number(processedCount || (spxAdd + ttsAdd) || 0);
-  store.daily[todayKey] = { spx: prev.spx + spxAdd, tts: prev.tts + ttsAdd, total: prev.total + totalAdd };
-  if (skuStats && typeof skuStats === "object") {
-    Object.entries(skuStats).forEach(([sku, qty]) => {
-      const k = String(sku || "").trim();
-      if (!k) return;
-      store.skuFreq[k] = (Number(store.skuFreq[k]) || 0) + (Number(qty) || 1);
+    await fetch(FIREBASE_CONFIG_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newUrl)
     });
+  } catch (e) {
+    console.error("Gagal push URL ke Firebase:", e);
   }
-  saveAnalyticsStore(store); renderAnalyticsDashboard();
+  setTimeout(() => window.location.reload(), 1300);
 }
-function recordIssueCount(type) {
-  const store = loadAnalyticsStore();
-  if (type === "pending") store.issues.pending = (Number(store.issues.pending) || 0) + 1;
-  if (type === "cancel") store.issues.cancel = (Number(store.issues.cancel) || 0) + 1;
-  saveAnalyticsStore(store); renderAnalyticsDashboard();
-}
-function toggleAnalyticsPanel(forceState) {
-  const body = document.getElementById("analytics-body"), icon = document.getElementById("analytics-toggle-icon"), label = document.getElementById("analytics-toggle-label");
-  if (!body) return;
-  const isCollapsed = typeof forceState === "boolean" ? forceState : (body.style.display === "none");
-  body.style.display = isCollapsed ? "flex" : "none";
-  if (icon) icon.className = isCollapsed ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down";
-  if (label) label.innerHTML = `<i id="analytics-toggle-icon" class="${isCollapsed ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down"}"></i> ${isCollapsed ? "SEMBUNYIKAN" : "TAMPILKAN"}`;
-  try { localStorage.setItem(ANALYTICS_COLLAPSED_KEY, isCollapsed ? "0" : "1"); } catch (e) {}
-}
-function renderSkuLeaderboard(skuFreq) {
-  const fastEl = document.getElementById("lb-fast-list"), slowEl = document.getElementById("lb-slow-list");
-  if (!fastEl || !slowEl) return;
-  const entries = Object.entries(skuFreq || {}).filter(([, c]) => Number(c) > 0);
-  if (!entries.length) {
-    fastEl.innerHTML = '<li style="color:#64748b;">Belum ada data eksekusi</li>';
-    slowEl.innerHTML = '<li style="color:#64748b;">Belum ada data eksekusi</li>';
-    return;
+
+function showCustomToastNotification(message, borderColor) {
+  let container = document.getElementById("global-toast-wrapper");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "global-toast-wrapper";
+    container.style.cssText = `position: fixed; top: 25px; left: 0; width: 100%; display: flex; justify-content: center; align-items: center; z-index: 2147483647; pointer-events: none;`;
+    document.body.appendChild(container);
   }
-  const sortedDesc = [...entries].sort((a, b) => b[1] - a[1]);
-  const sortedAsc = [...entries].sort((a, b) => a[1] - b[1]);
-  fastEl.innerHTML = sortedDesc.slice(0, 5).map(([sku, c]) => `<li><span class="termux-sku-tag-fast">${escapeHtml(sku)}</span> — ${c}x</li>`).join("");
-  slowEl.innerHTML = sortedAsc.slice(0, 5).map(([sku, c]) => `<li><span class="termux-sku-tag-slow">${escapeHtml(sku)}</span> — ${c}x</li>`).join("");
+  container.innerHTML = "";
+  const notif = document.createElement("div");
+  notif.style.cssText = `background: rgba(15, 23, 42, 0.98); border: 2px solid ${borderColor}; color: #f8fafc; padding: 12px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); font-family: monospace; font-size: 14px; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(8px); max-width: 92vw; animation: fadeInDown 0.3s ease; pointer-events: auto;`;
+  notif.innerHTML = `<div class="bouncing-dots" style="color:${borderColor};"><span></span><span></span><span></span></div><span><i class="fa-solid fa-circle-info" style="margin-right: 6px; color: ${borderColor};"></i>${escapeHtml(message)}</span>`;
+  container.appendChild(notif);
+  setTimeout(() => { if (notif) notif.remove(); }, 3400);
 }
-function renderTrendChart(days, store) {
-  const canvas = document.getElementById("warehouseTrendChart");
-  if (!canvas || typeof Chart === "undefined") return;
-  const labels = days.map(d => d.label);
-  const spxData = days.map(d => Number(store.daily[d.key]?.spx || 0));
-  const ttsData = days.map(d => Number(store.daily[d.key]?.tts || 0));
-  if (warehouseTrendChartInstance) {
-    warehouseTrendChartInstance.data.labels = labels;
-    warehouseTrendChartInstance.data.datasets[0].data = spxData;
-    warehouseTrendChartInstance.data.datasets[1].data = ttsData;
-    warehouseTrendChartInstance.update();
-    return;
-  }
-  warehouseTrendChartInstance = new Chart(canvas.getContext("2d"), {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        { label: "Shopee (SPX)", data: spxData, borderColor: "#38bdf8", backgroundColor: "rgba(56, 189, 248, 0.16)", tension: 0.35, fill: true, borderWidth: 2, pointRadius: 3 },
-        { label: "TikTok (TTS)", data: ttsData, borderColor: "#4ade80", backgroundColor: "rgba(74, 222, 128, 0.12)", tension: 0.35, fill: true, borderWidth: 2, pointRadius: 3 }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { labels: { color: "#cbd5e1", font: { family: "JetBrains Mono, monospace", size: 11 } } } },
-      scales: {
-        x: { ticks: { color: "#94a3b8", font: { family: "JetBrains Mono, monospace", size: 10 } }, grid: { color: "rgba(148,163,184,0.12)" } },
-        y: { beginAtZero: true, ticks: { color: "#94a3b8", precision: 0, font: { family: "JetBrains Mono, monospace", size: 10 } }, grid: { color: "rgba(148,163,184,0.12)" } }
-      }
-    }
-  });
-}
-function renderAnalyticsDashboard() {
-  const store = loadAnalyticsStore(), days = getLastNDates(7), today = store.daily[getTodayDateKey()] || { spx: 0, tts: 0, total: 0 };
-  const totalEl = document.getElementById("kpi-today-total"), splitEl = document.getElementById("kpi-channel-split"), issueEl = document.getElementById("kpi-issue-count");
-  if (totalEl) totalEl.textContent = Number(today.total || 0).toLocaleString();
-  if (splitEl) splitEl.textContent = `${Number(today.spx || 0)} / ${Number(today.tts || 0)}`;
-  if (issueEl) issueEl.textContent = `${Number(store.issues?.pending || 0)} / ${Number(store.issues?.cancel || 0)}`;
-  renderTrendChart(days, store); renderSkuLeaderboard(store.skuFreq);
-}
-window.loadAnalyticsDashboard = renderAnalyticsDashboard;
+
 document.addEventListener("DOMContentLoaded", () => {
-  if (localStorage.getItem(ANALYTICS_COLLAPSED_KEY) === "1") toggleAnalyticsPanel(false);
-  renderAnalyticsDashboard();
+  if (localStorage.getItem("GUDANG_REFRESH_BYPASS") === "true") {
+    localStorage.removeItem("GUDANG_REFRESH_BYPASS");
+    const gate = document.getElementById("tap-to-enter-gate");
+    const boot = document.getElementById("boot-screen");
+    if (gate) gate.style.display = "none";
+    if (boot) boot.style.display = "none";
+    const mainContainer = document.querySelector(".container");
+    if (mainContainer) mainContainer.classList.add("run-animation");
+    if (typeof initTextFadeRotator === "function") initTextFadeRotator();
+    if (typeof showHackerPopup === "function") showHackerPopup();
+    setTimeout(() => {
+      if (typeof showNxToast === "function") {
+        showNxToast(`[OK] Uplink GAS periode ${getGasCyclePeriod()} terkunci. Jalur aman, silakan gas proses.`, "✅");
+      }
+      if (typeof enforceDay26GasModalOnEntry === "function") enforceDay26GasModalOnEntry();
+    }, 350);
+  }
 });
 
-// =========================================================================
-// 💻 POPUP HACKER + PARTICLE CANVAS
-// =========================================================================
-let nxPopupTimer = null, nxPopupTypeTimer = null;
-function showHackerPopup() {
-  const popup = document.getElementById("nx-hacker-popup"), textEl = document.getElementById("nx-hacker-popup-text");
-  if (!popup || !textEl) return;
-  const theme = document.documentElement.getAttribute("data-theme") || "dark";
-  const message = getThemeCopySet(theme).popupMsg;
-  clearTimeout(nxPopupTimer); clearTimeout(nxPopupTypeTimer);
-  textEl.textContent = ""; popup.style.display = "block"; popup.style.opacity = "0";
-  popup.style.transform = "translate(-50%, -14px) scale(0.96)";
-  requestAnimationFrame(() => { popup.style.opacity = "1"; popup.style.transform = "translate(-50%, 0) scale(1)"; });
-  let i = 0;
-  function typeNext() {
-    if (i < message.length) { textEl.textContent += message.charAt(i++); nxPopupTypeTimer = setTimeout(typeNext, 16); }
-    else nxPopupTimer = setTimeout(hideHackerPopup, 14000);
-  }
-  typeNext();
+function clearGasInput() {
+  const input = document.getElementById("input-gas-url");
+  if (input) { input.value = ""; input.focus(); }
 }
-function hideHackerPopup() {
-  const popup = document.getElementById("nx-hacker-popup");
-  if (!popup) return;
-  clearTimeout(nxPopupTypeTimer);
-  popup.style.opacity = "0"; popup.style.transform = "translate(-50%, -12px) scale(0.96)";
-  setTimeout(() => { popup.style.display = "none"; }, 420);
-}
-window.showHackerPopup = showHackerPopup; window.hideHackerPopup = hideHackerPopup;
 
-(function initAmbientCanvas() {
-  const canvas = document.createElement("canvas");
-  canvas.id = "nxAmbientCanvas";
-  canvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:0.45;";
-  document.addEventListener("DOMContentLoaded", () => {
-    if (!document.getElementById("nxAmbientCanvas")) document.body.prepend(canvas);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    let w = canvas.width = window.innerWidth, h = canvas.height = window.innerHeight;
-    window.addEventListener("resize", () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
-    const dots = Array.from({ length: 26 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35 }));
-    function draw() {
-      const theme = document.documentElement.getAttribute("data-theme") || "dark";
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = theme === "stitch" ? "rgba(255,255,255,0.55)" : (theme === "light" ? "rgba(2,132,199,0.22)" : "rgba(56,189,248,0.35)");
-      for (const d of dots) {
-        d.x += d.vx; d.y += d.vy;
-        if (d.x < 0) d.x = w; if (d.x > w) d.x = 0;
-        if (d.y < 0) d.y = h; if (d.y > h) d.y = 0;
-        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-      }
-      requestAnimationFrame(draw);
-    }
-    draw();
+// ==========================================
+// 💻 POPUP TERMINAL ALA HACKER (TYPEWRITER SMOOTH)
+// ==========================================
+const HACKER_POPUP_MSG =
+`[KONEKSI TERBENTUK :: ROOT@NOVAN]
+Salam, Tim Nuhsantara. Ruang kerja Anda kini telah dibuka dan diamankan.
+Seluruh alur data SPX & TTS telah disiapkan untuk pemrosesan berkelompok (batch processing).
+Masukkan laporan harian Anda ke dalam konsol, periksa kembali setiap barisnya, lalu jalankan perintah EXECUTE.
+Mari selesaikan antrean hari ini tanpa ada kesalahan sedikit pun.`;
+
+let hackerPopupTimer = null;
+
+function showHackerPopup(customText) {
+  const popup = document.getElementById("nx-hacker-popup");
+  const textEl = document.getElementById("nx-hacker-popup-text");
+  if (!popup || !textEl) return;
+
+  if (hackerPopupTimer) { clearTimeout(hackerPopupTimer); hackerPopupTimer = null; }
+  popup.style.display = "block";
+  requestAnimationFrame(() => {
+    popup.style.opacity = "1";
+    popup.style.transform = "translate(-50%, 0) scale(1)";
   });
-})();
+  textEl.textContent = "";
+
+  const msg = customText || HACKER_POPUP_MSG;
+  let idx = 0;
+
+  function getDelay(ch, nextCh) {
+    if (ch === "\n") return nextCh === "\n" ? 420 : 280;
+    if (ch === "." || ch === "!" || ch === "?") return 220;
+    if (ch === "," || ch === ";" || ch === ":") return 110;
+    if (ch === "—") return 140;
+    const jitter = ((idx * 17) % 19) - 9;
+    return Math.max(34, 52 + jitter);
+  }
+
+  function typeChar() {
+    if (idx < msg.length) {
+      const ch = msg.charAt(idx);
+      const nextCh = msg.charAt(idx + 1);
+      textEl.textContent += ch;
+      idx++;
+      hackerPopupTimer = setTimeout(typeChar, getDelay(ch, nextCh));
+    }
+  }
+  hackerPopupTimer = setTimeout(typeChar, 260);
+}
+
+function hideHackerPopupAfter(delayMs = 2500) {
+  const popup = document.getElementById("nx-hacker-popup");
+  if (!popup || popup.style.display === "none") return;
+
+  setTimeout(() => {
+    popup.style.opacity = "0";
+    popup.style.transform = "translate(-50%, -12px) scale(0.96)";
+    setTimeout(() => { popup.style.display = "none"; }, 450);
+  }, delayMs);
+}
+
+// ==========================================
+// 📊 LIVE ANALYTICS DASHBOARD (POINT 1 - SYNCED WITH HTML & CHART.JS)
+// ==========================================
+const ANALYTICS_STORAGE_KEY = "gudang_analytics_v1";
+let warehouseChartInstance = null;
+
+function getAnalyticsStore() {
+  try {
+    const raw = localStorage.getItem(ANALYTICS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        daily: parsed.daily && typeof parsed.daily === "object" ? parsed.daily : {},
+        skus: parsed.skus && typeof parsed.skus === "object" ? parsed.skus : {}
+      };
+    }
+  } catch (e) {}
+  return { daily: {}, skus: {} };
+}
+
+function saveAnalyticsStore(store) {
+  try { localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function recordAnalyticsData(batchCount, skuStats, meta = {}) {
+  const store = getAnalyticsStore();
+  const todayKey = getTodayDateKey();
+  const added = Number(batchCount || 0);
+
+  if (!store.daily[todayKey] || typeof store.daily[todayKey] === "number") {
+    const prevTotal = typeof store.daily[todayKey] === "number" ? store.daily[todayKey] : 0;
+    store.daily[todayKey] = { total: prevTotal, spx: 0, tts: 0, pending: 0, cancel: 0 };
+  }
+
+  store.daily[todayKey].total += added;
+  store.daily[todayKey].spx += Number(meta.spx || 0);
+  store.daily[todayKey].tts += Number(meta.tts || 0);
+  store.daily[todayKey].pending += Number(meta.pending || 0);
+  store.daily[todayKey].cancel += Number(meta.cancel || 0);
+
+  if (skuStats && Array.isArray(skuStats.fastMoving)) {
+    skuStats.fastMoving.forEach(item => {
+      if (!item || !item.sku) return;
+      const key = String(item.sku).trim();
+      const prev = store.skus[key] || { count: 0, pic: item.pic || "-", bucket: "fast" };
+      store.skus[key] = {
+        count: prev.count + Number(item.count || 0),
+        pic: item.pic || prev.pic || "-",
+        bucket: "fast"
+      };
+    });
+  }
+
+  if (skuStats && Array.isArray(skuStats.slowMoving)) {
+    skuStats.slowMoving.forEach(item => {
+      if (!item || !item.sku) return;
+      const key = String(item.sku).trim();
+      const prev = store.skus[key] || { count: 0, pic: item.pic || "-", bucket: "slow" };
+      store.skus[key] = {
+        count: prev.count + Number(item.count || 0),
+        pic: item.pic || prev.pic || "-",
+        bucket: "slow"
+      };
+    });
+  }
+
+  saveAnalyticsStore(store);
+  renderAnalyticsDashboard();
+}
+
+function toggleAnalyticsPanel() {
+  const body = document.getElementById("analytics-body");
+  const icon = document.getElementById("analytics-toggle-icon");
+  const label = document.getElementById("analytics-toggle-label");
+  if (!body) return;
+
+  const isHidden = body.style.display === "none";
+  body.style.display = isHidden ? "flex" : "none";
+
+  if (label) {
+    label.innerHTML = isHidden
+      ? '<i id="analytics-toggle-icon" class="fa-solid fa-chevron-up"></i> SEMBUNYIKAN'
+      : '<i id="analytics-toggle-icon" class="fa-solid fa-chevron-down"></i> TAMPILKAN';
+  } else if (icon) {
+    icon.className = isHidden ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down";
+  }
+}
+
+function renderAnalyticsDashboard() {
+  const kpiTodayEl = document.getElementById("kpi-today-total");
+  const kpiSplitEl = document.getElementById("kpi-channel-split");
+  const kpiIssueEl = document.getElementById("kpi-issue-count");
+  const canvasEl = document.getElementById("warehouseTrendChart");
+  const fastListEl = document.getElementById("lb-fast-list");
+  const slowListEl = document.getElementById("lb-slow-list");
+  if (!kpiTodayEl && !canvasEl && !fastListEl) return;
+
+  const store = getAnalyticsStore();
+  const todayKey = getTodayDateKey();
+  const todayData = typeof store.daily[todayKey] === "object"
+    ? store.daily[todayKey]
+    : { total: Number(store.daily[todayKey] || 0), spx: 0, tts: 0, pending: 0, cancel: 0 };
+
+  if (kpiTodayEl) kpiTodayEl.textContent = Number(todayData.total || 0).toLocaleString();
+  if (kpiSplitEl) kpiSplitEl.textContent = `${todayData.spx || 0} / ${todayData.tts || 0}`;
+  if (kpiIssueEl) kpiIssueEl.textContent = `${todayData.pending || 0} / ${todayData.cancel || 0}`;
+
+  if (canvasEl && typeof Chart !== "undefined") {
+    const labels = [];
+    const spxSeries = [];
+    const ttsSeries = [];
+
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = getTodayDateKey(d);
+      const entry = store.daily[key];
+      labels.push(d.toLocaleDateString("id-ID", { weekday: "short" }));
+      if (entry && typeof entry === "object") {
+        spxSeries.push(Number(entry.spx || 0));
+        ttsSeries.push(Number(entry.tts || 0));
+      } else {
+        spxSeries.push(Number(entry || 0));
+        ttsSeries.push(0);
+      }
+    }
+
+    if (warehouseChartInstance) warehouseChartInstance.destroy();
+    warehouseChartInstance = new Chart(canvasEl, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          { label: "SPX", data: spxSeries, backgroundColor: "#38bdf8", borderRadius: 4 },
+          { label: "TTS", data: ttsSeries, backgroundColor: "#4ade80", borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: "#cbd5e1", font: { family: "monospace", size: 11 } } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+          y: { beginAtZero: true, ticks: { color: "#94a3b8", precision: 0 }, grid: { color: "rgba(148,163,184,0.1)" } }
+        }
+      }
+    });
+  }
+
+  const sortedSkus = Object.entries(store.skus).sort((a, b) => (b[1].count || 0) - (a[1].count || 0));
+
+  if (fastListEl) {
+    const fast = sortedSkus.filter(([, v]) => v.bucket !== "slow").slice(0, 5);
+    fastListEl.innerHTML = fast.length
+      ? fast.map(([sku, info], idx) => `<li><span style="color:#94a3b8;">#${idx + 1}</span> <span class="termux-sku-tag-fast">${escapeHtml(sku)}</span> — <b>${Number(info.count || 0)}x</b> <span style="color:#64748b;">(${escapeHtml(info.pic || "-")})</span></li>`).join("")
+      : '<li style="color:#64748b;">Belum ada data eksekusi</li>';
+  }
+
+  if (slowListEl) {
+    const slow = [...sortedSkus].reverse().filter(([, v]) => v.bucket === "slow" || sortedSkus.length > 5).slice(0, 5);
+    slowListEl.innerHTML = slow.length
+      ? slow.map(([sku, info], idx) => `<li><span style="color:#94a3b8;">#${idx + 1}</span> <span class="termux-sku-tag-slow">${escapeHtml(sku)}</span> — <b>${Number(info.count || 0)}x</b> <span style="color:#64748b;">(${escapeHtml(info.pic || "-")})</span></li>`).join("")
+      : '<li style="color:#64748b;">Belum ada data eksekusi</li>';
+  }
+}
+
+window.loadAnalyticsDashboard = renderAnalyticsDashboard;
+document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
+
+// ==========================================
+// 🐾 AMBIENT MOOD SWITCHER (OFF | MATRIX | EMBUN | STITCH PAWS)
+// ==========================================
+const NX_AMBIENT_KEY = "gudang_ambient_mode"; // "off" | "matrix" | "dew"
+const NX_MATRIX_LEGACY_KEY = "gudang_matrix_enabled";
+const OHANA_QUOTES = [
+  "Ohana means family! 💙 Experiment 626 siap bantu gudang!",
+  "Resi aman, gak ada yang nyasar ke buku lama. 🐾",
+  "Mode turbo aktif — scan dulu, baru ngopi! ☕",
+  "Satu shift beres, pulang tepat waktu! 🌴"
+];
+let nxOhanaIdx = 0;
+
+let nxAmbientCanvas = null;
+let nxAmbientCtx = null;
+let nxAmbientRaf = null;
+let nxAmbientMode = "matrix";
+let nxLastFrameAt = 0;
+
+// State Matrix
+let nxMatrixDrops = [];
+let nxMatrixSpeeds = [];
+
+// State Tetesan Embun (Dew Drops)
+let nxDewDrops = [];
+let nxDewStreaks = [];
+
+// State Jejak Kaki Stitch (Paw Prints)
+let nxPawPrints = [];
+let nxPawWalker = null;
+let nxPawSpawnAccum = 0;
+
+const MATRIX_THEME_PALETTE = {
+  dark: {
+    tail: "rgba(21, 128, 61, 0.52)",
+    body: "rgba(34, 197, 94, 0.90)",
+    head: "rgba(220, 252, 231, 1)",
+    opacity: "0.38",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
+  },
+  light: {
+    tail: "rgba(20, 83, 45, 0.42)",
+    body: "rgba(21, 128, 61, 0.80)",
+    head: "rgba(22, 163, 74, 0.98)",
+    opacity: "0.26",
+    blend: "multiply",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0.74) 62%, rgba(0,0,0,1) 100%)"
+  },
+  stitch: {
+    tail: "rgba(6, 95, 70, 0.48)",
+    body: "rgba(52, 211, 153, 0.88)",
+    head: "rgba(209, 250, 229, 0.98)",
+    opacity: "0.32",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
+  }
+};
+
+const DEW_THEME_PALETTE = {
+  dark: {
+    rim: "rgba(186, 230, 253, 0.55)",
+    fill: "rgba(125, 211, 252, 0.14)",
+    highlight: "rgba(240, 249, 255, 0.92)",
+    trail: "rgba(148, 163, 184, 0.22)",
+    opacity: "0.75",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  },
+  light: {
+    rim: "rgba(2, 132, 199, 0.35)",
+    fill: "rgba(186, 230, 253, 0.28)",
+    highlight: "rgba(255, 255, 255, 0.85)",
+    trail: "rgba(100, 116, 139, 0.18)",
+    opacity: "0.65",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.82) 68%, rgba(0,0,0,1) 100%)"
+  },
+  stitch: {
+    rim: "rgba(125, 211, 252, 0.52)",
+    fill: "rgba(244, 114, 182, 0.12)",
+    highlight: "rgba(255, 255, 255, 0.92)",
+    trail: "rgba(186, 230, 253, 0.24)",
+    opacity: "0.72",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  }
+};
+
+const PAW_STYLE = {
+  opacity: "0.78",
+  blend: "normal",
+  mask: "radial-gradient(ellipse 86% 72% at 50% 54%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.88) 72%, rgba(0,0,0,1) 100%)"
+};
+
+function getActiveAmbientTheme() {
+  const t = document.documentElement.getAttribute("data-theme") || "dark";
+  return MATRIX_THEME_PALETTE[t] ? t : "dark";
+}
+
+function isStitchThemeActive() {
+  return getActiveAmbientTheme() === "stitch";
+}
+
+function getEffectiveAmbientMode() {
+  if (nxAmbientMode === "off") return "off";
+  if (isStitchThemeActive()) return "paws";
+  return nxAmbientMode;
+}
+
+function getAmbientMode() {
+  const saved = localStorage.getItem(NX_AMBIENT_KEY);
+  if (saved === "off" || saved === "matrix" || saved === "dew") return saved;
+
+  const legacy = localStorage.getItem(NX_MATRIX_LEGACY_KEY);
+  if (legacy === "false") return "off";
+  return "matrix";
+}
+
+function syncAmbientOverlayLayers() {
+  const effective = getEffectiveAmbientMode();
+  const active = effective !== "off";
+  const gate = document.getElementById("tap-to-enter-gate");
+  const boot = document.getElementById("boot-screen");
+
+  const frameBg = !active
+    ? "rgba(6, 12, 22, 0.96)"
+    : effective === "paws"
+      ? "rgba(7, 46, 82, 0.78)"
+      : effective === "dew"
+        ? "rgba(7, 15, 27, 0.80)"
+        : "rgba(4, 10, 7, 0.82)";
+
+  const boxBg = !active
+    ? "#03070e"
+    : effective === "paws"
+      ? "rgba(12, 74, 110, 0.72)"
+      : effective === "dew"
+        ? "rgba(4, 10, 19, 0.74)"
+        : "rgba(2, 6, 4, 0.76)";
+
+  [gate, boot].forEach((layer) => {
+    if (!layer) return;
+    layer.querySelectorAll(".tui-frame").forEach((el) => {
+      el.style.background = frameBg;
+    });
+    layer.querySelectorAll(".kali-sys-writer-box, .tui-box").forEach((el) => {
+      el.style.backgroundColor = boxBg;
+    });
+  });
+}
+
+function seedMatrixDrops(w) {
+  const cols = Math.floor(w / 16);
+  nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -45);
+  nxMatrixSpeeds = Array.from({ length: Math.max(1, cols) }, () => 0.35 + Math.random() * 0.55);
+}
+
+function seedDewDrops(w, h) {
+  const count = Math.min(125, Math.max(48, Math.floor((w * h) / 19000)));
+  nxDewDrops = Array.from({ length: count }, () => {
+    const r = 1.6 + Math.random() * 6.2;
+    return {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r,
+      vy: 0,
+      vx: 0,
+      sliding: false,
+      slideChance: r > 4.2 ? 0.0022 + Math.random() * 0.003 : 0.0002,
+      alpha: 0.55 + Math.random() * 0.4,
+      wobble: Math.random() * Math.PI * 2,
+      streak: null
+    };
+  });
+  nxDewStreaks = [];
+}
+
+function initPawWalker(w, h) {
+  const startEdge = Math.floor(Math.random() * 4);
+  let x = Math.random() * w;
+  let y = Math.random() * h;
+  let angle = Math.random() * Math.PI * 2;
+
+  if (startEdge === 0) { x = 24; y = Math.random() * h; angle = (Math.random() - 0.5) * 1.1; }
+  else if (startEdge === 1) { x = w - 24; y = Math.random() * h; angle = Math.PI + (Math.random() - 0.5) * 1.1; }
+  else if (startEdge === 2) { x = Math.random() * w; y = 24; angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
+  else { x = Math.random() * w; y = h - 24; angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
+
+  nxPawWalker = {
+    x,
+    y,
+    angle,
+    side: 1,
+    stepsLeft: 6 + Math.floor(Math.random() * 10),
+    size: 11 + Math.random() * 5,
+    tone: Math.random() > 0.45 ? "blue" : "pink"
+  };
+  nxPawPrints = [];
+  nxPawSpawnAccum = 0;
+}
+
+function ensureAmbientCanvas() {
+  if (nxAmbientCanvas) return nxAmbientCanvas;
+  const c = document.createElement("canvas");
+  c.id = "nx-ambient-canvas";
+  c.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "width:100vw",
+    "height:100vh",
+    "pointer-events:none",
+    "z-index:2147483640",
+    "opacity:0",
+    "transition:opacity 0.45s ease"
+  ].join(";");
+  document.body.appendChild(c);
+  nxAmbientCanvas = c;
+  nxAmbientCtx = c.getContext("2d");
+
+  const resize = () => {
+    if (!nxAmbientCanvas) return;
+    nxAmbientCanvas.width = window.innerWidth;
+    nxAmbientCanvas.height = window.innerHeight;
+    seedMatrixDrops(nxAmbientCanvas.width);
+    seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    initPawWalker(nxAmbientCanvas.width, nxAmbientCanvas.height);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  return c;
+}
+
+function applyAmbientThemeStyle() {
+  if (!nxAmbientCanvas) return;
+  const theme = getActiveAmbientTheme();
+  const effective = getEffectiveAmbientMode();
+
+  if (effective === "off") {
+    nxAmbientCanvas.style.opacity = "0";
+    nxAmbientCanvas.style.webkitMaskImage = "";
+    nxAmbientCanvas.style.maskImage = "";
+  } else if (effective === "paws") {
+    nxAmbientCanvas.style.mixBlendMode = PAW_STYLE.blend;
+    nxAmbientCanvas.style.opacity = PAW_STYLE.opacity;
+    nxAmbientCanvas.style.webkitMaskImage = PAW_STYLE.mask;
+    nxAmbientCanvas.style.maskImage = PAW_STYLE.mask;
+  } else {
+    const palette = effective === "dew" ? DEW_THEME_PALETTE[theme] : MATRIX_THEME_PALETTE[theme];
+    nxAmbientCanvas.style.mixBlendMode = palette.blend;
+    nxAmbientCanvas.style.opacity = palette.opacity;
+    nxAmbientCanvas.style.webkitMaskImage = palette.mask;
+    nxAmbientCanvas.style.maskImage = palette.mask;
+  }
+  syncAmbientOverlayLayers();
+}
+
+function drawPawShape(ctx, paw) {
+  const s = paw.size;
+  const isPink = paw.tone === "pink";
+  const fill = isPink ? "rgba(251, 113, 133, 0.52)" : "rgba(186, 230, 253, 0.56)";
+  const glow = isPink ? "rgba(244, 63, 94, 0.35)" : "rgba(56, 189, 248, 0.35)";
+
+  ctx.save();
+  ctx.translate(paw.x, paw.y);
+  ctx.rotate(paw.angle + Math.PI * 0.5);
+  ctx.globalAlpha = paw.alpha;
+  ctx.fillStyle = fill;
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 7;
+
+  // Telapak utama
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.22, s * 0.46, s * 0.36, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4 jari
+  const toes = [
+    { x: -s * 0.44, y: -s * 0.16, r: s * 0.17, rot: -0.35 },
+    { x: -s * 0.16, y: -s * 0.38, r: s * 0.18, rot: -0.12 },
+    { x: s * 0.16, y: -s * 0.38, r: s * 0.18, rot: 0.12 },
+    { x: s * 0.44, y: -s * 0.16, r: s * 0.17, rot: 0.35 }
+  ];
+  toes.forEach((t) => {
+    ctx.beginPath();
+    ctx.ellipse(t.x, t.y, t.r * 0.85, t.r * 1.15, t.rot, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+function drawPawsFrame(ctx, w, h, dtMs) {
+  ctx.clearRect(0, 0, w, h);
+  if (!nxPawWalker) initPawWalker(w, h);
+
+  nxPawSpawnAccum += dtMs;
+  const stepInterval = 340;
+
+  while (nxPawSpawnAccum >= stepInterval) {
+    nxPawSpawnAccum -= stepInterval;
+    const walker = nxPawWalker;
+
+    // Belok tidak beraturan antar segmen langkah
+    walker.stepsLeft -= 1;
+    if (walker.stepsLeft <= 0) {
+      walker.angle += (Math.random() - 0.5) * 1.65;
+      walker.stepsLeft = 5 + Math.floor(Math.random() * 10);
+      if (Math.random() < 0.35) walker.tone = walker.tone === "pink" ? "blue" : "pink";
+    } else {
+      walker.angle += (Math.random() - 0.5) * 0.22;
+    }
+
+    const stride = walker.size * 1.85;
+    const lateral = walker.side * (walker.size * 0.55);
+    const perpX = -Math.sin(walker.angle) * lateral;
+    const perpY = Math.cos(walker.angle) * lateral;
+
+    walker.x += Math.cos(walker.angle) * stride;
+    walker.y += Math.sin(walker.angle) * stride;
+    walker.side *= -1;
+
+    // Pantul halus kalau mendekati tepi layar
+    const margin = 36;
+    if (walker.x < margin) { walker.x = margin; walker.angle = (Math.random() - 0.5) * 1.2; }
+    if (walker.x > w - margin) { walker.x = w - margin; walker.angle = Math.PI + (Math.random() - 0.5) * 1.2; }
+    if (walker.y < margin) { walker.y = margin; walker.angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.2; }
+    if (walker.y > h - margin) { walker.y = h - margin; walker.angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.2; }
+
+    nxPawPrints.push({
+      x: walker.x + perpX,
+      y: walker.y + perpY,
+      angle: walker.angle + (Math.random() - 0.5) * 0.14,
+      size: walker.size,
+      tone: walker.tone,
+      alpha: 0.92
+    });
+
+    if (nxPawPrints.length > 36) nxPawPrints.shift();
+  }
+
+  for (let i = nxPawPrints.length - 1; i >= 0; i--) {
+    const p = nxPawPrints[i];
+    p.alpha -= dtMs * 0.00014;
+    if (p.alpha <= 0.02) {
+      nxPawPrints.splice(i, 1);
+      continue;
+    }
+    drawPawShape(ctx, p);
+  }
+}
+
+function drawMatrixFrame(ctx, w, h, theme) {
+  const palette = MATRIX_THEME_PALETTE[theme];
+  const fontSize = 14;
+  const trailLen = 14;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = `${fontSize}px ui-monospace, Consolas, monospace`;
+  const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-=<>?/";
+
+  for (let i = 0; i < nxMatrixDrops.length; i++) {
+    const headRow = nxMatrixDrops[i];
+    const x = i * 16;
+
+    for (let t = 0; t < trailLen; t++) {
+      const row = Math.floor(headRow) - t;
+      const y = row * fontSize;
+      if (y < -fontSize || y > h + fontSize) continue;
+
+      const ch = glyphs.charAt((i * 13 + row * 7 + Math.floor(headRow * 0.25)) % glyphs.length);
+      if (t === 0) {
+        ctx.fillStyle = palette.head;
+      } else if (t < 5) {
+        ctx.fillStyle = palette.body;
+      } else {
+        ctx.globalAlpha = Math.max(0.12, 1 - t / trailLen);
+        ctx.fillStyle = palette.tail;
+      }
+      ctx.fillText(ch, x, y);
+      ctx.globalAlpha = 1;
+    }
+
+    if (headRow * fontSize > h + trailLen * fontSize && Math.random() > 0.965) {
+      nxMatrixDrops[i] = Math.random() * -25;
+      nxMatrixSpeeds[i] = 0.35 + Math.random() * 0.55;
+    } else {
+      nxMatrixDrops[i] += nxMatrixSpeeds[i] || 0.5;
+    }
+  }
+}
+
+function drawDewFrame(ctx, w, h, theme) {
+  const palette = DEW_THEME_PALETTE[theme];
+  ctx.clearRect(0, 0, w, h);
+
+  // 1. Jejak luncuran embun (terikat langsung ke tetesan yang sedang meluncur)
+  for (let i = nxDewStreaks.length - 1; i >= 0; i--) {
+    const s = nxDewStreaks[i];
+    const grad = ctx.createLinearGradient(s.x, s.yStart, s.x, s.yEnd);
+    grad.addColorStop(0, "rgba(148, 163, 184, 0)");
+    grad.addColorStop(0.75, palette.trail);
+    grad.addColorStop(1, palette.rim);
+
+    ctx.beginPath();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = s.width;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = s.alpha;
+    ctx.moveTo(s.x, s.yStart);
+    ctx.lineTo(s.x, s.yEnd);
+    ctx.stroke();
+
+    if (!s.active) {
+      s.alpha -= 0.012;
+      if (s.alpha <= 0.02) nxDewStreaks.splice(i, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // 2. Simulasi butiran embun + penggabungan (coalescence)
+  for (let i = 0; i < nxDewDrops.length; i++) {
+    const d = nxDewDrops[i];
+    if (!d) continue;
+    d.wobble += 0.025;
+
+    if (!d.sliding && d.r > 4.2 && Math.random() < d.slideChance) {
+      d.sliding = true;
+      d.vy = 0.6 + Math.random() * 1.1;
+      const streak = {
+        x: d.x,
+        yStart: d.y,
+        yEnd: d.y,
+        width: Math.max(1.1, d.r * 0.34),
+        alpha: 0.52,
+        active: true
+      };
+      d.streak = streak;
+      nxDewStreaks.push(streak);
+    }
+
+    if (d.sliding) {
+      d.vy = Math.min(6.2, d.vy + 0.055 * (d.r / 4.5));
+      d.vx = Math.sin(d.wobble) * 0.35;
+      d.y += d.vy;
+      d.x += d.vx;
+
+      if (d.streak) {
+        d.streak.yEnd = d.y;
+        d.streak.x += (d.x - d.streak.x) * 0.15;
+        if (d.y - d.streak.yStart > 260) {
+          d.streak.yStart += d.vy * 0.85;
+        }
+      }
+
+      // Menelan butiran kecil di jalur luncur
+      for (let j = 0; j < nxDewDrops.length; j++) {
+        if (i === j) continue;
+        const other = nxDewDrops[j];
+        if (!other) continue;
+        const dist = Math.hypot(other.x - d.x, other.y - d.y);
+        if (dist < d.r + other.r * 0.7 && d.r < 11.5) {
+          d.r = Math.min(11.5, Math.sqrt(d.r * d.r + other.r * other.r * 0.55));
+          d.vy = Math.min(6.8, d.vy + 0.35);
+          if (other.streak) other.streak.active = false;
+          nxDewDrops[j] = {
+            x: Math.random() * w,
+            y: -12 - Math.random() * 60,
+            r: 1.4 + Math.random() * 2.4,
+            vy: 0,
+            vx: 0,
+            sliding: false,
+            slideChance: 0.0002,
+            alpha: 0.45 + Math.random() * 0.35,
+            wobble: Math.random() * Math.PI * 2,
+            streak: null
+          };
+        }
+      }
+
+      if (d.y > h + 24) {
+        if (d.streak) d.streak.active = false;
+        const r = 1.8 + Math.random() * 5.6;
+        nxDewDrops[i] = {
+          x: Math.random() * w,
+          y: -14 - Math.random() * 50,
+          r,
+          vy: 0,
+          vx: 0,
+          sliding: false,
+          slideChance: r > 4.2 ? 0.0022 + Math.random() * 0.003 : 0.0002,
+          alpha: 0.55 + Math.random() * 0.4,
+          wobble: Math.random() * Math.PI * 2,
+          streak: null
+        };
+        continue;
+      }
+    }
+
+    // 3. Gambar embun dengan gradasi kubah (dome) + rim + specular
+    const stretchY = d.sliding ? Math.min(1.42, 1 + d.vy * 0.06) : 1;
+    const stretchX = d.sliding ? Math.max(0.82, 1 - d.vy * 0.03) : 1;
+
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.scale(stretchX, stretchY);
+    ctx.globalAlpha = d.alpha;
+
+    const domeGrad = ctx.createRadialGradient(
+      -d.r * 0.32,
+      -d.r * 0.34,
+      d.r * 0.08,
+      0,
+      0,
+      d.r
+    );
+    domeGrad.addColorStop(0, palette.highlight);
+    domeGrad.addColorStop(0.32, palette.fill);
+    domeGrad.addColorStop(0.82, "rgba(15, 23, 42, 0.06)");
+    domeGrad.addColorStop(1, palette.rim);
+
+    ctx.beginPath();
+    ctx.fillStyle = domeGrad;
+    ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.strokeStyle = palette.rim;
+    ctx.lineWidth = Math.max(0.7, d.r * 0.14);
+    ctx.arc(0, 0, d.r, 0.2, Math.PI * 0.92);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.fillStyle = palette.highlight;
+    ctx.globalAlpha = Math.min(1, d.alpha + 0.3);
+    ctx.arc(-d.r * 0.34, -d.r * 0.36, Math.max(0.7, d.r * 0.22), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function drawAmbientFrame(now = performance.now()) {
+  const effective = getEffectiveAmbientMode();
+  if (effective === "off" || !nxAmbientCtx || !nxAmbientCanvas) {
+    nxAmbientRaf = null;
+    return;
+  }
+
+  const dtMs = nxLastFrameAt ? Math.min(100, Math.max(16, now - nxLastFrameAt)) : 16;
+  nxLastFrameAt = now;
+
+  const theme = getActiveAmbientTheme();
+  const w = nxAmbientCanvas.width;
+  const h = nxAmbientCanvas.height;
+
+  if (effective === "paws") drawPawsFrame(nxAmbientCtx, w, h, dtMs);
+  else if (effective === "dew") drawDewFrame(nxAmbientCtx, w, h, theme);
+  else drawMatrixFrame(nxAmbientCtx, w, h, theme);
+
+  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
+}
+
+function setAmbientMode(mode, notify = false) {
+  const valid = mode === "off" || mode === "matrix" || mode === "dew" ? mode : "off";
+  nxAmbientMode = valid;
+  localStorage.setItem(NX_AMBIENT_KEY, valid);
+  localStorage.setItem(NX_MATRIX_LEGACY_KEY, String(valid === "matrix"));
+
+  ensureAmbientCanvas();
+  applyAmbientThemeStyle();
+  updateAmbientSwitcherUI();
+
+  if (nxAmbientRaf) {
+    cancelAnimationFrame(nxAmbientRaf);
+    nxAmbientRaf = null;
+  }
+  nxLastFrameAt = 0;
+
+  const effective = getEffectiveAmbientMode();
+  if (effective === "off") {
+    if (nxAmbientCtx && nxAmbientCanvas) {
+      nxAmbientCtx.clearRect(0, 0, nxAmbientCanvas.width, nxAmbientCanvas.height);
+    }
+    if (notify && typeof showNxToast === "function") showNxToast("Animasi latar: OFF", "🚫");
+    return;
+  }
+
+  if (effective === "paws") {
+    initPawWalker(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    if (notify && typeof showNxToast === "function") showNxToast("Tema Stitch: Jejak kaki aktif", "🐾");
+  } else if (effective === "dew") {
+    seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Tetesan Embun", "💧");
+  } else {
+    seedMatrixDrops(nxAmbientCanvas.width);
+    if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Hujan Matrix", "🌧️");
+  }
+
+  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
+}
+
+function updateAmbientSwitcherUI() {
+  const wrap = document.getElementById("nx-ambient-switcher");
+  if (!wrap) return;
+  const effective = getEffectiveAmbientMode();
+  wrap.querySelectorAll("[data-ambient-mode]").forEach((btn) => {
+    const mode = btn.getAttribute("data-ambient-mode");
+    const active = effective === "paws" ? mode === "dew" : mode === effective;
+    btn.classList.toggle("active", active);
+    btn.style.opacity = active ? "1" : "0.55";
+    btn.style.borderColor = active ? "rgba(56, 189, 248, 0.75)" : "rgba(148, 163, 184, 0.25)";
+    btn.style.background = active ? "rgba(15, 23, 42, 0.85)" : "transparent";
+  });
+}
+
+function ensureAmbientSwitcherUI() {
+  const bar = document.querySelector(".enterprise-status-bar");
+  if (!bar || document.getElementById("nx-ambient-switcher")) return;
+
+  const wrap = document.createElement("div");
+  wrap.id = "nx-ambient-switcher";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "Mode animasi latar");
+  wrap.style.cssText = [
+    "display:inline-flex",
+    "align-items:center",
+    "gap:2px",
+    "padding:2px",
+    "border-radius:8px",
+    "border:1px solid rgba(148,163,184,0.28)",
+    "background:rgba(2,6,23,0.45)"
+  ].join(";");
+
+  const items = [
+    { mode: "off", icon: "fa-ban", title: "Nonaktif" },
+    { mode: "matrix", icon: "fa-terminal", title: "Hujan Matrix" },
+    { mode: "dew", icon: "fa-droplet", title: "Tetesan Embun / Jejak Stitch" }
+  ];
+
+  items.forEach(({ mode, icon, title }) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-action";
+    btn.setAttribute("data-ambient-mode", mode);
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+    btn.style.cssText = "padding:5px 8px;min-width:30px;justify-content:center;";
+    btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+    btn.onclick = () => setAmbientMode(mode, true);
+    wrap.appendChild(btn);
+  });
+
+  bar.appendChild(wrap);
+  updateAmbientSwitcherUI();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  ensureAmbientSwitcherUI();
+  setAmbientMode(getAmbientMode(), false);
+
+  const themeObserver = new MutationObserver(() => {
+    setAmbientMode(nxAmbientMode, false);
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"]
+  });
+
+  const mascot = document.getElementById("stitchMascotFloat");
+  if (mascot) {
+    mascot.addEventListener("click", () => {
+      if (mascot.classList.contains("is-dragging")) return;
+      nxOhanaIdx = (nxOhanaIdx + 1) % OHANA_QUOTES.length;
+      if (typeof showNxToast === "function") showNxToast(OHANA_QUOTES[nxOhanaIdx], "🐾");
+    });
+  }
+});
