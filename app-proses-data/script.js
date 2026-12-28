@@ -1322,9 +1322,10 @@ window.loadAnalyticsDashboard = renderAnalyticsDashboard;
 document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
 
 // ==========================================
-// 🌧️ MATRIX RAIN MOOD (ALL THEMES) + OHANA QUOTE ROTATION
+// 🌧️ AMBIENT MOOD SWITCHER (OFF | MATRIX | EMBUN) + OHANA QUOTE
 // ==========================================
-const NX_MATRIX_KEY = "gudang_matrix_enabled";
+const NX_AMBIENT_KEY = "gudang_ambient_mode"; // "off" | "matrix" | "dew"
+const NX_MATRIX_LEGACY_KEY = "gudang_matrix_enabled";
 const OHANA_QUOTES = [
   "Ohana means family! 💙 Experiment 626 siap bantu gudang!",
   "Resi aman, gak ada yang nyasar ke buku lama. 🐾",
@@ -1333,62 +1334,106 @@ const OHANA_QUOTES = [
 ];
 let nxOhanaIdx = 0;
 
-let nxMatrixCanvas = null;
-let nxMatrixCtx = null;
-let nxMatrixRaf = null;
+let nxAmbientCanvas = null;
+let nxAmbientCtx = null;
+let nxAmbientRaf = null;
+let nxAmbientMode = "matrix";
+
+// State Matrix
 let nxMatrixDrops = [];
 let nxMatrixSpeeds = [];
-let nxMatrixActive = false;
 
-// Palet hijau klasik ala video Matrix Code Rain + adaptif per tema
+// State Tetesan Embun (Dew Drops)
+let nxDewDrops = [];
+let nxDewStreaks = [];
+
 const MATRIX_THEME_PALETTE = {
   dark: {
     tail: "rgba(21, 128, 61, 0.52)",
     body: "rgba(34, 197, 94, 0.90)",
     head: "rgba(220, 252, 231, 1)",
     opacity: "0.38",
-    blend: "screen"
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
   },
   light: {
     tail: "rgba(20, 83, 45, 0.42)",
     body: "rgba(21, 128, 61, 0.80)",
     head: "rgba(22, 163, 74, 0.98)",
     opacity: "0.26",
-    blend: "multiply"
+    blend: "multiply",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0.74) 62%, rgba(0,0,0,1) 100%)"
   },
   stitch: {
     tail: "rgba(6, 95, 70, 0.48)",
     body: "rgba(52, 211, 153, 0.88)",
     head: "rgba(209, 250, 229, 0.98)",
     opacity: "0.32",
-    blend: "screen"
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
   }
 };
 
-function applyCenterFadeMask(canvas) {
-  if (!canvas) return;
-  const mask = "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)";
-  canvas.style.webkitMaskImage = mask;
-  canvas.style.maskImage = mask;
-}
+const DEW_THEME_PALETTE = {
+  dark: {
+    rim: "rgba(186, 230, 253, 0.55)",
+    fill: "rgba(125, 211, 252, 0.14)",
+    highlight: "rgba(240, 249, 255, 0.92)",
+    trail: "rgba(148, 163, 184, 0.22)",
+    opacity: "0.75",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  },
+  light: {
+    rim: "rgba(2, 132, 199, 0.35)",
+    fill: "rgba(186, 230, 253, 0.28)",
+    highlight: "rgba(255, 255, 255, 0.85)",
+    trail: "rgba(100, 116, 139, 0.18)",
+    opacity: "0.65",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.82) 68%, rgba(0,0,0,1) 100%)"
+  },
+  stitch: {
+    rim: "rgba(125, 211, 252, 0.52)",
+    fill: "rgba(244, 114, 182, 0.12)",
+    highlight: "rgba(255, 255, 255, 0.92)",
+    trail: "rgba(186, 230, 253, 0.24)",
+    opacity: "0.72",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  }
+};
 
-
-function getActiveMatrixTheme() {
+function getActiveAmbientTheme() {
   const t = document.documentElement.getAttribute("data-theme") || "dark";
   return MATRIX_THEME_PALETTE[t] ? t : "dark";
 }
 
-function isMatrixEnabled() {
-  const saved = localStorage.getItem(NX_MATRIX_KEY);
-  return saved === null ? true : saved === "true";
+function getAmbientMode() {
+  const saved = localStorage.getItem(NX_AMBIENT_KEY);
+  if (saved === "off" || saved === "matrix" || saved === "dew") return saved;
+
+  const legacy = localStorage.getItem(NX_MATRIX_LEGACY_KEY);
+  if (legacy === "false") return "off";
+  return "matrix";
 }
 
-function syncMatrixOverlayLayers() {
-  const active = nxMatrixActive && isMatrixEnabled();
+function syncAmbientOverlayLayers() {
+  const active = nxAmbientMode !== "off";
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
-  const frameBg = active ? "rgba(4, 10, 7, 0.82)" : "rgba(6, 12, 22, 0.96)";
-  const boxBg = active ? "rgba(2, 6, 4, 0.76)" : "#03070e";
+
+  const frameBg = !active
+    ? "rgba(6, 12, 22, 0.96)"
+    : nxAmbientMode === "dew"
+      ? "rgba(7, 15, 27, 0.80)"
+      : "rgba(4, 10, 7, 0.82)";
+
+  const boxBg = !active
+    ? "#03070e"
+    : nxAmbientMode === "dew"
+      ? "rgba(4, 10, 19, 0.74)"
+      : "rgba(2, 6, 4, 0.76)";
 
   [gate, boot].forEach((layer) => {
     if (!layer) return;
@@ -1401,17 +1446,36 @@ function syncMatrixOverlayLayers() {
   });
 }
 
-function applyCenterFadeMask(canvas) {
-  if (!canvas) return;
-  const mask = "radial-gradient(ellipse 70% 44% at 50% 56%, rgba(0,0,0,0.20) 0%, rgba(0,0,0,0.65) 62%, rgba(0,0,0,1) 100%)";
-  canvas.style.webkitMaskImage = mask;
-  canvas.style.maskImage = mask;
+function seedMatrixDrops(w) {
+  const cols = Math.floor(w / 16);
+  nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -45);
+  nxMatrixSpeeds = Array.from({ length: Math.max(1, cols) }, () => 0.35 + Math.random() * 0.55);
 }
 
-function ensureMatrixCanvas() {
-  if (nxMatrixCanvas) return nxMatrixCanvas;
+function seedDewDrops(w, h) {
+  const count = Math.min(125, Math.max(48, Math.floor((w * h) / 19000)));
+  nxDewDrops = Array.from({ length: count }, () => {
+    const r = 1.6 + Math.random() * 6.2;
+    return {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r,
+      vy: 0,
+      vx: 0,
+      sliding: false,
+      slideChance: r > 4.2 ? 0.0022 + Math.random() * 0.003 : 0.0002,
+      alpha: 0.55 + Math.random() * 0.4,
+      wobble: Math.random() * Math.PI * 2,
+      streak: null
+    };
+  });
+  nxDewStreaks = [];
+}
+
+function ensureAmbientCanvas() {
+  if (nxAmbientCanvas) return nxAmbientCanvas;
   const c = document.createElement("canvas");
-  c.id = "nx-matrix-canvas";
+  c.id = "nx-ambient-canvas";
   c.style.cssText = [
     "position:fixed",
     "inset:0",
@@ -1422,47 +1486,47 @@ function ensureMatrixCanvas() {
     "opacity:0",
     "transition:opacity 0.45s ease"
   ].join(";");
-  applyCenterFadeMask(c);
   document.body.appendChild(c);
-  nxMatrixCanvas = c;
-  nxMatrixCtx = c.getContext("2d");
+  nxAmbientCanvas = c;
+  nxAmbientCtx = c.getContext("2d");
 
   const resize = () => {
-    if (!nxMatrixCanvas) return;
-    nxMatrixCanvas.width = window.innerWidth;
-    nxMatrixCanvas.height = window.innerHeight;
-    const cols = Math.floor(nxMatrixCanvas.width / 16);
-    nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -45);
-    nxMatrixSpeeds = Array.from({ length: Math.max(1, cols) }, () => 0.35 + Math.random() * 0.55);
+    if (!nxAmbientCanvas) return;
+    nxAmbientCanvas.width = window.innerWidth;
+    nxAmbientCanvas.height = window.innerHeight;
+    seedMatrixDrops(nxAmbientCanvas.width);
+    seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
   };
   resize();
   window.addEventListener("resize", resize);
   return c;
 }
 
-function applyMatrixThemeStyle() {
-  if (!nxMatrixCanvas) return;
-  const palette = MATRIX_THEME_PALETTE[getActiveMatrixTheme()];
-  nxMatrixCanvas.style.mixBlendMode = palette.blend;
-  nxMatrixCanvas.style.opacity = nxMatrixActive ? palette.opacity : "0";
-  applyCenterFadeMask(nxMatrixCanvas);
-  syncMatrixOverlayLayers();
+function applyAmbientThemeStyle() {
+  if (!nxAmbientCanvas) return;
+  const theme = getActiveAmbientTheme();
+  const palette = nxAmbientMode === "dew" ? DEW_THEME_PALETTE[theme] : MATRIX_THEME_PALETTE[theme];
+
+  if (nxAmbientMode === "off") {
+    nxAmbientCanvas.style.opacity = "0";
+    nxAmbientCanvas.style.webkitMaskImage = "";
+    nxAmbientCanvas.style.maskImage = "";
+  } else {
+    nxAmbientCanvas.style.mixBlendMode = palette.blend;
+    nxAmbientCanvas.style.opacity = palette.opacity;
+    nxAmbientCanvas.style.webkitMaskImage = palette.mask;
+    nxAmbientCanvas.style.maskImage = palette.mask;
+  }
+  syncAmbientOverlayLayers();
 }
 
-function drawMatrixFrame() {
-  if (!nxMatrixActive || !nxMatrixCtx || !nxMatrixCanvas) return;
-
-  const palette = MATRIX_THEME_PALETTE[getActiveMatrixTheme()];
-  const ctx = nxMatrixCtx;
-  const w = nxMatrixCanvas.width;
-  const h = nxMatrixCanvas.height;
+function drawMatrixFrame(ctx, w, h, theme) {
+  const palette = MATRIX_THEME_PALETTE[theme];
   const fontSize = 14;
   const trailLen = 14;
 
   ctx.clearRect(0, 0, w, h);
   ctx.font = `${fontSize}px ui-monospace, Consolas, monospace`;
-
-  
   const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-=<>?/";
 
   for (let i = 0; i < nxMatrixDrops.length; i++) {
@@ -1494,75 +1558,268 @@ function drawMatrixFrame() {
       nxMatrixDrops[i] += nxMatrixSpeeds[i] || 0.5;
     }
   }
-  nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
 }
 
-function startMatrixRain() {
-  if (!isMatrixEnabled()) return;
-  ensureMatrixCanvas();
-  nxMatrixActive = true;
-  applyMatrixThemeStyle();
-  if (!nxMatrixRaf) nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
-}
+function drawDewFrame(ctx, w, h, theme) {
+  const palette = DEW_THEME_PALETTE[theme];
+  ctx.clearRect(0, 0, w, h);
 
-function stopMatrixRain(clearCanvas = true) {
-  nxMatrixActive = false;
-  if (nxMatrixRaf) {
-    cancelAnimationFrame(nxMatrixRaf);
-    nxMatrixRaf = null;
-  }
-  if (nxMatrixCanvas) {
-    nxMatrixCanvas.style.opacity = "0";
-    if (clearCanvas && nxMatrixCtx) {
-      nxMatrixCtx.clearRect(0, 0, nxMatrixCanvas.width, nxMatrixCanvas.height);
+  // 1. Jejak luncuran embun (terikat langsung ke tetesan yang sedang meluncur)
+  for (let i = nxDewStreaks.length - 1; i >= 0; i--) {
+    const s = nxDewStreaks[i];
+    const grad = ctx.createLinearGradient(s.x, s.yStart, s.x, s.yEnd);
+    grad.addColorStop(0, "rgba(148, 163, 184, 0)");
+    grad.addColorStop(0.75, palette.trail);
+    grad.addColorStop(1, palette.rim);
+
+    ctx.beginPath();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = s.width;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = s.alpha;
+    ctx.moveTo(s.x, s.yStart);
+    ctx.lineTo(s.x, s.yEnd);
+    ctx.stroke();
+
+    if (!s.active) {
+      s.alpha -= 0.012;
+      if (s.alpha <= 0.02) nxDewStreaks.splice(i, 1);
     }
   }
-  syncMatrixOverlayLayers();
-}
+  ctx.globalAlpha = 1;
 
-function toggleMatrixMood() {
-  const next = !isMatrixEnabled();
-  localStorage.setItem(NX_MATRIX_KEY, String(next));
-  updateMatrixButtonUI();
-  if (next) {
-    startMatrixRain();
-    if (typeof showNxToast === "function") showNxToast(`Matrix rain: ON (tema ${getActiveMatrixTheme()})`, "🌧️");
-  } else {
-    stopMatrixRain(true);
-    if (typeof showNxToast === "function") showNxToast("Matrix rain: OFF", "🛑");
+  // 2. Simulasi butiran embun + penggabungan (coalescence)
+  for (let i = 0; i < nxDewDrops.length; i++) {
+    const d = nxDewDrops[i];
+    if (!d) continue;
+    d.wobble += 0.025;
+
+    if (!d.sliding && d.r > 4.2 && Math.random() < d.slideChance) {
+      d.sliding = true;
+      d.vy = 0.6 + Math.random() * 1.1;
+      const streak = {
+        x: d.x,
+        yStart: d.y,
+        yEnd: d.y,
+        width: Math.max(1.1, d.r * 0.34),
+        alpha: 0.52,
+        active: true
+      };
+      d.streak = streak;
+      nxDewStreaks.push(streak);
+    }
+
+    if (d.sliding) {
+      d.vy = Math.min(6.2, d.vy + 0.055 * (d.r / 4.5));
+      d.vx = Math.sin(d.wobble) * 0.35;
+      d.y += d.vy;
+      d.x += d.vx;
+
+      if (d.streak) {
+        d.streak.yEnd = d.y;
+        d.streak.x += (d.x - d.streak.x) * 0.15;
+        if (d.y - d.streak.yStart > 260) {
+          d.streak.yStart += d.vy * 0.85;
+        }
+      }
+
+      // Menelan butiran kecil di jalur luncur
+      for (let j = 0; j < nxDewDrops.length; j++) {
+        if (i === j) continue;
+        const other = nxDewDrops[j];
+        if (!other) continue;
+        const dist = Math.hypot(other.x - d.x, other.y - d.y);
+        if (dist < d.r + other.r * 0.7 && d.r < 11.5) {
+          d.r = Math.min(11.5, Math.sqrt(d.r * d.r + other.r * other.r * 0.55));
+          d.vy = Math.min(6.8, d.vy + 0.35);
+          if (other.streak) other.streak.active = false;
+          nxDewDrops[j] = {
+            x: Math.random() * w,
+            y: -12 - Math.random() * 60,
+            r: 1.4 + Math.random() * 2.4,
+            vy: 0,
+            vx: 0,
+            sliding: false,
+            slideChance: 0.0002,
+            alpha: 0.45 + Math.random() * 0.35,
+            wobble: Math.random() * Math.PI * 2,
+            streak: null
+          };
+        }
+      }
+
+      if (d.y > h + 24) {
+        if (d.streak) d.streak.active = false;
+        const r = 1.8 + Math.random() * 5.6;
+        nxDewDrops[i] = {
+          x: Math.random() * w,
+          y: -14 - Math.random() * 50,
+          r,
+          vy: 0,
+          vx: 0,
+          sliding: false,
+          slideChance: r > 4.2 ? 0.0022 + Math.random() * 0.003 : 0.0002,
+          alpha: 0.55 + Math.random() * 0.4,
+          wobble: Math.random() * Math.PI * 2,
+          streak: null
+        };
+        continue;
+      }
+    }
+
+    // 3. Gambar embun dengan gradasi kubah (dome) + rim + specular
+    const stretchY = d.sliding ? Math.min(1.42, 1 + d.vy * 0.06) : 1;
+    const stretchX = d.sliding ? Math.max(0.82, 1 - d.vy * 0.03) : 1;
+
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.scale(stretchX, stretchY);
+    ctx.globalAlpha = d.alpha;
+
+    const domeGrad = ctx.createRadialGradient(
+      -d.r * 0.32,
+      -d.r * 0.34,
+      d.r * 0.08,
+      0,
+      0,
+      d.r
+    );
+    domeGrad.addColorStop(0, palette.highlight);
+    domeGrad.addColorStop(0.32, palette.fill);
+    domeGrad.addColorStop(0.82, "rgba(15, 23, 42, 0.06)");
+    domeGrad.addColorStop(1, palette.rim);
+
+    ctx.beginPath();
+    ctx.fillStyle = domeGrad;
+    ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.strokeStyle = palette.rim;
+    ctx.lineWidth = Math.max(0.7, d.r * 0.14);
+    ctx.arc(0, 0, d.r, 0.2, Math.PI * 0.92);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.fillStyle = palette.highlight;
+    ctx.globalAlpha = Math.min(1, d.alpha + 0.3);
+    ctx.arc(-d.r * 0.34, -d.r * 0.36, Math.max(0.7, d.r * 0.22), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 }
 
-function updateMatrixButtonUI() {
-  const btn = document.getElementById("btn-toggle-matrix");
-  if (!btn) return;
-  const on = isMatrixEnabled();
-  btn.innerHTML = `<i class="fa-solid fa-terminal"></i> Matrix: ${on ? "ON" : "OFF"}`;
-  btn.style.borderColor = on ? "rgba(74, 222, 128, 0.55)" : "rgba(148, 163, 184, 0.3)";
+function drawAmbientFrame() {
+  if (nxAmbientMode === "off" || !nxAmbientCtx || !nxAmbientCanvas) {
+    nxAmbientRaf = null;
+    return;
+  }
+  const theme = getActiveAmbientTheme();
+  const w = nxAmbientCanvas.width;
+  const h = nxAmbientCanvas.height;
+
+  if (nxAmbientMode === "dew") {
+    drawDewFrame(nxAmbientCtx, w, h, theme);
+  } else {
+    drawMatrixFrame(nxAmbientCtx, w, h, theme);
+  }
+  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
+}
+
+function setAmbientMode(mode, notify = false) {
+  const valid = mode === "off" || mode === "matrix" || mode === "dew" ? mode : "off";
+  nxAmbientMode = valid;
+  localStorage.setItem(NX_AMBIENT_KEY, valid);
+  localStorage.setItem(NX_MATRIX_LEGACY_KEY, String(valid === "matrix"));
+
+  ensureAmbientCanvas();
+  applyAmbientThemeStyle();
+  updateAmbientSwitcherUI();
+
+  if (nxAmbientRaf) {
+    cancelAnimationFrame(nxAmbientRaf);
+    nxAmbientRaf = null;
+  }
+
+  if (valid === "off") {
+    if (nxAmbientCtx && nxAmbientCanvas) {
+      nxAmbientCtx.clearRect(0, 0, nxAmbientCanvas.width, nxAmbientCanvas.height);
+    }
+    if (notify && typeof showNxToast === "function") showNxToast("Animasi latar: OFF", "🚫");
+    return;
+  }
+
+  if (valid === "dew") {
+    seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Tetesan Embun", "💧");
+  } else {
+    seedMatrixDrops(nxAmbientCanvas.width);
+    if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Hujan Matrix", "🌧️");
+  }
+
+  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
+}
+
+function updateAmbientSwitcherUI() {
+  const wrap = document.getElementById("nx-ambient-switcher");
+  if (!wrap) return;
+  wrap.querySelectorAll("[data-ambient-mode]").forEach((btn) => {
+    const active = btn.getAttribute("data-ambient-mode") === nxAmbientMode;
+    btn.classList.toggle("active", active);
+    btn.style.opacity = active ? "1" : "0.55";
+    btn.style.borderColor = active ? "rgba(56, 189, 248, 0.75)" : "rgba(148, 163, 184, 0.25)";
+    btn.style.background = active ? "rgba(15, 23, 42, 0.85)" : "transparent";
+  });
+}
+
+function ensureAmbientSwitcherUI() {
+  const bar = document.querySelector(".enterprise-status-bar");
+  if (!bar || document.getElementById("nx-ambient-switcher")) return;
+
+  const wrap = document.createElement("div");
+  wrap.id = "nx-ambient-switcher";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "Mode animasi latar");
+  wrap.style.cssText = [
+    "display:inline-flex",
+    "align-items:center",
+    "gap:2px",
+    "padding:2px",
+    "border-radius:8px",
+    "border:1px solid rgba(148,163,184,0.28)",
+    "background:rgba(2,6,23,0.45)"
+  ].join(";");
+
+  const items = [
+    { mode: "off", icon: "fa-ban", title: "Nonaktif" },
+    { mode: "matrix", icon: "fa-terminal", title: "Hujan Matrix" },
+    { mode: "dew", icon: "fa-droplet", title: "Tetesan Embun" }
+  ];
+
+  items.forEach(({ mode, icon, title }) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-action";
+    btn.setAttribute("data-ambient-mode", mode);
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+    btn.style.cssText = "padding:5px 8px;min-width:30px;justify-content:center;";
+    btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+    btn.onclick = () => setAmbientMode(mode, true);
+    wrap.appendChild(btn);
+  });
+
+  bar.appendChild(wrap);
+  updateAmbientSwitcherUI();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const bar = document.querySelector(".enterprise-status-bar");
-  if (bar && !document.getElementById("btn-toggle-matrix")) {
-    const btn = document.createElement("button");
-    btn.id = "btn-toggle-matrix";
-    btn.type = "button";
-    btn.className = "btn-action";
-    btn.onclick = toggleMatrixMood;
-    bar.appendChild(btn);
-    updateMatrixButtonUI();
-  }
-
-  if (isMatrixEnabled()) startMatrixRain();
-  else syncMatrixOverlayLayers();
+  ensureAmbientSwitcherUI();
+  setAmbientMode(getAmbientMode(), false);
 
   const themeObserver = new MutationObserver(() => {
-    if (isMatrixEnabled()) {
-      ensureMatrixCanvas();
-      nxMatrixActive = true;
-      applyMatrixThemeStyle();
-      if (!nxMatrixRaf) nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
-    }
+    applyAmbientThemeStyle();
   });
   themeObserver.observe(document.documentElement, {
     attributes: true,
