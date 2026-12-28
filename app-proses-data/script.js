@@ -547,6 +547,9 @@ async function processData() {
       playSuccessSound();
       addCumulativeTotal(messageLines.length);
 
+      // Catat ke Live Analytics Dashboard
+      recordAnalyticsData(messageLines.length, res.skuStats);
+
       currentDownloadUrl = res.downloadUrl || res.fileUrl || res.spreadsheetUrl || "";
       window.globalServerResponse = res;
 
@@ -1127,3 +1130,131 @@ function hideHackerPopupAfter(delayMs = 2500) {
     setTimeout(() => { popup.style.display = "none"; }, 450);
   }, delayMs);
 }
+
+// ==========================================
+// 📊 LIVE ANALYTICS DASHBOARD (POINT 1)
+// ==========================================
+const ANALYTICS_STORAGE_KEY = "gudang_analytics_v1";
+
+function getAnalyticsStore() {
+  try {
+    const raw = localStorage.getItem(ANALYTICS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        daily: parsed.daily && typeof parsed.daily === "object" ? parsed.daily : {},
+        skus: parsed.skus && typeof parsed.skus === "object" ? parsed.skus : {}
+      };
+    }
+  } catch (e) {}
+  return { daily: {}, skus: {} };
+}
+
+function saveAnalyticsStore(store) {
+  try {
+    localStorage.setItem(ANALYTICS_STORAGE_KEY, JSON.stringify(store));
+  } catch (e) {}
+}
+
+function recordAnalyticsData(batchCount, skuStats) {
+  const store = getAnalyticsStore();
+  const todayKey = getTodayDateKey();
+  const added = Number(batchCount || 0);
+  store.daily[todayKey] = (store.daily[todayKey] || 0) + added;
+
+  if (skuStats && Array.isArray(skuStats.fastMoving)) {
+    skuStats.fastMoving.forEach(item => {
+      if (!item || !item.sku) return;
+      const key = String(item.sku).trim();
+      const prev = store.skus[key] || { count: 0, pic: item.pic || "-" };
+      store.skus[key] = {
+        count: prev.count + Number(item.count || 0),
+        pic: item.pic || prev.pic || "-"
+      };
+    });
+  }
+
+  saveAnalyticsStore(store);
+  renderAnalyticsDashboard();
+}
+
+function toggleAnalyticsPanel() {
+  const body = document.getElementById("analyticsBody");
+  const icon = document.getElementById("analyticsToggleIcon");
+  if (!body) return;
+  const isHidden = body.style.display === "none";
+  body.style.display = isHidden ? "flex" : "none";
+  if (icon) icon.style.transform = isHidden ? "rotate(0deg)" : "rotate(-90deg)";
+}
+
+function renderAnalyticsDashboard() {
+  const kpiTodayEl = document.getElementById("kpiToday");
+  const kpiWeekEl = document.getElementById("kpiWeek");
+  const kpiAvgEl = document.getElementById("kpiAvg");
+  const chartEl = document.getElementById("analyticsBarChart");
+  const skuListEl = document.getElementById("analyticsSkuList");
+  if (!kpiTodayEl && !chartEl && !skuListEl) return;
+
+  const store = getAnalyticsStore();
+  const todayKey = getTodayDateKey();
+  const days = [];
+  let total7 = 0;
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = getTodayDateKey(d);
+    const label = d.toLocaleDateString("id-ID", { weekday: "short" });
+    const val = Number(store.daily[key] || 0);
+    total7 += val;
+    days.push({ key, label, val });
+  }
+
+  const todayVal = Number(store.daily[todayKey] || 0);
+  const avgVal = Math.round(total7 / 7);
+
+  if (kpiTodayEl) kpiTodayEl.textContent = todayVal.toLocaleString();
+  if (kpiWeekEl) kpiWeekEl.textContent = total7.toLocaleString();
+  if (kpiAvgEl) kpiAvgEl.textContent = avgVal.toLocaleString();
+
+  if (chartEl) {
+    const maxVal = Math.max(...days.map(d => d.val), 10);
+    chartEl.innerHTML = `
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:110px;padding-top:8px;">
+        ${days.map(d => {
+          const pct = Math.max(4, Math.round((d.val / maxVal) * 100));
+          const isToday = d.key === todayKey;
+          const barColor = isToday ? "#38bdf8" : "#10b981";
+          return `
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
+              <span style="font-size:10px;color:${isToday ? "#38bdf8" : "#94a3b8"};">${d.val}</span>
+              <div style="width:100%;max-width:34px;height:${pct}%;background:${barColor};border-radius:5px 5px 2px 2px;transition:height 0.4s ease;"></div>
+              <span style="font-size:10px;color:${isToday ? "#e2e8f0" : "#64748b"};">${d.label}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  if (skuListEl) {
+    const topSkus = Object.entries(store.skus)
+      .sort((a, b) => (b[1].count || 0) - (a[1].count || 0))
+      .slice(0, 5);
+
+    if (topSkus.length === 0) {
+      skuListEl.innerHTML = '<li style="color:#64748b;">Belum ada data SKU tercatat.</li>';
+    } else {
+      skuListEl.innerHTML = topSkus.map(([sku, info], idx) => `
+        <li>
+          <span style="color:#94a3b8;">#${idx + 1}</span>
+          <span class="termux-sku-tag-fast">${escapeHtml(sku)}</span> —
+          <b>${Number(info.count || 0)}x</b>
+          <span style="color:#64748b;">(${escapeHtml(info.pic || "-")})</span>
+        </li>
+      `).join("");
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
