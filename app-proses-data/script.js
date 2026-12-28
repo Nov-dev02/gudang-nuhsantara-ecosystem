@@ -1322,7 +1322,7 @@ window.loadAnalyticsDashboard = renderAnalyticsDashboard;
 document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
 
 // ==========================================
-// 🌧️ AMBIENT MOOD SWITCHER (OFF | MATRIX | EMBUN) + OHANA QUOTE
+// 🐾 AMBIENT MOOD SWITCHER (OFF | MATRIX | EMBUN | STITCH PAWS)
 // ==========================================
 const NX_AMBIENT_KEY = "gudang_ambient_mode"; // "off" | "matrix" | "dew"
 const NX_MATRIX_LEGACY_KEY = "gudang_matrix_enabled";
@@ -1338,6 +1338,7 @@ let nxAmbientCanvas = null;
 let nxAmbientCtx = null;
 let nxAmbientRaf = null;
 let nxAmbientMode = "matrix";
+let nxLastFrameAt = 0;
 
 // State Matrix
 let nxMatrixDrops = [];
@@ -1346,6 +1347,11 @@ let nxMatrixSpeeds = [];
 // State Tetesan Embun (Dew Drops)
 let nxDewDrops = [];
 let nxDewStreaks = [];
+
+// State Jejak Kaki Stitch (Paw Prints)
+let nxPawPrints = [];
+let nxPawWalker = null;
+let nxPawSpawnAccum = 0;
 
 const MATRIX_THEME_PALETTE = {
   dark: {
@@ -1404,9 +1410,25 @@ const DEW_THEME_PALETTE = {
   }
 };
 
+const PAW_STYLE = {
+  opacity: "0.78",
+  blend: "normal",
+  mask: "radial-gradient(ellipse 86% 72% at 50% 54%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.88) 72%, rgba(0,0,0,1) 100%)"
+};
+
 function getActiveAmbientTheme() {
   const t = document.documentElement.getAttribute("data-theme") || "dark";
   return MATRIX_THEME_PALETTE[t] ? t : "dark";
+}
+
+function isStitchThemeActive() {
+  return getActiveAmbientTheme() === "stitch";
+}
+
+function getEffectiveAmbientMode() {
+  if (nxAmbientMode === "off") return "off";
+  if (isStitchThemeActive()) return "paws";
+  return nxAmbientMode;
 }
 
 function getAmbientMode() {
@@ -1419,21 +1441,26 @@ function getAmbientMode() {
 }
 
 function syncAmbientOverlayLayers() {
-  const active = nxAmbientMode !== "off";
+  const effective = getEffectiveAmbientMode();
+  const active = effective !== "off";
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
 
   const frameBg = !active
     ? "rgba(6, 12, 22, 0.96)"
-    : nxAmbientMode === "dew"
-      ? "rgba(7, 15, 27, 0.80)"
-      : "rgba(4, 10, 7, 0.82)";
+    : effective === "paws"
+      ? "rgba(7, 46, 82, 0.78)"
+      : effective === "dew"
+        ? "rgba(7, 15, 27, 0.80)"
+        : "rgba(4, 10, 7, 0.82)";
 
   const boxBg = !active
     ? "#03070e"
-    : nxAmbientMode === "dew"
-      ? "rgba(4, 10, 19, 0.74)"
-      : "rgba(2, 6, 4, 0.76)";
+    : effective === "paws"
+      ? "rgba(12, 74, 110, 0.72)"
+      : effective === "dew"
+        ? "rgba(4, 10, 19, 0.74)"
+        : "rgba(2, 6, 4, 0.76)";
 
   [gate, boot].forEach((layer) => {
     if (!layer) return;
@@ -1472,6 +1499,30 @@ function seedDewDrops(w, h) {
   nxDewStreaks = [];
 }
 
+function initPawWalker(w, h) {
+  const startEdge = Math.floor(Math.random() * 4);
+  let x = Math.random() * w;
+  let y = Math.random() * h;
+  let angle = Math.random() * Math.PI * 2;
+
+  if (startEdge === 0) { x = 24; y = Math.random() * h; angle = (Math.random() - 0.5) * 1.1; }
+  else if (startEdge === 1) { x = w - 24; y = Math.random() * h; angle = Math.PI + (Math.random() - 0.5) * 1.1; }
+  else if (startEdge === 2) { x = Math.random() * w; y = 24; angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
+  else { x = Math.random() * w; y = h - 24; angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
+
+  nxPawWalker = {
+    x,
+    y,
+    angle,
+    side: 1,
+    stepsLeft: 6 + Math.floor(Math.random() * 10),
+    size: 11 + Math.random() * 5,
+    tone: Math.random() > 0.45 ? "blue" : "pink"
+  };
+  nxPawPrints = [];
+  nxPawSpawnAccum = 0;
+}
+
 function ensureAmbientCanvas() {
   if (nxAmbientCanvas) return nxAmbientCanvas;
   const c = document.createElement("canvas");
@@ -1496,6 +1547,7 @@ function ensureAmbientCanvas() {
     nxAmbientCanvas.height = window.innerHeight;
     seedMatrixDrops(nxAmbientCanvas.width);
     seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    initPawWalker(nxAmbientCanvas.width, nxAmbientCanvas.height);
   };
   resize();
   window.addEventListener("resize", resize);
@@ -1505,19 +1557,120 @@ function ensureAmbientCanvas() {
 function applyAmbientThemeStyle() {
   if (!nxAmbientCanvas) return;
   const theme = getActiveAmbientTheme();
-  const palette = nxAmbientMode === "dew" ? DEW_THEME_PALETTE[theme] : MATRIX_THEME_PALETTE[theme];
+  const effective = getEffectiveAmbientMode();
 
-  if (nxAmbientMode === "off") {
+  if (effective === "off") {
     nxAmbientCanvas.style.opacity = "0";
     nxAmbientCanvas.style.webkitMaskImage = "";
     nxAmbientCanvas.style.maskImage = "";
+  } else if (effective === "paws") {
+    nxAmbientCanvas.style.mixBlendMode = PAW_STYLE.blend;
+    nxAmbientCanvas.style.opacity = PAW_STYLE.opacity;
+    nxAmbientCanvas.style.webkitMaskImage = PAW_STYLE.mask;
+    nxAmbientCanvas.style.maskImage = PAW_STYLE.mask;
   } else {
+    const palette = effective === "dew" ? DEW_THEME_PALETTE[theme] : MATRIX_THEME_PALETTE[theme];
     nxAmbientCanvas.style.mixBlendMode = palette.blend;
     nxAmbientCanvas.style.opacity = palette.opacity;
     nxAmbientCanvas.style.webkitMaskImage = palette.mask;
     nxAmbientCanvas.style.maskImage = palette.mask;
   }
   syncAmbientOverlayLayers();
+}
+
+function drawPawShape(ctx, paw) {
+  const s = paw.size;
+  const isPink = paw.tone === "pink";
+  const fill = isPink ? "rgba(251, 113, 133, 0.52)" : "rgba(186, 230, 253, 0.56)";
+  const glow = isPink ? "rgba(244, 63, 94, 0.35)" : "rgba(56, 189, 248, 0.35)";
+
+  ctx.save();
+  ctx.translate(paw.x, paw.y);
+  ctx.rotate(paw.angle + Math.PI * 0.5);
+  ctx.globalAlpha = paw.alpha;
+  ctx.fillStyle = fill;
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = 7;
+
+  // Telapak utama
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.22, s * 0.46, s * 0.36, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4 jari
+  const toes = [
+    { x: -s * 0.44, y: -s * 0.16, r: s * 0.17, rot: -0.35 },
+    { x: -s * 0.16, y: -s * 0.38, r: s * 0.18, rot: -0.12 },
+    { x: s * 0.16, y: -s * 0.38, r: s * 0.18, rot: 0.12 },
+    { x: s * 0.44, y: -s * 0.16, r: s * 0.17, rot: 0.35 }
+  ];
+  toes.forEach((t) => {
+    ctx.beginPath();
+    ctx.ellipse(t.x, t.y, t.r * 0.85, t.r * 1.15, t.rot, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.restore();
+}
+
+function drawPawsFrame(ctx, w, h, dtMs) {
+  ctx.clearRect(0, 0, w, h);
+  if (!nxPawWalker) initPawWalker(w, h);
+
+  nxPawSpawnAccum += dtMs;
+  const stepInterval = 340;
+
+  while (nxPawSpawnAccum >= stepInterval) {
+    nxPawSpawnAccum -= stepInterval;
+    const walker = nxPawWalker;
+
+    // Belok tidak beraturan antar segmen langkah
+    walker.stepsLeft -= 1;
+    if (walker.stepsLeft <= 0) {
+      walker.angle += (Math.random() - 0.5) * 1.65;
+      walker.stepsLeft = 5 + Math.floor(Math.random() * 10);
+      if (Math.random() < 0.35) walker.tone = walker.tone === "pink" ? "blue" : "pink";
+    } else {
+      walker.angle += (Math.random() - 0.5) * 0.22;
+    }
+
+    const stride = walker.size * 1.85;
+    const lateral = walker.side * (walker.size * 0.55);
+    const perpX = -Math.sin(walker.angle) * lateral;
+    const perpY = Math.cos(walker.angle) * lateral;
+
+    walker.x += Math.cos(walker.angle) * stride;
+    walker.y += Math.sin(walker.angle) * stride;
+    walker.side *= -1;
+
+    // Pantul halus kalau mendekati tepi layar
+    const margin = 36;
+    if (walker.x < margin) { walker.x = margin; walker.angle = (Math.random() - 0.5) * 1.2; }
+    if (walker.x > w - margin) { walker.x = w - margin; walker.angle = Math.PI + (Math.random() - 0.5) * 1.2; }
+    if (walker.y < margin) { walker.y = margin; walker.angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.2; }
+    if (walker.y > h - margin) { walker.y = h - margin; walker.angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.2; }
+
+    nxPawPrints.push({
+      x: walker.x + perpX,
+      y: walker.y + perpY,
+      angle: walker.angle + (Math.random() - 0.5) * 0.14,
+      size: walker.size,
+      tone: walker.tone,
+      alpha: 0.92
+    });
+
+    if (nxPawPrints.length > 36) nxPawPrints.shift();
+  }
+
+  for (let i = nxPawPrints.length - 1; i >= 0; i--) {
+    const p = nxPawPrints[i];
+    p.alpha -= dtMs * 0.00014;
+    if (p.alpha <= 0.02) {
+      nxPawPrints.splice(i, 1);
+      continue;
+    }
+    drawPawShape(ctx, p);
+  }
 }
 
 function drawMatrixFrame(ctx, w, h, theme) {
@@ -1710,20 +1863,24 @@ function drawDewFrame(ctx, w, h, theme) {
   }
 }
 
-function drawAmbientFrame() {
-  if (nxAmbientMode === "off" || !nxAmbientCtx || !nxAmbientCanvas) {
+function drawAmbientFrame(now = performance.now()) {
+  const effective = getEffectiveAmbientMode();
+  if (effective === "off" || !nxAmbientCtx || !nxAmbientCanvas) {
     nxAmbientRaf = null;
     return;
   }
+
+  const dtMs = nxLastFrameAt ? Math.min(100, Math.max(16, now - nxLastFrameAt)) : 16;
+  nxLastFrameAt = now;
+
   const theme = getActiveAmbientTheme();
   const w = nxAmbientCanvas.width;
   const h = nxAmbientCanvas.height;
 
-  if (nxAmbientMode === "dew") {
-    drawDewFrame(nxAmbientCtx, w, h, theme);
-  } else {
-    drawMatrixFrame(nxAmbientCtx, w, h, theme);
-  }
+  if (effective === "paws") drawPawsFrame(nxAmbientCtx, w, h, dtMs);
+  else if (effective === "dew") drawDewFrame(nxAmbientCtx, w, h, theme);
+  else drawMatrixFrame(nxAmbientCtx, w, h, theme);
+
   nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
 }
 
@@ -1741,8 +1898,10 @@ function setAmbientMode(mode, notify = false) {
     cancelAnimationFrame(nxAmbientRaf);
     nxAmbientRaf = null;
   }
+  nxLastFrameAt = 0;
 
-  if (valid === "off") {
+  const effective = getEffectiveAmbientMode();
+  if (effective === "off") {
     if (nxAmbientCtx && nxAmbientCanvas) {
       nxAmbientCtx.clearRect(0, 0, nxAmbientCanvas.width, nxAmbientCanvas.height);
     }
@@ -1750,7 +1909,10 @@ function setAmbientMode(mode, notify = false) {
     return;
   }
 
-  if (valid === "dew") {
+  if (effective === "paws") {
+    initPawWalker(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    if (notify && typeof showNxToast === "function") showNxToast("Tema Stitch: Jejak kaki aktif", "🐾");
+  } else if (effective === "dew") {
     seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
     if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Tetesan Embun", "💧");
   } else {
@@ -1764,8 +1926,10 @@ function setAmbientMode(mode, notify = false) {
 function updateAmbientSwitcherUI() {
   const wrap = document.getElementById("nx-ambient-switcher");
   if (!wrap) return;
+  const effective = getEffectiveAmbientMode();
   wrap.querySelectorAll("[data-ambient-mode]").forEach((btn) => {
-    const active = btn.getAttribute("data-ambient-mode") === nxAmbientMode;
+    const mode = btn.getAttribute("data-ambient-mode");
+    const active = effective === "paws" ? mode === "dew" : mode === effective;
     btn.classList.toggle("active", active);
     btn.style.opacity = active ? "1" : "0.55";
     btn.style.borderColor = active ? "rgba(56, 189, 248, 0.75)" : "rgba(148, 163, 184, 0.25)";
@@ -1794,7 +1958,7 @@ function ensureAmbientSwitcherUI() {
   const items = [
     { mode: "off", icon: "fa-ban", title: "Nonaktif" },
     { mode: "matrix", icon: "fa-terminal", title: "Hujan Matrix" },
-    { mode: "dew", icon: "fa-droplet", title: "Tetesan Embun" }
+    { mode: "dew", icon: "fa-droplet", title: "Tetesan Embun / Jejak Stitch" }
   ];
 
   items.forEach(({ mode, icon, title }) => {
@@ -1819,7 +1983,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setAmbientMode(getAmbientMode(), false);
 
   const themeObserver = new MutationObserver(() => {
-    applyAmbientThemeStyle();
+    setAmbientMode(nxAmbientMode, false);
   });
   themeObserver.observe(document.documentElement, {
     attributes: true,
