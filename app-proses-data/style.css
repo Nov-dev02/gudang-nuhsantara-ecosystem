@@ -420,7 +420,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   50% { opacity: 1; }
 }
 
-/* ===== TERMUX ROOT@NOVAN LOG (SEMUA TEMA: DARK / LIGHT / STITCH) ===== */
+/* ===== TERMUX ROOT@NOVAN LOG (KOTAK SCROLL ALA TEXTAREA, SEMUA TEMA) ===== */
 #log {
   margin-top: 8px;
   margin-bottom: 14px;
@@ -433,9 +433,16 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   line-height: 1.55;
   color: #4ade80 !important;
   text-shadow: none !important;
-  min-height: 78px;
-  max-height: 220px;
-  overflow-y: auto;
+  height: 150px !important;
+  min-height: 120px !important;
+  max-height: 240px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  resize: vertical !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #10b981 #050a08;
   text-align: left !important;
   display: block !important;
   flex-shrink: 0;
@@ -447,6 +454,34 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   border: 1.5px solid #10b981 !important;
   border-radius: 14px !important;
   color: #4ade80 !important;
+  height: 150px !important;
+  min-height: 120px !important;
+  max-height: 240px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  resize: vertical !important;
+}
+
+#log::-webkit-scrollbar {
+  width: 8px;
+}
+
+#log::-webkit-scrollbar-track {
+  background: #050a08;
+  border-radius: 8px;
+}
+
+#log::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.65);
+  border-radius: 8px;
+}
+
+#log::-webkit-scrollbar-thumb:hover {
+  background: #34d399;
+}
+
+#log .termux-log-block {
+  flex-shrink: 0;
 }
 
 #logText { text-align: left !important; display: block; color: #4ade80 !important; }
