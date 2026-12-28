@@ -69,7 +69,7 @@
   --textarea-border: rgba(148, 163, 184, 0.35);
   --status-bar-bg: rgba(15, 23, 42, 0.52);
   --fade-box-bg: rgba(255, 255, 255, 0.08);
-  --log-bg: rgba(9, 15, 30, 0.78);
+  --log-bg: rgba(9, 15, 30, 0.90);
   --accent-primary: #7dd3fc;
   --accent-secondary: #2dd4bf;
   --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -259,17 +259,10 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(145%);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: 0 24px 64px rgba(2, 6, 23, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
 }
 
 [data-theme="glass"] .tui-frame::after,
 [data-theme="glass"] .hacker-footer-terminal::after { display: none; }
-
-[data-theme="glass"] .tui-ascii-banner,
-[data-theme="glass"] .tui-cursor,
-[data-theme="glass"] .termux-log-chev {
-  display: none !important;
-}
 
 [data-theme="glass"] .tui-header,
 [data-theme="glass"] .tui-top-banner,
@@ -288,53 +281,9 @@ body {
   border-radius: 16px;
 }
 
-/* Progress bar & meter di mode Glass */
-[data-theme="glass"] .tui-percent-readout {
-  flex: 1;
-  max-width: 380px;
-  gap: 10px;
-}
-[data-theme="glass"] .tui-block-bar {
-  position: relative;
-  flex: 1;
-  height: 10px;
-  font-size: 0 !important;
-  color: transparent !important;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  overflow: hidden;
-}
-[data-theme="glass"] .tui-block-bar::after {
-  content: "";
-  display: block;
-  height: 100%;
-  width: var(--boot-pct, 0%);
-  background: linear-gradient(90deg, #38bdf8, #818cf8, #2dd4bf);
-  border-radius: 999px;
-  transition: width 0.25s ease;
-}
-[data-theme="glass"] .tui-meter-bar {
-  position: relative;
-  height: 7px;
-  font-size: 0 !important;
-  color: transparent !important;
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  overflow: hidden;
-}
-[data-theme="glass"] .tui-meter-bar::after {
-  content: "";
-  display: block;
-  height: 100%;
-  width: var(--meter-pct, 20%);
-  background: linear-gradient(90deg, #38bdf8, #c084fc);
-  border-radius: 999px;
-}
-
 [data-theme="glass"] .tui-btn,
 [data-theme="glass"] #init-btn.tui-btn {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.30), rgba(168, 85, 247, 0.28)) !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.26)) !important;
   border: 1px solid rgba(255, 255, 255, 0.34) !important;
   border-radius: 14px !important;
   color: #f8fafc !important;
@@ -347,28 +296,20 @@ body {
   border-radius: 16px;
 }
 
-[data-theme="glass"] #log,
-[data-theme="glass"] #logText {
-  background: rgba(9, 15, 30, 0.78) !important;
-  border-color: rgba(125, 211, 252, 0.32) !important;
+[data-theme="glass"] #log {
+  background: rgba(9, 15, 30, 0.90) !important;
+  border: 1px solid rgba(125, 211, 252, 0.32) !important;
   border-radius: 16px !important;
   color: #e2e8f0 !important;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
-}
-
-[data-theme="glass"] .termux-log-ps1,
-[data-theme="glass"] .termux-log-body {
-  color: #bae6fd !important;
 }
 
 [data-theme="glass"] .analytics-card,
 [data-theme="glass"] .kpi-box,
 [data-theme="glass"] .analytics-chart-box,
 [data-theme="glass"] .analytics-sku-box {
-  background: rgba(9, 15, 30, 0.72);
+  background: rgba(9, 15, 30, 0.78);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 [data-theme="glass"] .btn-action {
@@ -677,9 +618,8 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="stitch"] #rowCounter { background: #e0f2fe !important; border-color: #38bdf8 !important; color: #0c4a6e !important; font-weight: 600; }
 [data-theme="stitch"] #dailyCounterBadge { background: #ffe4e6 !important; border-color: #fb7185 !important; color: #be123c !important; font-weight: 600; }
 
-#developerModal { display: none !important; }
-.glass-modal-overlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; display: none; z-index: 2147483647 !important; pointer-events: none !important; }
-.glass-modal-content { position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) !important; background: rgba(15, 23, 42, 0.98) !important; border: 1px solid rgba(56, 189, 248, 0.4) !important; border-radius: 20px !important; width: 90% !important; max-width: 440px !important; max-height: 90vh !important; overflow-y: auto !important; color: #f8fafc !important; pointer-events: auto !important; }
+.glass-modal-overlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; background: rgba(7, 11, 20, 0.85); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 2147483647 !important; pointer-events: auto !important; }
+.glass-modal-content { position: relative !important; background: rgba(15, 23, 42, 0.98) !important; border: 1px solid rgba(56, 189, 248, 0.4) !important; border-radius: 20px !important; width: 90% !important; max-width: 440px !important; max-height: 90vh !important; overflow-y: auto !important; color: #f8fafc !important; }
 .glass-modal-header { display: flex !important; justify-content: space-between !important; align-items: center !important; padding: 16px 20px !important; background: rgba(30, 41, 59, 0.6) !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important; }
 .glass-modal-header h3 { margin: 0 !important; font-size: 16px !important; font-weight: 700 !important; color: #38bdf8 !important; display: flex !important; align-items: center !important; gap: 8px !important; }
 .btn-close-modal { background: transparent !important; border: none !important; color: #94a3b8 !important; font-size: 24px !important; cursor: pointer !important; }
@@ -704,19 +644,11 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 
 #customAlertBox,
 [data-theme="light"] #customAlertBox,
-[data-theme="stitch"] #customAlertBox {
+[data-theme="stitch"] #customAlertBox,
+[data-theme="glass"] #customAlertBox {
   background: #0d0f12 !important;
   border: 1.5px solid #10b981 !important;
   color: #4ade80 !important;
-}
-
-[data-theme="glass"] #customAlertBox {
-  background: rgba(15, 23, 42, 0.88) !important;
-  backdrop-filter: blur(18px) saturate(145%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  border-radius: 20px !important;
-  color: #f8fafc !important;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
 }
 
 .hacker-footer-terminal { margin: 18px auto 16px !important; flex-shrink: 0; }
