@@ -1343,27 +1343,35 @@ let nxMatrixActive = false;
 // Palet hijau klasik ala video Matrix Code Rain + adaptif per tema
 const MATRIX_THEME_PALETTE = {
   dark: {
-    tail: "rgba(21, 128, 61, 0.42)",
-    body: "rgba(34, 197, 94, 0.85)",
-    head: "rgba(187, 247, 208, 0.98)",
-    opacity: "0.28",
+    tail: "rgba(21, 128, 61, 0.52)",
+    body: "rgba(34, 197, 94, 0.90)",
+    head: "rgba(220, 252, 231, 1)",
+    opacity: "0.38",
     blend: "screen"
   },
   light: {
-    tail: "rgba(20, 83, 45, 0.35)",
-    body: "rgba(21, 128, 61, 0.72)",
-    head: "rgba(22, 163, 74, 0.95)",
-    opacity: "0.22",
+    tail: "rgba(20, 83, 45, 0.42)",
+    body: "rgba(21, 128, 61, 0.80)",
+    head: "rgba(22, 163, 74, 0.98)",
+    opacity: "0.26",
     blend: "multiply"
   },
   stitch: {
-    tail: "rgba(6, 95, 70, 0.38)",
-    body: "rgba(52, 211, 153, 0.82)",
-    head: "rgba(209, 250, 229, 0.96)",
-    opacity: "0.24",
+    tail: "rgba(6, 95, 70, 0.48)",
+    body: "rgba(52, 211, 153, 0.88)",
+    head: "rgba(209, 250, 229, 0.98)",
+    opacity: "0.32",
     blend: "screen"
   }
 };
+
+function applyCenterFadeMask(canvas) {
+  if (!canvas) return;
+  const mask = "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)";
+  canvas.style.webkitMaskImage = mask;
+  canvas.style.maskImage = mask;
+}
+
 
 function getActiveMatrixTheme() {
   const t = document.documentElement.getAttribute("data-theme") || "dark";
@@ -1454,7 +1462,8 @@ function drawMatrixFrame() {
   ctx.clearRect(0, 0, w, h);
   ctx.font = `${fontSize}px ui-monospace, Consolas, monospace`;
 
-  const glyphs = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ012345789Z:・.=*+-<>";
+  
+  const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-=<>?/";
 
   for (let i = 0; i < nxMatrixDrops.length; i++) {
     const headRow = nxMatrixDrops[i];
