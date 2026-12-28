@@ -1342,22 +1342,22 @@ let nxMatrixActive = false;
 
 const MATRIX_THEME_PALETTE = {
   dark: {
-    primary: "rgba(74, 222, 128, 0.72)",
-    accent: "rgba(56, 189, 248, 0.92)",
-    opacity: "0.26",
-    blend: "screen"
+    primary: "rgba(52, 211, 153, 0.56)",
+    accent: "rgba(134, 239, 172, 0.78)",
+    opacity: "0.22",
+    blend: "normal"
   },
   light: {
-    primary: "rgba(2, 132, 199, 0.55)",
-    accent: "rgba(15, 118, 110, 0.72)",
-    opacity: "0.22",
+    primary: "rgba(21, 128, 61, 0.42)",
+    accent: "rgba(15, 118, 110, 0.58)",
+    opacity: "0.18",
     blend: "multiply"
   },
   stitch: {
-    primary: "rgba(224, 242, 254, 0.68)",
-    accent: "rgba(251, 113, 133, 0.88)",
-    opacity: "0.25",
-    blend: "screen"
+    primary: "rgba(110, 231, 183, 0.52)",
+    accent: "rgba(167, 243, 208, 0.74)",
+    opacity: "0.20",
+    blend: "normal"
   }
 };
 
