@@ -1321,6 +1321,7 @@ function renderAnalyticsDashboard() {
 window.loadAnalyticsDashboard = renderAnalyticsDashboard;
 document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
 
+
 // ==========================================
 // 🌧️ MATRIX RAIN MOOD (ALL THEMES) + OHANA QUOTE ROTATION
 // ==========================================
@@ -1341,25 +1342,22 @@ let nxMatrixActive = false;
 
 const MATRIX_THEME_PALETTE = {
   dark: {
-    fade: "rgba(7, 11, 20, 0.15)",
-    primary: "rgba(74, 222, 128, 0.34)",
-    accent: "rgba(56, 189, 248, 0.52)",
-    opacity: "0.24",
-    blend: "normal"
+    primary: "rgba(74, 222, 128, 0.72)",
+    accent: "rgba(56, 189, 248, 0.92)",
+    opacity: "0.28",
+    blend: "screen"
   },
   light: {
-    fade: "rgba(241, 245, 249, 0.20)",
-    primary: "rgba(2, 132, 199, 0.28)",
-    accent: "rgba(15, 118, 110, 0.38)",
-    opacity: "0.18",
+    primary: "rgba(2, 132, 199, 0.55)",
+    accent: "rgba(15, 118, 110, 0.72)",
+    opacity: "0.22",
     blend: "multiply"
   },
   stitch: {
-    fade: "rgba(3, 105, 161, 0.16)",
-    primary: "rgba(224, 242, 254, 0.34)",
-    accent: "rgba(251, 113, 133, 0.52)",
-    opacity: "0.22",
-    blend: "normal"
+    primary: "rgba(224, 242, 254, 0.68)",
+    accent: "rgba(251, 113, 133, 0.88)",
+    opacity: "0.25",
+    blend: "screen"
   }
 };
 
@@ -1383,11 +1381,11 @@ function ensureMatrixCanvas() {
     "width:100vw",
     "height:100vh",
     "pointer-events:none",
-    "z-index:1",
+    "z-index:50",
     "opacity:0",
     "transition:opacity 0.45s ease"
   ].join(";");
-  document.body.prepend(c);
+  document.body.appendChild(c);
   nxMatrixCanvas = c;
   nxMatrixCtx = c.getContext("2d");
 
@@ -1418,8 +1416,8 @@ function drawMatrixFrame() {
   const w = nxMatrixCanvas.width;
   const h = nxMatrixCanvas.height;
 
-  ctx.fillStyle = palette.fade;
-  ctx.fillRect(0, 0, w, h);
+  // Bersihkan frame agar tidak menumpuk lapisan warna di atas .container
+  ctx.clearRect(0, 0, w, h);
 
   ctx.font = "13px ui-monospace, Consolas, monospace";
   const glyphs = "01SPXTTSNX#@";
