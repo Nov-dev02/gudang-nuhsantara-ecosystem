@@ -1320,3 +1320,202 @@ function renderAnalyticsDashboard() {
 
 window.loadAnalyticsDashboard = renderAnalyticsDashboard;
 document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
+
+// ==========================================
+// 🌧️ MATRIX RAIN MOOD (ALL THEMES) + OHANA QUOTE ROTATION
+// ==========================================
+const NX_MATRIX_KEY = "gudang_matrix_enabled";
+const OHANA_QUOTES = [
+  "Ohana means family! 💙 Experiment 626 siap bantu gudang!",
+  "Resi aman, gak ada yang nyasar ke buku lama. 🐾",
+  "Mode turbo aktif — scan dulu, baru ngopi! ☕",
+  "Satu shift beres, pulang tepat waktu! 🌴"
+];
+let nxOhanaIdx = 0;
+
+let nxMatrixCanvas = null;
+let nxMatrixCtx = null;
+let nxMatrixRaf = null;
+let nxMatrixDrops = [];
+let nxMatrixActive = false;
+
+const MATRIX_THEME_PALETTE = {
+  dark: {
+    fade: "rgba(7, 11, 20, 0.15)",
+    primary: "rgba(74, 222, 128, 0.34)",
+    accent: "rgba(56, 189, 248, 0.52)",
+    opacity: "0.24",
+    blend: "normal"
+  },
+  light: {
+    fade: "rgba(241, 245, 249, 0.20)",
+    primary: "rgba(2, 132, 199, 0.28)",
+    accent: "rgba(15, 118, 110, 0.38)",
+    opacity: "0.18",
+    blend: "multiply"
+  },
+  stitch: {
+    fade: "rgba(3, 105, 161, 0.16)",
+    primary: "rgba(224, 242, 254, 0.34)",
+    accent: "rgba(251, 113, 133, 0.52)",
+    opacity: "0.22",
+    blend: "normal"
+  }
+};
+
+function getActiveMatrixTheme() {
+  const t = document.documentElement.getAttribute("data-theme") || "dark";
+  return MATRIX_THEME_PALETTE[t] ? t : "dark";
+}
+
+function isMatrixEnabled() {
+  const saved = localStorage.getItem(NX_MATRIX_KEY);
+  return saved === null ? true : saved === "true";
+}
+
+function ensureMatrixCanvas() {
+  if (nxMatrixCanvas) return nxMatrixCanvas;
+  const c = document.createElement("canvas");
+  c.id = "nx-matrix-canvas";
+  c.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "width:100vw",
+    "height:100vh",
+    "pointer-events:none",
+    "z-index:1",
+    "opacity:0",
+    "transition:opacity 0.45s ease"
+  ].join(";");
+  document.body.prepend(c);
+  nxMatrixCanvas = c;
+  nxMatrixCtx = c.getContext("2d");
+
+  const resize = () => {
+    if (!nxMatrixCanvas) return;
+    nxMatrixCanvas.width = window.innerWidth;
+    nxMatrixCanvas.height = window.innerHeight;
+    const cols = Math.floor(nxMatrixCanvas.width / 18);
+    nxMatrixDrops = Array.from({ length: Math.max(1, cols) }, () => Math.random() * -40);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  return c;
+}
+
+function applyMatrixThemeStyle() {
+  if (!nxMatrixCanvas) return;
+  const palette = MATRIX_THEME_PALETTE[getActiveMatrixTheme()];
+  nxMatrixCanvas.style.mixBlendMode = palette.blend;
+  nxMatrixCanvas.style.opacity = nxMatrixActive ? palette.opacity : "0";
+}
+
+function drawMatrixFrame() {
+  if (!nxMatrixActive || !nxMatrixCtx || !nxMatrixCanvas) return;
+
+  const palette = MATRIX_THEME_PALETTE[getActiveMatrixTheme()];
+  const ctx = nxMatrixCtx;
+  const w = nxMatrixCanvas.width;
+  const h = nxMatrixCanvas.height;
+
+  ctx.fillStyle = palette.fade;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.font = "13px ui-monospace, Consolas, monospace";
+  const glyphs = "01SPXTTSNX#@";
+
+  for (let i = 0; i < nxMatrixDrops.length; i++) {
+    const ch = glyphs.charAt((i * 7 + Math.floor(nxMatrixDrops[i])) % glyphs.length);
+    const x = i * 18;
+    const y = nxMatrixDrops[i] * 18;
+    ctx.fillStyle = i % 9 === 0 ? palette.accent : palette.primary;
+    ctx.fillText(ch, x, y);
+
+    if (y > h && Math.random() > 0.975) nxMatrixDrops[i] = 0;
+    nxMatrixDrops[i] += 0.55;
+  }
+  nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
+}
+
+function startMatrixRain() {
+  if (!isMatrixEnabled()) return;
+  ensureMatrixCanvas();
+  nxMatrixActive = true;
+  applyMatrixThemeStyle();
+  if (!nxMatrixRaf) nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
+}
+
+function stopMatrixRain(clearCanvas = true) {
+  nxMatrixActive = false;
+  if (nxMatrixRaf) {
+    cancelAnimationFrame(nxMatrixRaf);
+    nxMatrixRaf = null;
+  }
+  if (nxMatrixCanvas) {
+    nxMatrixCanvas.style.opacity = "0";
+    if (clearCanvas && nxMatrixCtx) {
+      nxMatrixCtx.clearRect(0, 0, nxMatrixCanvas.width, nxMatrixCanvas.height);
+    }
+  }
+}
+
+function toggleMatrixMood() {
+  const next = !isMatrixEnabled();
+  localStorage.setItem(NX_MATRIX_KEY, String(next));
+  updateMatrixButtonUI();
+  if (next) {
+    startMatrixRain();
+    if (typeof showNxToast === "function") showNxToast(`Matrix rain: ON (tema ${getActiveMatrixTheme()})`, "🌧️");
+  } else {
+    stopMatrixRain(true);
+    if (typeof showNxToast === "function") showNxToast("Matrix rain: OFF", "🛑");
+  }
+}
+
+function updateMatrixButtonUI() {
+  const btn = document.getElementById("btn-toggle-matrix");
+  if (!btn) return;
+  const on = isMatrixEnabled();
+  btn.innerHTML = `<i class="fa-solid fa-terminal"></i> Matrix: ${on ? "ON" : "OFF"}`;
+  btn.style.borderColor = on ? "rgba(74, 222, 128, 0.55)" : "rgba(148, 163, 184, 0.3)";
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const bar = document.querySelector(".enterprise-status-bar");
+  if (bar && !document.getElementById("btn-toggle-matrix")) {
+    const btn = document.createElement("button");
+    btn.id = "btn-toggle-matrix";
+    btn.type = "button";
+    btn.className = "btn-action";
+    btn.onclick = toggleMatrixMood;
+    bar.appendChild(btn);
+    updateMatrixButtonUI();
+  }
+
+  // Nyala terus sejak awal kalau Matrix ON
+  if (isMatrixEnabled()) startMatrixRain();
+
+  // Pantau perubahan data-theme (Dark / Light / Stitch)
+  const themeObserver = new MutationObserver(() => {
+    if (isMatrixEnabled()) {
+      ensureMatrixCanvas();
+      nxMatrixActive = true;
+      applyMatrixThemeStyle();
+      if (!nxMatrixRaf) nxMatrixRaf = requestAnimationFrame(drawMatrixFrame);
+    }
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"]
+  });
+
+  const mascot = document.getElementById("stitchMascotFloat");
+  if (mascot) {
+    mascot.addEventListener("click", () => {
+      if (mascot.classList.contains("is-dragging")) return;
+      nxOhanaIdx = (nxOhanaIdx + 1) % OHANA_QUOTES.length;
+      if (typeof showNxToast === "function") showNxToast(OHANA_QUOTES[nxOhanaIdx], "🐾");
+    });
+  }
+});
+
