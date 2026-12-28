@@ -1321,7 +1321,6 @@ function renderAnalyticsDashboard() {
 window.loadAnalyticsDashboard = renderAnalyticsDashboard;
 document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
 
-
 // ==========================================
 // 🌧️ MATRIX RAIN MOOD (ALL THEMES) + OHANA QUOTE ROTATION
 // ==========================================
@@ -1344,7 +1343,7 @@ const MATRIX_THEME_PALETTE = {
   dark: {
     primary: "rgba(52, 211, 153, 0.56)",
     accent: "rgba(134, 239, 172, 0.78)",
-    opacity: "0.22",
+    opacity: "0.24",
     blend: "normal"
   },
   light: {
@@ -1356,7 +1355,7 @@ const MATRIX_THEME_PALETTE = {
   stitch: {
     primary: "rgba(110, 231, 183, 0.52)",
     accent: "rgba(167, 243, 208, 0.74)",
-    opacity: "0.20",
+    opacity: "0.21",
     blend: "normal"
   }
 };
@@ -1375,8 +1374,8 @@ function syncMatrixOverlayLayers() {
   const active = nxMatrixActive && isMatrixEnabled();
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
-  const frameBg = active ? "rgba(6, 12, 22, 0.78)" : "rgba(6, 12, 22, 0.96)";
-  const boxBg = active ? "rgba(3, 7, 14, 0.72)" : "#03070e";
+  const frameBg = active ? "rgba(6, 12, 22, 0.80)" : "rgba(6, 12, 22, 0.96)";
+  const boxBg = active ? "rgba(3, 7, 14, 0.74)" : "#03070e";
 
   [gate, boot].forEach((layer) => {
     if (!layer) return;
@@ -1387,6 +1386,13 @@ function syncMatrixOverlayLayers() {
       el.style.backgroundColor = boxBg;
     });
   });
+}
+
+function applyCenterFadeMask(canvas) {
+  if (!canvas) return;
+  const mask = "radial-gradient(ellipse 68% 42% at 50% 56%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.68) 62%, rgba(0,0,0,1) 100%)";
+  canvas.style.webkitMaskImage = mask;
+  canvas.style.maskImage = mask;
 }
 
 function ensureMatrixCanvas() {
@@ -1403,6 +1409,7 @@ function ensureMatrixCanvas() {
     "opacity:0",
     "transition:opacity 0.45s ease"
   ].join(";");
+  applyCenterFadeMask(c);
   document.body.appendChild(c);
   nxMatrixCanvas = c;
   nxMatrixCtx = c.getContext("2d");
@@ -1424,6 +1431,7 @@ function applyMatrixThemeStyle() {
   const palette = MATRIX_THEME_PALETTE[getActiveMatrixTheme()];
   nxMatrixCanvas.style.mixBlendMode = palette.blend;
   nxMatrixCanvas.style.opacity = nxMatrixActive ? palette.opacity : "0";
+  applyCenterFadeMask(nxMatrixCanvas);
   syncMatrixOverlayLayers();
 }
 
