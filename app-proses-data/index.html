@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-stage="portal">
 <head>
   <meta charset="utf-8">
   <meta name="theme-color" content="#0f172a">
@@ -703,7 +703,7 @@
   <div id="toast-container"></div>
 
   <!-- LAYAR BOOTING -->
-  <div id="boot-screen" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99999; display: flex; flex-direction: column; box-sizing: border-box; transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;">
+  <div id="boot-screen" class="tui-engine-boot" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 99999; display: none; flex-direction: column; box-sizing: border-box; transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;">
     <div class="tui-frame">
       <div class="tui-header">
         <div class="tui-header-left">
@@ -953,7 +953,7 @@
         </span><span class="terminal-cursor"></span>
       </div>
 
-      <!-- PANEL DASHBOARD ANALYTICS & LEADERBOARD SKU (POINT 1) -->
+      <!-- PANEL DASHBOARD ANALYTICS & LEADERBOARD SKU -->
       <section id="analytics-panel" class="analytics-card" aria-label="Live Analytics">
         <div class="analytics-header" onclick="toggleAnalyticsPanel()">
           <div style="display:flex; align-items:center; gap:8px;">
@@ -1010,7 +1010,7 @@
         </div>
       </section>
 
-      <!-- FOOTER TERMINAL COMMAND ALA HACKER (TERPUSAT & 2 BLOK) -->
+      <!-- FOOTER TERMINAL COMMAND ALA HACKER -->
       <footer class="hacker-footer-terminal" aria-label="Footer Terminal">
         <div class="hacker-footer-bar">
           <span>[ ROOT@NOVAN // FOOTER_TTY ]</span>
@@ -1110,7 +1110,7 @@
   </div>
 
   <!-- MODAL LOGIN OPERATOR -->
-  <div id="loginModal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 2147483640; transition: opacity 0.3s ease;">
+  <div id="loginModal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 2147483640; transition: opacity 0.3s ease;">
     <div style="background: #1e293b; border: 1px solid rgba(56, 189, 248, 0.3); padding: 30px 25px; border-radius: 12px; width: 100%; max-width: 360px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); text-align: center; position: relative; overflow: hidden;">
       <div id="loginAlertBox" style="position: absolute; top: -50px; left: 0; width: 100%; background: #22c55e; color: #fff; padding: 12px; font-size: 13.5px; font-weight: 600; transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 10;">
         <i class="fa-solid fa-circle-check"></i> <span id="alertSuccessText">Verifikasi Berhasil, Selamat Bertugas!</span>
@@ -1128,7 +1128,7 @@
     </div>
   </div>
 
-  <!-- CUSTOM ALERT MODAL (2 BLOK KIRI–KANAN ALA HACKER) -->
+  <!-- CUSTOM ALERT MODAL -->
   <div id="customAlertModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); z-index: 2147483640; justify-content: center; align-items: center; padding: 16px; box-sizing: border-box;">
     <div id="customAlertBox" style="background: #0d0f12; border: 1.5px solid #10b981; padding: 20px; border-radius: 16px; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; text-align: left; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 24px rgba(16, 185, 129, 0.2); font-family: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace; box-sizing: border-box;">
       <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(16, 185, 129, 0.35); padding-bottom: 10px; margin-bottom: 12px;">
@@ -1205,7 +1205,7 @@
     </div>
   </div>
 
-  <!-- 💻 POPUP TERMINAL ALA HACKER (ROOT@NOVAN) -->
+  <!-- POPUP TERMINAL ALA HACKER (ROOT@NOVAN) -->
   <div id="nx-hacker-popup" style="display:none; position:fixed; top:24px; left:50%; transform:translate(-50%, -14px) scale(0.96); opacity:0; z-index:2147483647; width:min(92vw, 620px); background:rgba(5, 11, 20, 0.96); border:1.5px solid #22c55e; border-radius:14px; box-shadow:0 22px 60px rgba(0,0,0,0.85), 0 0 28px rgba(34,197,94,0.28); font-family:'JetBrains Mono','IBM Plex Mono',monospace; overflow:hidden; transition:opacity 0.4s ease, transform 0.4s cubic-bezier(0.16,1,0.3,1); pointer-events:none;">
     <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 14px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(34,197,94,0.3);">
       <div style="display:flex; align-items:center; gap:7px;">
@@ -1225,6 +1225,34 @@
 
   <!-- SCRIPT LOGIKA UI HALAMAN + SINKRONISASI BOOT DASHBOARD -->
   <script>
+    function setAppStage(stage) {
+      const valid = (stage === "portal" || stage === "boot" || stage === "main") ? stage : "portal";
+      document.documentElement.setAttribute("data-stage", valid);
+
+      const gate = document.getElementById("tap-to-enter-gate");
+      const boot = document.getElementById("boot-screen");
+      const mainContainer = document.querySelector(".container");
+      const loginModal = document.getElementById("loginModal");
+
+      if (valid === "portal") {
+        if (gate) { gate.style.display = "flex"; gate.style.opacity = "1"; gate.style.visibility = "visible"; gate.style.pointerEvents = "auto"; }
+        if (boot) { boot.style.display = "none"; boot.style.opacity = "0"; boot.style.visibility = "hidden"; boot.style.pointerEvents = "none"; }
+        if (mainContainer) mainContainer.style.display = "none";
+        if (loginModal) loginModal.style.display = "none";
+      } else if (valid === "boot") {
+        if (gate) { gate.style.display = "none"; gate.style.opacity = "0"; gate.style.visibility = "hidden"; gate.style.pointerEvents = "none"; }
+        if (boot) { boot.style.display = "flex"; boot.style.opacity = "1"; boot.style.visibility = "visible"; boot.style.pointerEvents = "auto"; }
+        if (mainContainer) mainContainer.style.display = "none";
+        if (loginModal) loginModal.style.display = "none";
+      } else {
+        if (gate) { gate.style.display = "none"; gate.style.opacity = "0"; gate.style.visibility = "hidden"; gate.style.pointerEvents = "none"; }
+        if (boot) { boot.style.display = "none"; boot.style.opacity = "0"; boot.style.visibility = "hidden"; boot.style.pointerEvents = "none"; }
+        if (mainContainer) { mainContainer.style.display = "flex"; mainContainer.style.opacity = "1"; mainContainer.classList.add("run-animation"); }
+        if (typeof window.syncOperatorLoginModalState === "function") window.syncOperatorLoginModalState();
+      }
+    }
+    window.setAppStage = setAppStage;
+
     const SHIFT_ROTATION = ["DWI", "ERIKA"];
     const ANCHOR_MONDAY = new Date(2026, 9, 26);
 
@@ -1358,12 +1386,9 @@
     }
 
     function showPortalGateInitialState() {
-      const gateEl = document.getElementById("tap-to-enter-gate");
-      const bootScreenEl = document.getElementById("boot-screen");
       const inputEl = document.getElementById("portalOperatorNameInput");
-      if (gateEl) { gateEl.style.transition = "opacity 0.5s ease"; gateEl.style.display = "flex"; gateEl.style.opacity = "1"; gateEl.style.pointerEvents = "auto"; }
-      if (bootScreenEl) { bootScreenEl.style.display = "flex"; bootScreenEl.style.opacity = "1"; bootScreenEl.style.visibility = "visible"; bootScreenEl.style.pointerEvents = "auto"; }
       if (inputEl) inputEl.value = "";
+      setAppStage("portal");
     }
 
     function startPortalSystemTypewriter() {
@@ -1432,7 +1457,6 @@
       if (!isPortalBootDone) return;
       const inputEl = document.getElementById("portalOperatorNameInput");
       const hintEl = document.getElementById("portal-status-hint");
-      const gateEl = document.getElementById("tap-to-enter-gate");
       const rawName = (inputEl?.value || "").trim().replace(/\s+/g, " ");
       if (!rawName) {
         if (hintEl) { hintEl.textContent = "ERR: OPERATOR_ID REQUIRED"; hintEl.style.color = "#f87171"; }
@@ -1446,11 +1470,7 @@
       if (typeof window.syncProsesDataPresence === "function") {
         try { window.syncProsesDataPresence(rawName); } catch (e) {}
       }
-      if (gateEl) {
-        gateEl.style.pointerEvents = "none";
-        gateEl.style.opacity = "0";
-        setTimeout(() => { gateEl.style.display = "none"; }, 450);
-      }
+      setAppStage("boot");
     }
 
     const CLI_SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -1847,11 +1867,9 @@
           stopBootPauseListeners();
           publishBootState({ percent: 100, stepText: "Memuat system...", paused: false, active: false }, true);
           if (typeof speakSystemReady === 'function') speakSystemReady();
-          bootScreenEl.style.opacity = "0";
-          bootScreenEl.style.visibility = "hidden";
-          bootScreenEl.style.pointerEvents = "none";
-          const mainContainer = document.querySelector('.container');
-          if (mainContainer) mainContainer.classList.add('run-animation');
+
+          setAppStage("main");
+
           if (typeof showNxToast === 'function') showNxToast("Sistem siap beroperasi secara maksimal!", "🟢");
           if (typeof showHackerPopup === 'function') showHackerPopup();
           const initBtn = document.getElementById("init-btn");
@@ -1920,8 +1938,16 @@
         initBtn.innerHTML = INIT_BTN_HTML;
       }
 
-      showPortalGateInitialState();
-      startPortalSystemTypewriter();
+      if (localStorage.getItem("GUDANG_REFRESH_BYPASS") === "true") {
+        localStorage.removeItem("GUDANG_REFRESH_BYPASS");
+        setAppStage("main");
+        if (typeof initTextFadeRotator === "function") initTextFadeRotator();
+        if (typeof showHackerPopup === "function") showHackerPopup();
+      } else {
+        showPortalGateInitialState();
+        startPortalSystemTypewriter();
+      }
+
       publishBootState({ percent: 0, stepText: "Menunggu inisialisasi manual...", paused: false, active: false }, true);
 
       const portalInput = document.getElementById("portalOperatorNameInput");
