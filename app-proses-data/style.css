@@ -911,7 +911,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
    ✨ TEMA 4: GLASSMORPHISM (TERISOLASI DI [data-theme="glass"])
    ========================================================================= */
 [data-theme="glass"] {
-  --bg-gradient: linear-gradient(135deg, #0b1026 0%, #161b40 48%, #0c233a 100%);
+  --bg-gradient: linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%);
   --card-bg: rgba(255, 255, 255, 0.08);
   --card-border: rgba(255, 255, 255, 0.24);
   --text-color: #f8fafc;
@@ -936,7 +936,9 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 }
 
 [data-theme="glass"] body {
-  background: var(--bg-gradient) !important;
+  background: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.22), transparent 36%),
+              radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.24), transparent 38%),
+              linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%) !important;
   background-attachment: fixed !important;
   position: relative;
 }
@@ -945,26 +947,42 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="glass"] body::after {
   content: "";
   position: fixed;
-  border-radius: 50%;
-  filter: blur(85px);
+  border-radius: 999px;
   pointer-events: none;
   z-index: 0;
+  filter: blur(72px);
+  opacity: 0.8;
+  will-change: transform;
 }
 
+/* Hijau - Cyan di kiri atas */
 [data-theme="glass"] body::before {
-  width: 440px;
-  height: 440px;
-  top: -110px;
-  left: -90px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.58) 0%, rgba(168, 85, 247, 0.32) 55%, transparent 75%);
+  width: 390px;
+  height: 390px;
+  top: -85px;
+  left: -85px;
+  background: radial-gradient(circle at 35% 35%, #2dd4bf 0%, #22c55e 48%, rgba(16, 185, 129, 0) 74%);
+  animation: glassOrbLeft 16s ease-in-out infinite alternate;
 }
 
+/* Oren - Merah di kanan bawah */
 [data-theme="glass"] body::after {
-  width: 480px;
-  height: 480px;
-  bottom: -140px;
-  right: -100px;
-  background: radial-gradient(circle, rgba(244, 63, 94, 0.44) 0%, rgba(16, 185, 129, 0.30) 55%, transparent 75%);
+  width: 420px;
+  height: 420px;
+  right: -95px;
+  bottom: -95px;
+  background: radial-gradient(circle at 65% 65%, #fb923c 0%, #ea580c 46%, rgba(239, 68, 68, 0) 74%);
+  animation: glassOrbRight 18s ease-in-out infinite alternate;
+}
+
+@keyframes glassOrbLeft {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(28px, 18px, 0) scale(1.08); }
+}
+
+@keyframes glassOrbRight {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-26px, -22px, 0) scale(1.09); }
 }
 
 [data-theme="glass"] .container {
