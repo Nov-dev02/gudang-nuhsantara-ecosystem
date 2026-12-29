@@ -1466,10 +1466,24 @@ function getAmbientMode() {
 }
 
 function syncAmbientOverlayLayers() {
-  const effective = getEffectiveAmbientMode();
-  const active = effective !== "off";
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
+
+  // Saat tema Glass aktif, biarkan CSS Glassmorphism yang mengatur transparansi
+  if (getActiveAmbientTheme() === "glass") {
+    [gate, boot].forEach((layer) => {
+      if (!layer) return;
+      layer.style.background = "";
+      layer.querySelectorAll(".tui-frame, .kali-sys-writer-box, .tui-box").forEach((el) => {
+        el.style.background = "";
+        el.style.backgroundColor = "";
+      });
+    });
+    return;
+  }
+
+  const effective = getEffectiveAmbientMode();
+  const active = effective !== "off";
 
   const frameBg = !active
     ? "rgba(6, 12, 22, 0.96)"
@@ -1755,7 +1769,6 @@ function drawDewFrame(ctx, w, h, theme) {
     nxDewDrops.push(makeFreshDewDrop(w, h, true));
   }
 
-  // 1. Jejak luncuran tipis & natural (max 36)
   if (nxDewStreaks.length > 36) {
     nxDewStreaks.splice(0, nxDewStreaks.length - 36);
   }
@@ -1782,7 +1795,6 @@ function drawDewFrame(ctx, w, h, theme) {
   }
   ctx.globalAlpha = 1;
 
-  // 2. Simulasi embun + penggabungan + auto-respawn
   for (let i = 0; i < nxDewDrops.length; i++) {
     const d = nxDewDrops[i];
     if (!d) {
@@ -1848,7 +1860,6 @@ function drawDewFrame(ctx, w, h, theme) {
       }
     }
 
-    // 3. Refraksi kaca asimetris: bayangan bawah-kanan + tepi atas-kiri + pantulan bawah
     const stretchY = d.sliding ? Math.min(1.24, 1 + d.vy * 0.07) : 1;
     const stretchX = d.sliding ? Math.max(0.88, 1 - d.vy * 0.03) : 1;
 
