@@ -80,6 +80,44 @@ body {
   position: relative;
 }
 
+/* =========================================================================
+   STATE MACHINE 3 TAHAP: PORTAL -> BOOT -> MAIN (ANTI NUMPUK)
+   ========================================================================= */
+html[data-stage="portal"] #tap-to-enter-gate {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+html[data-stage="portal"] #boot-screen,
+html[data-stage="portal"] .container,
+html[data-stage="portal"] #loginModal {
+  display: none !important;
+}
+
+html[data-stage="boot"] #tap-to-enter-gate {
+  display: none !important;
+}
+html[data-stage="boot"] #boot-screen {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+html[data-stage="boot"] .container,
+html[data-stage="boot"] #loginModal {
+  display: none !important;
+}
+
+html[data-stage="main"] #tap-to-enter-gate,
+html[data-stage="main"] #boot-screen {
+  display: none !important;
+}
+html[data-stage="main"] .container {
+  display: flex !important;
+  opacity: 1 !important;
+}
+
 [data-theme="stitch"] body::before {
   content: "🌺 🐾 🌴 🌺 🐾";
   position: fixed;
@@ -190,7 +228,7 @@ body {
   overflow: visible;
   z-index: 2;
   opacity: 0;
-  display: flex;
+  display: none;
   flex-direction: column;
 }
 
@@ -920,19 +958,19 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   --accent-secondary: #a855f7;
   --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 
-  --glass-bg: rgba(8, 15, 28, 0.82);
-  --glass-bg-strong: rgba(15, 26, 46, 0.88);
-  --glass-bg-deep: rgba(5, 10, 19, 0.86);
+  --glass-bg: rgba(8, 15, 28, 0.84);
+  --glass-bg-strong: rgba(15, 26, 46, 0.90);
+  --glass-bg-deep: rgba(5, 10, 19, 0.88);
   --glass-border: rgba(255, 255, 255, 0.24);
   --glass-border-soft: rgba(255, 255, 255, 0.14);
-  --glass-blur: blur(12px) saturate(135%);
+  --glass-blur: blur(10px) saturate(130%);
   --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 [data-theme="glass"] body {
   background:
-    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.36), transparent 40%),
-    radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.38), transparent 42%),
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.28), transparent 36%),
+    radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.28), transparent 36%),
     linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%) !important;
   background-attachment: fixed !important;
   position: relative;
@@ -946,52 +984,45 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   border-radius: 999px;
   pointer-events: none;
   z-index: 0;
-  filter: blur(44px) !important;
-  opacity: 0.72 !important;
+  filter: blur(10px) !important;
+  opacity: 0.62 !important;
   will-change: transform;
 }
 
 [data-theme="glass"] body::before {
-  width: 440px;
-  height: 440px;
-  top: -95px;
-  left: -95px;
-  background: radial-gradient(circle at 35% 35%, #2dd4bf 0%, #22c55e 48%, rgba(16, 185, 129, 0) 74%);
+  width: 240px;
+  height: 240px;
+  top: -70px;
+  left: -70px;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.9) 0%, rgba(34, 197, 94, 0.35) 55%, transparent 76%);
   animation: glassOrbLeft 16s ease-in-out infinite alternate;
 }
 
 [data-theme="glass"] body::after {
-  width: 460px;
-  height: 460px;
-  right: -105px;
-  bottom: -105px;
-  background: radial-gradient(circle at 65% 65%, #fb923c 0%, #ea580c 46%, rgba(239, 68, 68, 0) 74%);
+  width: 250px;
+  height: 250px;
+  right: -75px;
+  bottom: -75px;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.9) 0%, rgba(234, 88, 12, 0.35) 55%, transparent 76%);
   animation: glassOrbRight 18s ease-in-out infinite alternate;
 }
 
 @keyframes glassOrbLeft {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(28px, 18px, 0) scale(1.08); }
+  100% { transform: translate3d(24px, 16px, 0) scale(1.06); }
 }
 
 @keyframes glassOrbRight {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-26px, -22px, 0) scale(1.09); }
+  100% { transform: translate3d(-24px, -18px, 0) scale(1.06); }
 }
 
-/* Cegah #tap-to-enter-gate dan #boot-screen menumpuk/tembus */
 [data-theme="glass"] #tap-to-enter-gate,
 [data-theme="glass"] #boot-screen,
 [data-theme="glass"] .tui-engine-boot {
   background: rgba(4, 9, 17, 0.72) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-}
-
-[data-theme="glass"] #tap-to-enter-gate:not([style*="display: none"]) ~ #boot-screen {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
 }
 
 [data-theme="glass"] .tui-frame::after {
