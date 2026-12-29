@@ -625,7 +625,7 @@
   </style>
 </head>
 <body>
-  <!-- LAYER ORB GLASS (TAMPIL DI PORTAL, BOOT, DAN MAIN SAAT TEMA GLASS AKTIF) -->
+  <!-- LAYER ORB GLASS -->
   <div class="glass-orb-layer" aria-hidden="true">
     <span class="glass-orb glass-orb-green"></span>
     <span class="glass-orb glass-orb-orange"></span>
@@ -1255,6 +1255,9 @@
         if (boot) { boot.style.display = "none"; boot.style.opacity = "0"; boot.style.visibility = "hidden"; boot.style.pointerEvents = "none"; }
         if (mainContainer) { mainContainer.style.display = "flex"; mainContainer.style.opacity = "1"; mainContainer.classList.add("run-animation"); }
         if (typeof window.syncOperatorLoginModalState === "function") window.syncOperatorLoginModalState();
+        if (typeof window.loadAnalyticsDashboard === "function") {
+          setTimeout(() => window.loadAnalyticsDashboard(), 150);
+        }
       }
     }
     window.setAppStage = setAppStage;
@@ -1476,8 +1479,12 @@
       if (typeof window.syncProsesDataPresence === "function") {
         try { window.syncProsesDataPresence(rawName); } catch (e) {}
       }
+      const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/Welcome.mp3?v=${Date.now()}`);
+      welcomeAudio.volume = 0.9;
+      welcomeAudio.play().catch(() => {});
       setAppStage("boot");
     }
+    window.submitKaliRootPortal = submitKaliRootPortal;
 
     const CLI_SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
     let cliSpinnerIndex = 0;
@@ -1525,6 +1532,7 @@
       const weekDiff = getWeekDifference();
       return SHIFT_ROTATION[((weekDiff % SHIFT_ROTATION.length) + SHIFT_ROTATION.length) % SHIFT_ROTATION.length];
     }
+    window.getActiveOperator = getActiveOperator;
 
     function getNextOperator() {
       const weekDiff = getWeekDifference();
@@ -1541,14 +1549,14 @@
         try {
           const session = JSON.parse(savedSession);
           if (session.name !== currentOperator) localStorage.removeItem('gudang_active_operator');
-          else { setOperatorProfile(session.name); return; }
+          else if (typeof setOperatorProfile === "function") setOperatorProfile(session.name);
         } catch(e) { localStorage.removeItem('gudang_active_operator'); }
       }
     }
 
     function speakSystemReady() {
       const currentOperator = typeof getActiveOperator === 'function' ? getActiveOperator() : 'DWI';
-      const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/${currentOperator.toUpperCase()}.mp3?v=${new Date().getTime()}`);
+      const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/${currentOperator.toUpperCase()}.mp3?v=${Date.now()}`);
       welcomeAudio.volume = 0.9;
       welcomeAudio.play().catch(err => console.log("Audio play blocked/error:", err));
     }
@@ -1773,6 +1781,7 @@
       }
       runBootSequence({ resumePercent: 0, resumePaused: false });
     }
+    window.startSystemInitialization = startSystemInitialization;
 
     let activeBootIntervalId = null;
 
@@ -1949,6 +1958,13 @@
         setAppStage("main");
         if (typeof initTextFadeRotator === "function") initTextFadeRotator();
         if (typeof showHackerPopup === "function") showHackerPopup();
+        setTimeout(() => {
+          if (typeof showNxToast === "function" && typeof getGasCyclePeriod === "function") {
+            showNxToast(`[OK] Uplink GAS periode ${getGasCyclePeriod()} terkunci. Jalur aman, silakan gas proses.`, "✅");
+          }
+          if (typeof window.enforceDay26GasModalOnEntry === "function") window.enforceDay26GasModalOnEntry();
+          if (typeof window.loadAnalyticsDashboard === "function") window.loadAnalyticsDashboard();
+        }, 350);
       } else {
         showPortalGateInitialState();
         startPortalSystemTypewriter();
@@ -2004,7 +2020,7 @@
     });
   </script>
 
-  <!-- ULASAN SEKALI SAJA BESOK (MODUL: PROSES DATA) -->
+  <!-- ULASAN SEKALI SAJA (MODUL: PROSES DATA) -->
   <script>
   (function() {
     const REVIEW_MODUL_NAME = "Proses Data";
