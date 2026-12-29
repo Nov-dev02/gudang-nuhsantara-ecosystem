@@ -1,4 +1,3 @@
-
 * {
     margin: 0;
     padding: 0;
@@ -691,6 +690,72 @@ input:-webkit-autofill:active {
 
 .btn-riwayat:hover {
     background: rgba(255, 255, 255, 0.15);
+}
+
+/* ==========================================
+   TOMBOL KIRIM PO KE WA ADMIN GUDANG BESAR
+   ========================================== */
+.wa-po-action-box {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.btn-wa-po {
+    flex: 1;
+    min-height: 44px;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 6px 16px rgba(21, 128, 61, 0.3);
+    transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+.btn-wa-po:hover {
+    filter: brightness(1.06);
+}
+
+.btn-wa-po:active {
+    transform: scale(0.99);
+}
+
+.btn-wa-po-reset {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+html[data-theme="stitch"] .btn-wa-po-reset,
+body.theme-stitch .btn-wa-po-reset {
+    background: #e0f2fe;
+    border-color: #7dd3fc;
+    color: #0369a1;
+}
+
+html[data-theme="cat"] .btn-wa-po-reset,
+body.theme-cat .btn-wa-po-reset {
+    background: #ffedd5;
+    border-color: #fdba74;
+    color: #c2410c;
 }
 
 .error-msg {
@@ -2656,6 +2721,7 @@ body.theme-cat .footer-app {
         border-radius: 6px !important;
     }
 }
+
 /* ==========================================
    COMPACT PICKER PERIODE PO (3x4 GRID + TEMA)
    ========================================== */
