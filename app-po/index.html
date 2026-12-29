@@ -480,6 +480,17 @@
                         <i class="fa-solid fa-folder-open" style="margin-right: 6px;"></i> Lihat Riwayat PO
                     </button>
                     <div id="poMessage" class="success-msg"></div>
+
+                    <!-- Tombol WhatsApp Admin Gudang Besar (muncul setelah simpan PO) -->
+                    <div id="waPoActionBox" class="wa-po-action-box hidden">
+                        <button type="button" id="btnKirimWaAdmin" class="btn-wa-po" onclick="kirimPoKeAdminWA()">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span id="btnKirimWaAdminText">Kirim PO ke WA Admin Gudang Besar</span>
+                        </button>
+                        <button type="button" id="btnResetWaBatch" class="btn-wa-po-reset" onclick="resetBatchWaPo()" title="Bersihkan daftar WA hari ini">
+                            <i class="fa-solid fa-rotate-left"></i> Reset
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
