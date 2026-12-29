@@ -172,7 +172,7 @@ async function syncGasUrlFromCloud() {
   } catch (e) {
     console.warn("Gagal sinkronisasi link GAS dari cloud, menggunakan cache lokal.", e);
   }
-  renderGasCycleMetaUI();
+  if (typeof renderGasCycleMetaUI === "function") renderGasCycleMetaUI();
 }
 document.addEventListener("DOMContentLoaded", syncGasUrlFromCloud);
 
@@ -340,6 +340,44 @@ function setOperatorProfile(namaOperator) {
     }
   }
 }
+
+function syncOperatorLoginModalState() {
+  const modal = document.getElementById("loginModal");
+  const stage = document.documentElement.getAttribute("data-stage");
+  if (stage && stage !== "main") {
+    if (modal) modal.style.display = "none";
+    return;
+  }
+
+  const savedSession = localStorage.getItem("gudang_active_operator");
+  if (savedSession) {
+    try {
+      let operatorName = "", loginTime = 0;
+      if (savedSession.startsWith("{")) {
+        const session = JSON.parse(savedSession);
+        operatorName = session.name ? session.name.toUpperCase() : "";
+        loginTime = session.loginTime || 0;
+      } else {
+        operatorName = savedSession.toUpperCase();
+        loginTime = Date.now();
+      }
+      if ((Date.now() - loginTime) < 7 * 24 * 60 * 60 * 1000 && operatorsProfile[operatorName]) {
+        setOperatorProfile(operatorName);
+        if (modal) modal.style.display = "none";
+        return;
+      }
+      localStorage.removeItem("gudang_active_operator");
+    } catch (e) {
+      localStorage.removeItem("gudang_active_operator");
+    }
+  }
+  if (modal) {
+    modal.style.opacity = "1";
+    modal.style.display = "flex";
+  }
+  setOperatorProfile();
+}
+window.syncOperatorLoginModalState = syncOperatorLoginModalState;
 
 function verifyOperatorLogin() {
   const inputEl = document.getElementById("inputOperatorKey");
@@ -768,23 +806,7 @@ function renderCumulativeCounter() {
 
 document.addEventListener("DOMContentLoaded", () => {
   renderCumulativeCounter();
-  const savedSession = localStorage.getItem("gudang_active_operator");
-  const modal = document.getElementById("loginModal");
-  if (savedSession) {
-    try {
-      let operatorName = "", loginTime = 0;
-      if (savedSession.startsWith("{")) { const session = JSON.parse(savedSession); operatorName = session.name ? session.name.toUpperCase() : ""; loginTime = session.loginTime || 0; }
-      else { operatorName = savedSession.toUpperCase(); loginTime = Date.now(); }
-      if ((Date.now() - loginTime) < 7 * 24 * 60 * 60 * 1000 && operatorsProfile[operatorName]) {
-        setOperatorProfile(operatorName);
-        if (modal) modal.style.display = "none";
-        return;
-      }
-      localStorage.removeItem("gudang_active_operator");
-    } catch (e) { localStorage.removeItem("gudang_active_operator"); }
-  }
-  if (modal) modal.style.display = "flex";
-  setOperatorProfile();
+  syncOperatorLoginModalState();
 });
 
 function pilihYaPending() {
@@ -1073,12 +1095,14 @@ function showCustomToastNotification(message, borderColor) {
 document.addEventListener("DOMContentLoaded", () => {
   if (localStorage.getItem("GUDANG_REFRESH_BYPASS") === "true") {
     localStorage.removeItem("GUDANG_REFRESH_BYPASS");
+    if (typeof window.setAppStage === "function") window.setAppStage("main");
     const gate = document.getElementById("tap-to-enter-gate");
     const boot = document.getElementById("boot-screen");
     if (gate) gate.style.display = "none";
     if (boot) boot.style.display = "none";
     const mainContainer = document.querySelector(".container");
     if (mainContainer) mainContainer.classList.add("run-animation");
+    syncOperatorLoginModalState();
     if (typeof initTextFadeRotator === "function") initTextFadeRotator();
     if (typeof showHackerPopup === "function") showHackerPopup();
     setTimeout(() => {
@@ -1469,7 +1493,6 @@ function syncAmbientOverlayLayers() {
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
 
-  // Saat tema Glass aktif, biarkan CSS Glassmorphism yang mengatur transparansi
   if (getActiveAmbientTheme() === "glass") {
     [gate, boot].forEach((layer) => {
       if (!layer) return;
@@ -2030,6 +2053,7 @@ function ensureAmbientSwitcherUI() {
 document.addEventListener("DOMContentLoaded", () => {
   ensureAmbientSwitcherUI();
   setAmbientMode(getAmbientMode(), false);
+  renderGasCycleMetaUI();
 
   const themeObserver = new MutationObserver(() => {
     setAmbientMode(nxAmbientMode, false);
