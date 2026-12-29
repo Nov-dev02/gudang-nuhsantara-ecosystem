@@ -1390,40 +1390,48 @@ const MATRIX_THEME_PALETTE = {
 
 const DEW_THEME_PALETTE = {
   dark: {
-    rim: "rgba(186, 230, 253, 0.36)",
-    fill: "rgba(148, 163, 184, 0.06)",
-    highlight: "rgba(240, 249, 255, 0.58)",
-    trail: "rgba(148, 163, 184, 0.14)",
-    opacity: "0.62",
-    blend: "screen",
-    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.84) 68%, rgba(0,0,0,1) 100%)"
+    rimLight: "rgba(224, 242, 254, 0.58)",
+    rimShadow: "rgba(2, 6, 23, 0.52)",
+    caustic: "rgba(186, 230, 253, 0.34)",
+    glassFill: "rgba(15, 23, 42, 0.16)",
+    specular: "rgba(255, 255, 255, 0.85)",
+    trail: "rgba(203, 213, 225, 0.18)",
+    opacity: "0.78",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
   },
   light: {
-    rim: "rgba(2, 132, 199, 0.25)",
-    fill: "rgba(186, 230, 253, 0.16)",
-    highlight: "rgba(255, 255, 255, 0.65)",
-    trail: "rgba(100, 116, 139, 0.12)",
-    opacity: "0.55",
+    rimLight: "rgba(255, 255, 255, 0.85)",
+    rimShadow: "rgba(15, 23, 42, 0.24)",
+    caustic: "rgba(2, 132, 199, 0.24)",
+    glassFill: "rgba(224, 242, 254, 0.18)",
+    specular: "rgba(255, 255, 255, 0.95)",
+    trail: "rgba(100, 116, 139, 0.15)",
+    opacity: "0.72",
     blend: "normal",
-    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.40) 0%, rgba(0,0,0,0.82) 68%, rgba(0,0,0,1) 100%)"
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.82) 68%, rgba(0,0,0,1) 100%)"
   },
   stitch: {
-    rim: "rgba(125, 211, 252, 0.34)",
-    fill: "rgba(244, 114, 182, 0.07)",
-    highlight: "rgba(255, 255, 255, 0.62)",
-    trail: "rgba(186, 230, 253, 0.15)",
-    opacity: "0.60",
-    blend: "screen",
-    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.84) 68%, rgba(0,0,0,1) 100%)"
+    rimLight: "rgba(224, 242, 254, 0.62)",
+    rimShadow: "rgba(12, 74, 110, 0.45)",
+    caustic: "rgba(244, 114, 182, 0.26)",
+    glassFill: "rgba(14, 116, 144, 0.14)",
+    specular: "rgba(255, 255, 255, 0.88)",
+    trail: "rgba(186, 230, 253, 0.20)",
+    opacity: "0.76",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
   },
   glass: {
-    rim: "rgba(224, 242, 254, 0.38)",
-    fill: "rgba(168, 85, 247, 0.08)",
-    highlight: "rgba(255, 255, 255, 0.65)",
-    trail: "rgba(186, 230, 253, 0.16)",
-    opacity: "0.64",
-    blend: "screen",
-    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.84) 68%, rgba(0,0,0,1) 100%)"
+    rimLight: "rgba(240, 249, 255, 0.66)",
+    rimShadow: "rgba(15, 23, 42, 0.48)",
+    caustic: "rgba(192, 132, 252, 0.28)",
+    glassFill: "rgba(30, 41, 59, 0.16)",
+    specular: "rgba(255, 255, 255, 0.90)",
+    trail: "rgba(226, 232, 240, 0.20)",
+    opacity: "0.78",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
   }
 };
 
@@ -1497,34 +1505,33 @@ function seedMatrixDrops(w) {
 }
 
 function makeFreshDewDrop(w, h, forceTop = false) {
-  // Distribusi natural: mayoritas mikro/kecil, sedikit sedang, jarang besar
   const roll = Math.random();
-  const r = roll < 0.65
-    ? 1.2 + Math.random() * 2.0
-    : roll < 0.93
-      ? 3.2 + Math.random() * 2.8
-      : 6.2 + Math.random() * 3.0;
+  const r = roll < 0.58
+    ? 1.3 + Math.random() * 2.1
+    : roll < 0.91
+      ? 3.4 + Math.random() * 3.0
+      : 6.5 + Math.random() * 3.2;
 
-  const isBig = r >= 6.0;
+  const isBig = r >= 6.2;
   const startSliding = forceTop ? isBig && Math.random() < 0.35 : false;
 
   return {
     x: Math.random() * w,
     y: forceTop ? -14 - Math.random() * 120 : Math.random() * h,
     r,
-    vy: startSliding ? 0.22 + Math.random() * 0.32 : 0,
+    vy: startSliding ? 0.24 + Math.random() * 0.32 : 0,
     vx: 0,
     sliding: startSliding,
-    slideChance: isBig ? 0.0014 + Math.random() * 0.0018 : 0.00012,
-    alpha: (isBig ? 0.52 : 0.32 + Math.random() * 0.22),
+    slideChance: isBig ? 0.0016 + Math.random() * 0.002 : 0.00015,
+    alpha: isBig ? 0.85 : 0.55 + Math.random() * 0.25,
     wobble: Math.random() * Math.PI * 2,
-    life: 600 + Math.random() * 1100,
+    life: 620 + Math.random() * 1050,
     streak: null
   };
 }
 
 function seedDewDrops(w, h) {
-  const count = Math.min(88, Math.max(46, Math.floor((w * h) / 23000)));
+  const count = Math.min(92, Math.max(48, Math.floor((w * h) / 22000)));
   nxDewDrops = Array.from({ length: count }, () => makeFreshDewDrop(w, h, false));
   nxDewStreaks = [];
 }
@@ -1743,8 +1750,7 @@ function drawDewFrame(ctx, w, h, theme) {
   const palette = DEW_THEME_PALETTE[theme];
   ctx.clearRect(0, 0, w, h);
 
-  // Jaga jumlah embun tetap natural & tidak pernah habis
-  const targetCount = Math.min(88, Math.max(46, Math.floor((w * h) / 23000)));
+  const targetCount = Math.min(92, Math.max(48, Math.floor((w * h) / 22000)));
   while (nxDewDrops.length < targetCount) {
     nxDewDrops.push(makeFreshDewDrop(w, h, true));
   }
@@ -1757,8 +1763,8 @@ function drawDewFrame(ctx, w, h, theme) {
     const s = nxDewStreaks[i];
     const grad = ctx.createLinearGradient(s.x, s.yStart, s.x, s.yEnd);
     grad.addColorStop(0, "rgba(148, 163, 184, 0)");
-    grad.addColorStop(0.8, palette.trail);
-    grad.addColorStop(1, palette.rim);
+    grad.addColorStop(0.82, palette.trail);
+    grad.addColorStop(1, palette.rimLight);
 
     ctx.beginPath();
     ctx.strokeStyle = grad;
@@ -1793,15 +1799,15 @@ function drawDewFrame(ctx, w, h, theme) {
       continue;
     }
 
-    if (!d.sliding && d.r >= 5.5 && Math.random() < d.slideChance) {
+    if (!d.sliding && d.r >= 5.6 && Math.random() < d.slideChance) {
       d.sliding = true;
-      d.vy = 0.22 + Math.random() * 0.28;
+      d.vy = 0.24 + Math.random() * 0.28;
       const streak = {
         x: d.x,
         yStart: d.y,
         yEnd: d.y,
-        width: Math.max(0.8, d.r * 0.22),
-        alpha: 0.34,
+        width: Math.max(0.8, d.r * 0.2),
+        alpha: 0.36,
         active: true
       };
       d.streak = streak;
@@ -1809,7 +1815,7 @@ function drawDewFrame(ctx, w, h, theme) {
     }
 
     if (d.sliding) {
-      d.vy = Math.min(1.35, d.vy + 0.009 * (d.r / 5.5));
+      d.vy = Math.min(1.4, d.vy + 0.009 * (d.r / 5.5));
       d.vx = Math.sin(d.wobble) * 0.14;
       d.y += d.vy;
       d.x += d.vx;
@@ -1829,7 +1835,7 @@ function drawDewFrame(ctx, w, h, theme) {
         const dist = Math.hypot(other.x - d.x, other.y - d.y);
         if (dist < d.r + other.r * 0.65 && d.r < 10.5) {
           d.r = Math.min(10.5, Math.sqrt(d.r * d.r + other.r * other.r * 0.35));
-          d.vy = Math.min(1.55, d.vy + 0.08);
+          d.vy = Math.min(1.6, d.vy + 0.08);
           if (other.streak) other.streak.active = false;
           nxDewDrops[j] = makeFreshDewDrop(w, h, true);
         }
@@ -1842,7 +1848,7 @@ function drawDewFrame(ctx, w, h, theme) {
       }
     }
 
-    // 3. Gambar embun bening: rim tipis + kubah transparan + specular halus
+    // 3. Refraksi kaca asimetris: bayangan bawah-kanan + tepi atas-kiri + pantulan bawah
     const stretchY = d.sliding ? Math.min(1.24, 1 + d.vy * 0.07) : 1;
     const stretchX = d.sliding ? Math.max(0.88, 1 - d.vy * 0.03) : 1;
 
@@ -1852,16 +1858,17 @@ function drawDewFrame(ctx, w, h, theme) {
     ctx.globalAlpha = d.alpha;
 
     const domeGrad = ctx.createRadialGradient(
-      -d.r * 0.28,
-      -d.r * 0.3,
+      -d.r * 0.35,
+      -d.r * 0.35,
       d.r * 0.1,
-      0,
-      0,
-      d.r
+      d.r * 0.15,
+      d.r * 0.15,
+      d.r * 1.05
     );
-    domeGrad.addColorStop(0, "rgba(255, 255, 255, 0.02)");
-    domeGrad.addColorStop(0.68, palette.fill);
-    domeGrad.addColorStop(1, palette.rim);
+    domeGrad.addColorStop(0, "rgba(255, 255, 255, 0.03)");
+    domeGrad.addColorStop(0.58, palette.glassFill);
+    domeGrad.addColorStop(0.92, palette.rimShadow);
+    domeGrad.addColorStop(1, "rgba(2, 6, 23, 0)");
 
     ctx.beginPath();
     ctx.fillStyle = domeGrad;
@@ -1869,16 +1876,24 @@ function drawDewFrame(ctx, w, h, theme) {
     ctx.fill();
 
     ctx.beginPath();
-    ctx.strokeStyle = palette.rim;
-    ctx.lineWidth = Math.max(0.6, d.r * 0.11);
-    ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.rimLight;
+    ctx.lineWidth = Math.max(0.65, d.r * 0.12);
+    ctx.arc(0, 0, d.r - 0.3, Math.PI * 0.95, Math.PI * 1.85);
     ctx.stroke();
 
-    if (d.r >= 2.8) {
+    if (d.r >= 3.2) {
       ctx.beginPath();
-      ctx.fillStyle = palette.highlight;
-      ctx.globalAlpha = Math.min(0.68, d.alpha * 0.85);
-      ctx.arc(-d.r * 0.32, -d.r * 0.34, Math.max(0.6, d.r * 0.16), 0, Math.PI * 2);
+      ctx.strokeStyle = palette.caustic;
+      ctx.lineWidth = Math.max(0.6, d.r * 0.14);
+      ctx.arc(0, d.r * 0.1, d.r * 0.62, Math.PI * 0.18, Math.PI * 0.82);
+      ctx.stroke();
+    }
+
+    if (d.r >= 2.5) {
+      ctx.beginPath();
+      ctx.fillStyle = palette.specular;
+      ctx.globalAlpha = Math.min(0.92, d.alpha * 0.95);
+      ctx.arc(-d.r * 0.36, -d.r * 0.38, Math.max(0.65, d.r * 0.14), 0, Math.PI * 2);
       ctx.fill();
     }
 
