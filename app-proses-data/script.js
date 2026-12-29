@@ -1496,23 +1496,27 @@ function seedMatrixDrops(w) {
   nxMatrixSpeeds = Array.from({ length: Math.max(1, cols) }, () => 0.35 + Math.random() * 0.55);
 }
 
+function makeFreshDewDrop(w, h, forceTop = false) {
+  const r = 1.6 + Math.random() * 6.4;
+  const startSliding = forceTop ? Math.random() < 0.45 : Math.random() < 0.25;
+  return {
+    x: Math.random() * w,
+    y: forceTop ? -14 - Math.random() * 90 : Math.random() * h,
+    r,
+    vy: startSliding ? 0.35 + Math.random() * 0.55 : 0,
+    vx: 0,
+    sliding: startSliding,
+    slideChance: r > 3.6 ? 0.0022 + Math.random() * 0.0028 : 0.0005,
+    alpha: 0.58 + Math.random() * 0.38,
+    wobble: Math.random() * Math.PI * 2,
+    life: 320 + Math.random() * 540,
+    streak: null
+  };
+}
+
 function seedDewDrops(w, h) {
-  const count = Math.min(125, Math.max(48, Math.floor((w * h) / 19000)));
-  nxDewDrops = Array.from({ length: count }, () => {
-    const r = 1.6 + Math.random() * 6.2;
-    return {
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r,
-      vy: 0,
-      vx: 0,
-      sliding: false,
-      slideChance: r > 4.6 ? 0.0007 + Math.random() * 0.001 : 0.00008,
-      alpha: 0.55 + Math.random() * 0.4,
-      wobble: Math.random() * Math.PI * 2,
-      streak: null
-    };
-  });
+  const count = Math.min(320, Math.max(150, Math.floor((w * h) / 6000)));
+  nxDewDrops = Array.from({ length: count }, () => makeFreshDewDrop(w, h, false));
   nxDewStreaks = [];
 }
 
@@ -1730,7 +1734,16 @@ function drawDewFrame(ctx, w, h, theme) {
   const palette = DEW_THEME_PALETTE[theme];
   ctx.clearRect(0, 0, w, h);
 
-  // 1. Jejak luncuran embun (memudar lebih pelan)
+  // Jaga jumlah embun selalu padat & tidak pernah berkurang
+  const targetCount = Math.min(320, Math.max(150, Math.floor((w * h) / 6000)));
+  while (nxDewDrops.length < targetCount) {
+    nxDewDrops.push(makeFreshDewDrop(w, h, true));
+  }
+
+  // 1. Jejak luncuran embun (dibatasi max 95 biar tetap enteng di browser)
+  if (nxDewStreaks.length > 95) {
+    nxDewStreaks.splice(0, nxDewStreaks.length - 95);
+  }
   for (let i = nxDewStreaks.length - 1; i >= 0; i--) {
     const s = nxDewStreaks[i];
     const grad = ctx.createLinearGradient(s.x, s.yStart, s.x, s.yEnd);
@@ -1748,27 +1761,39 @@ function drawDewFrame(ctx, w, h, theme) {
     ctx.stroke();
 
     if (!s.active) {
-      s.alpha -= 0.004;
-      if (s.alpha <= 0.02) nxDewStreaks.splice(i, 1);
+      s.alpha -= 0.005;
+      if (s.alpha <= 0.03) nxDewStreaks.splice(i, 1);
     }
   }
   ctx.globalAlpha = 1;
 
-  // 2. Simulasi butiran embun + penggabungan (gerak pelan & natural)
+  // 2. Simulasi butiran embun + penggabungan + auto-respawn terus
   for (let i = 0; i < nxDewDrops.length; i++) {
     const d = nxDewDrops[i];
-    if (!d) continue;
-    d.wobble += 0.015;
+    if (!d) {
+      nxDewDrops[i] = makeFreshDewDrop(w, h, true);
+      continue;
+    }
 
-    if (!d.sliding && d.r > 4.6 && Math.random() < d.slideChance) {
+    d.wobble += 0.016;
+    d.life -= 1;
+
+    // Recycle pelan butiran diam yang sudah lama supaya layar selalu hidup
+    if (!d.sliding && d.life <= 0) {
+      if (d.streak) d.streak.active = false;
+      nxDewDrops[i] = makeFreshDewDrop(w, h, Math.random() < 0.65);
+      continue;
+    }
+
+    if (!d.sliding && d.r > 3.6 && Math.random() < d.slideChance) {
       d.sliding = true;
-      d.vy = 0.25 + Math.random() * 0.35;
+      d.vy = 0.28 + Math.random() * 0.42;
       const streak = {
         x: d.x,
         yStart: d.y,
         yEnd: d.y,
         width: Math.max(1.1, d.r * 0.34),
-        alpha: 0.52,
+        alpha: 0.56,
         active: true
       };
       d.streak = streak;
@@ -1776,8 +1801,8 @@ function drawDewFrame(ctx, w, h, theme) {
     }
 
     if (d.sliding) {
-      d.vy = Math.min(1.6, d.vy + 0.012 * (d.r / 4.8));
-      d.vx = Math.sin(d.wobble) * 0.2;
+      d.vy = Math.min(1.85, d.vy + 0.014 * (d.r / 4.8));
+      d.vx = Math.sin(d.wobble) * 0.22;
       d.y += d.vy;
       d.x += d.vx;
 
@@ -1785,10 +1810,11 @@ function drawDewFrame(ctx, w, h, theme) {
         d.streak.yEnd = d.y;
         d.streak.x += (d.x - d.streak.x) * 0.12;
         if (d.y - d.streak.yStart > 280) {
-          d.streak.yStart += d.vy * 0.7;
+          d.streak.yStart += d.vy * 0.72;
         }
       }
 
+      // Menelan butiran kecil & langsung spawn pengganti
       for (let j = 0; j < nxDewDrops.length; j++) {
         if (i === j) continue;
         const other = nxDewDrops[j];
@@ -1796,45 +1822,22 @@ function drawDewFrame(ctx, w, h, theme) {
         const dist = Math.hypot(other.x - d.x, other.y - d.y);
         if (dist < d.r + other.r * 0.7 && d.r < 11.5) {
           d.r = Math.min(11.5, Math.sqrt(d.r * d.r + other.r * other.r * 0.55));
-          d.vy = Math.min(1.9, d.vy + 0.12);
+          d.vy = Math.min(2.1, d.vy + 0.12);
           if (other.streak) other.streak.active = false;
-          nxDewDrops[j] = {
-            x: Math.random() * w,
-            y: -12 - Math.random() * 60,
-            r: 1.4 + Math.random() * 2.4,
-            vy: 0,
-            vx: 0,
-            sliding: false,
-            slideChance: 0.00008,
-            alpha: 0.45 + Math.random() * 0.35,
-            wobble: Math.random() * Math.PI * 2,
-            streak: null
-          };
+          nxDewDrops[j] = makeFreshDewDrop(w, h, true);
         }
       }
 
       if (d.y > h + 24) {
         if (d.streak) d.streak.active = false;
-        const r = 1.8 + Math.random() * 5.6;
-        nxDewDrops[i] = {
-          x: Math.random() * w,
-          y: -14 - Math.random() * 50,
-          r,
-          vy: 0,
-          vx: 0,
-          sliding: false,
-          slideChance: r > 4.6 ? 0.0007 + Math.random() * 0.001 : 0.00008,
-          alpha: 0.55 + Math.random() * 0.4,
-          wobble: Math.random() * Math.PI * 2,
-          streak: null
-        };
+        nxDewDrops[i] = makeFreshDewDrop(w, h, true);
         continue;
       }
     }
 
     // 3. Gambar embun dengan gradasi kubah (dome) + rim + specular
-    const stretchY = d.sliding ? Math.min(1.32, 1 + d.vy * 0.08) : 1;
-    const stretchX = d.sliding ? Math.max(0.86, 1 - d.vy * 0.04) : 1;
+    const stretchY = d.sliding ? Math.min(1.34, 1 + d.vy * 0.09) : 1;
+    const stretchX = d.sliding ? Math.max(0.85, 1 - d.vy * 0.04) : 1;
 
     ctx.save();
     ctx.translate(d.x, d.y);
