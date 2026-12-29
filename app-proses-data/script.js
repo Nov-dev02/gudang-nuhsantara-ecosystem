@@ -1327,7 +1327,7 @@ document.addEventListener("DOMContentLoaded", renderAnalyticsDashboard);
 // ==========================================
 // 🐾 AMBIENT MOOD SWITCHER (OFF | MATRIX | EMBUN | STITCH PAWS)
 // ==========================================
-const NX_AMBIENT_KEY = "gudang_ambient_mode"; // "off" | "matrix" | "dew"
+const NX_AMBIENT_KEY = "gudang_ambient_mode";
 const NX_MATRIX_LEGACY_KEY = "gudang_matrix_enabled";
 const OHANA_QUOTES = [
   "Ohana means family! 💙 Experiment 626 siap bantu gudang!",
@@ -1343,15 +1343,12 @@ let nxAmbientRaf = null;
 let nxAmbientMode = "matrix";
 let nxLastFrameAt = 0;
 
-// State Matrix
 let nxMatrixDrops = [];
 let nxMatrixSpeeds = [];
 
-// State Tetesan Embun (Dew Drops)
 let nxDewDrops = [];
 let nxDewStreaks = [];
 
-// State Jejak Kaki Stitch (Paw Prints)
 let nxPawPrints = [];
 let nxPawWalker = null;
 let nxPawSpawnAccum = 0;
@@ -1510,7 +1507,7 @@ function seedDewDrops(w, h) {
       vy: 0,
       vx: 0,
       sliding: false,
-      slideChance: r > 4.2 ? 0.0022 + Math.random() * 0.003 : 0.0002,
+      slideChance: r > 4.6 ? 0.0007 + Math.random() * 0.001 : 0.00008,
       alpha: 0.55 + Math.random() * 0.4,
       wobble: Math.random() * Math.PI * 2,
       streak: null
@@ -1612,12 +1609,10 @@ function drawPawShape(ctx, paw) {
   ctx.shadowColor = glow;
   ctx.shadowBlur = 7;
 
-  // Telapak utama
   ctx.beginPath();
   ctx.ellipse(0, s * 0.22, s * 0.46, s * 0.36, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 4 jari
   const toes = [
     { x: -s * 0.44, y: -s * 0.16, r: s * 0.17, rot: -0.35 },
     { x: -s * 0.16, y: -s * 0.38, r: s * 0.18, rot: -0.12 },
@@ -1644,7 +1639,6 @@ function drawPawsFrame(ctx, w, h, dtMs) {
     nxPawSpawnAccum -= stepInterval;
     const walker = nxPawWalker;
 
-    // Belok tidak beraturan antar segmen langkah
     walker.stepsLeft -= 1;
     if (walker.stepsLeft <= 0) {
       walker.angle += (Math.random() - 0.5) * 1.65;
@@ -1663,7 +1657,6 @@ function drawPawsFrame(ctx, w, h, dtMs) {
     walker.y += Math.sin(walker.angle) * stride;
     walker.side *= -1;
 
-    // Pantul halus kalau mendekati tepi layar
     const margin = 36;
     if (walker.x < margin) { walker.x = margin; walker.angle = (Math.random() - 0.5) * 1.2; }
     if (walker.x > w - margin) { walker.x = w - margin; walker.angle = Math.PI + (Math.random() - 0.5) * 1.2; }
@@ -1737,7 +1730,7 @@ function drawDewFrame(ctx, w, h, theme) {
   const palette = DEW_THEME_PALETTE[theme];
   ctx.clearRect(0, 0, w, h);
 
-  // 1. Jejak luncuran embun (terikat langsung ke tetesan yang sedang meluncur)
+  // 1. Jejak luncuran embun (memudar lebih pelan)
   for (let i = nxDewStreaks.length - 1; i >= 0; i--) {
     const s = nxDewStreaks[i];
     const grad = ctx.createLinearGradient(s.x, s.yStart, s.x, s.yEnd);
@@ -1755,21 +1748,21 @@ function drawDewFrame(ctx, w, h, theme) {
     ctx.stroke();
 
     if (!s.active) {
-      s.alpha -= 0.012;
+      s.alpha -= 0.004;
       if (s.alpha <= 0.02) nxDewStreaks.splice(i, 1);
     }
   }
   ctx.globalAlpha = 1;
 
-  // 2. Simulasi butiran embun + penggabungan (coalescence)
+  // 2. Simulasi butiran embun + penggabungan (gerak pelan & natural)
   for (let i = 0; i < nxDewDrops.length; i++) {
     const d = nxDewDrops[i];
     if (!d) continue;
-    d.wobble += 0.025;
+    d.wobble += 0.015;
 
-    if (!d.sliding && d.r > 4.2 && Math.random() < d.slideChance) {
+    if (!d.sliding && d.r > 4.6 && Math.random() < d.slideChance) {
       d.sliding = true;
-      d.vy = 0.6 + Math.random() * 1.1;
+      d.vy = 0.25 + Math.random() * 0.35;
       const streak = {
         x: d.x,
         yStart: d.y,
@@ -1783,20 +1776,19 @@ function drawDewFrame(ctx, w, h, theme) {
     }
 
     if (d.sliding) {
-      d.vy = Math.min(6.2, d.vy + 0.055 * (d.r / 4.5));
-      d.vx = Math.sin(d.wobble) * 0.35;
+      d.vy = Math.min(1.6, d.vy + 0.012 * (d.r / 4.8));
+      d.vx = Math.sin(d.wobble) * 0.2;
       d.y += d.vy;
       d.x += d.vx;
 
       if (d.streak) {
         d.streak.yEnd = d.y;
-        d.streak.x += (d.x - d.streak.x) * 0.15;
-        if (d.y - d.streak.yStart > 260) {
-          d.streak.yStart += d.vy * 0.85;
+        d.streak.x += (d.x - d.streak.x) * 0.12;
+        if (d.y - d.streak.yStart > 280) {
+          d.streak.yStart += d.vy * 0.7;
         }
       }
 
-      // Menelan butiran kecil di jalur luncur
       for (let j = 0; j < nxDewDrops.length; j++) {
         if (i === j) continue;
         const other = nxDewDrops[j];
@@ -1804,7 +1796,7 @@ function drawDewFrame(ctx, w, h, theme) {
         const dist = Math.hypot(other.x - d.x, other.y - d.y);
         if (dist < d.r + other.r * 0.7 && d.r < 11.5) {
           d.r = Math.min(11.5, Math.sqrt(d.r * d.r + other.r * other.r * 0.55));
-          d.vy = Math.min(6.8, d.vy + 0.35);
+          d.vy = Math.min(1.9, d.vy + 0.12);
           if (other.streak) other.streak.active = false;
           nxDewDrops[j] = {
             x: Math.random() * w,
@@ -1813,7 +1805,7 @@ function drawDewFrame(ctx, w, h, theme) {
             vy: 0,
             vx: 0,
             sliding: false,
-            slideChance: 0.0002,
+            slideChance: 0.00008,
             alpha: 0.45 + Math.random() * 0.35,
             wobble: Math.random() * Math.PI * 2,
             streak: null
@@ -1831,7 +1823,7 @@ function drawDewFrame(ctx, w, h, theme) {
           vy: 0,
           vx: 0,
           sliding: false,
-          slideChance: r > 4.2 ? 0.0022 + Math.random() * 0.003 : 0.0002,
+          slideChance: r > 4.6 ? 0.0007 + Math.random() * 0.001 : 0.00008,
           alpha: 0.55 + Math.random() * 0.4,
           wobble: Math.random() * Math.PI * 2,
           streak: null
@@ -1841,8 +1833,8 @@ function drawDewFrame(ctx, w, h, theme) {
     }
 
     // 3. Gambar embun dengan gradasi kubah (dome) + rim + specular
-    const stretchY = d.sliding ? Math.min(1.42, 1 + d.vy * 0.06) : 1;
-    const stretchX = d.sliding ? Math.max(0.82, 1 - d.vy * 0.03) : 1;
+    const stretchY = d.sliding ? Math.min(1.32, 1 + d.vy * 0.08) : 1;
+    const stretchX = d.sliding ? Math.max(0.86, 1 - d.vy * 0.04) : 1;
 
     ctx.save();
     ctx.translate(d.x, d.y);
