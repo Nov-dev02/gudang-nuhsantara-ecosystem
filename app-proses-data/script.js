@@ -13,93 +13,6 @@ const GAS_STORAGE_KEYS = {
 
 const GAS_DATE_UNLOCKED_KEY = "GUDANG_GAS_UNLOCKED_DATE_KEY";
 
-// --- FALLBACK HELPER TOAST & ALERT ---
-function showNxToast(message, icon = "ℹ️") {
-  if (typeof window.tampilkanGuardToast === "function") {
-    const type = icon === "✅" || icon === "🟢" ? "success" : (icon === "🚫" || icon === "❌" ? "error" : "info");
-    window.tampilkanGuardToast(`${icon} ${escapeHtml(message)}`, type, 2800);
-    return;
-  }
-  showCustomToastNotification(`${icon} ${message}`, "#38bdf8");
-}
-window.showNxToast = showNxToast;
-
-function showNxCustomAlert(message, isSuccess = true) {
-  if (typeof window.tampilkanGuardToast === "function") {
-    window.tampilkanGuardToast(escapeHtml(message), isSuccess ? "success" : "error", 3200);
-    return;
-  }
-  showCustomAlert(message, "");
-}
-window.showNxCustomAlert = showNxCustomAlert;
-
-// --- FALLBACK MODAL NX ADMIN ---
-function tutupModalNxAdmin() {
-  const modal = document.getElementById("modal-nx-admin");
-  if (modal) modal.style.display = "none";
-  const errEl = document.getElementById("nxPinError");
-  if (errEl) errEl.style.display = "none";
-  const pinInput = document.getElementById("inputNxPin");
-  if (pinInput) pinInput.value = "";
-}
-
-function verifikasiNxPin() {
-  const pinInput = document.getElementById("inputNxPin");
-  const errEl = document.getElementById("nxPinError");
-  const pinStep = document.getElementById("nx-pin-step");
-  const panelStep = document.getElementById("nx-panel-step");
-  const expectedPin = (typeof window.ADMIN_NX_PIN === "string") ? window.ADMIN_NX_PIN : "2026";
-  if (!pinInput) return;
-
-  if (pinInput.value.trim() === expectedPin) {
-    if (errEl) errEl.style.display = "none";
-    if (pinStep) pinStep.style.display = "none";
-    if (panelStep) panelStep.style.display = "block";
-    const badge = document.getElementById("nxStatusBadge");
-    if (badge) badge.textContent = "AKTIF";
-  } else if (errEl) {
-    errEl.style.display = "block";
-    pinInput.value = "";
-    pinInput.focus();
-  }
-}
-
-async function simpanTokenDariPanel() {
-  const input = document.getElementById("inputPanelNxToken");
-  const raw = input ? input.value.trim() : "";
-  if (!raw) {
-    showNxToast("Tempel token NX baru terlebih dahulu.", "⚠️");
-    return;
-  }
-  const endpoint = `${FIREBASE_CONFIG_URL.replace("/config/gas_url.json", "")}/license.json`;
-  try {
-    await fetch(endpoint, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: raw, locked: false, permanent: false, maintenance: false, status: "ACTIVE", activated_at: Date.now() })
-    });
-    showNxToast("Token lisensi NX berhasil diperbarui!", "✅");
-    tutupModalNxAdmin();
-  } catch (e) {
-    showNxToast("Gagal memperbarui token ke cloud.", "❌");
-  }
-}
-
-async function simulasiKunciSistem() {
-  const endpoint = `${FIREBASE_CONFIG_URL.replace("/config/gas_url.json", "")}/license.json`;
-  try {
-    await fetch(endpoint, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ locked: true, status: "LOCKED_TEMP" })
-    });
-    showNxToast("Mode lock sementara dikirim ke cloud.", "🔒");
-    if (typeof window.cekStatusCloud === "function") window.cekStatusCloud();
-  } catch (e) {
-    showNxToast("Gagal mengirim perintah lock.", "❌");
-  }
-}
-
 function getTodayDateKey(dateObj = new Date()) {
   return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
 }
@@ -240,7 +153,7 @@ Object.defineProperty(window, "WEB_APP_URL", {
 async function syncGasUrlFromCloud() {
   ensureGasCycleBaseline();
   try {
-    const res = await fetch(`${FIREBASE_CONFIG_URL}?t=${Date.now()}`, { credentials: "omit" });
+    const res = await fetch(`${FIREBASE_CONFIG_URL}?t=${Date.now()}`);
     const cloudUrl = await res.json();
     if (cloudUrl && typeof cloudUrl === "string" && isValidGasUrl(cloudUrl.trim())) {
       const normalized = cloudUrl.trim();
@@ -632,7 +545,8 @@ async function processData() {
   const logTextSpan = document.getElementById("logText");
 
   if (!shopeeData) {
-    showNxCustomAlert("Silakan paste data Shopee & TikTok terlebih dahulu ya!", false);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Silakan paste data Shopee & TikTok terlebih dahulu ya!", false);
+    else showCustomAlert("Silakan paste data Shopee & TikTok terlebih dahulu ya!", "");
     return;
   }
 
@@ -705,7 +619,7 @@ async function processData() {
         else showCustomAlert(res.message || "Transaksi selesai.", currentDownloadUrl);
       }, 1200);
     } else {
-      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-triangle-exclamation" style="color: #ef4444; margin-right: 6px;"></i>Error: ' + escapeHtml(res.message));
+      if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-triangle-exclamation" style="color: #ef4444; margin-right: 6px;"></i>Error: ' + res.message);
       scrollLogToBottom(logDiv);
       setTimeout(() => showCustomAlert("Terjadi Kesalahan: " + res.message, ""), 800);
     }
@@ -713,7 +627,7 @@ async function processData() {
     const errorMessage = error.name === "AbortError"
       ? "Batas waktu tunggu habis (> 2 menit). Proses server terlalu lama atau koneksi terputus."
       : error.message;
-    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-xmark" style="color: #ef4444; margin-right: 6px;"></i>System Error: ' + escapeHtml(errorMessage));
+    if (logTextSpan) logTextSpan.innerHTML += formatTermuxLogLine('<i class="fa-solid fa-circle-xmark" style="color: #ef4444; margin-right: 6px;"></i>System Error: ' + errorMessage);
     scrollLogToBottom(logDiv);
     setTimeout(() => showCustomAlert("Terjadi Kesalahan: " + errorMessage, ""), 800);
   }
@@ -757,7 +671,7 @@ async function downloadExcelWithProgress(serverResponse) {
   if (serverResponse) window.globalServerResponse = serverResponse;
   const targetUrl = currentDownloadUrl || (window.globalServerResponse && window.globalServerResponse.downloadUrl) || "";
   if (!targetUrl) {
-    showNxCustomAlert("URL download belum tersedia dari server.", false);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("URL download belum tersedia dari server.", false);
     closeCustomAlert();
     return;
   }
@@ -779,7 +693,7 @@ async function downloadExcelWithProgress(serverResponse) {
     if (progressBar) progressBar.style.width = progress + "%";
     if (downloadBtnText) downloadBtnText.innerHTML = renderDotsLoaderHtml(`Mengambil (${progress}%)`, "#ffffff");
 
-    const response = await fetch(targetUrl, { credentials: "omit" });
+    const response = await fetch(targetUrl);
     const blobData = await response.blob();
 
     progress = 80;
@@ -810,7 +724,7 @@ async function downloadExcelWithProgress(serverResponse) {
     }, 600);
   } catch (err) {
     console.error("Gagal mendownload file:", err);
-    showNxCustomAlert("Terjadi kesalahan saat mengunduh file Excel.", false);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Terjadi kesalahan saat mengunduh file Excel.", false);
     if (downloadBtn) downloadBtn.disabled = false;
     if (closeModalBtn) { closeModalBtn.style.opacity = "1"; closeModalBtn.style.pointerEvents = "auto"; }
   }
@@ -922,7 +836,7 @@ async function kirimAksiPendingCancel(actionType) {
   const inputEl = document.getElementById("inputNoTrx");
   const noTransaksi = inputEl ? inputEl.value.trim() : "";
   if (!noTransaksi) {
-    showNxCustomAlert("Harap masukkan atau scan Nomor Transaksi terlebih dahulu!", false);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Harap masukkan atau scan Nomor Transaksi terlebih dahulu!", false);
     return;
   }
 
@@ -962,7 +876,7 @@ async function kirimAksiPendingCancel(actionType) {
       if (listLog) {
         if (listLog.children.length === 1 && listLog.children[0].style.color === "rgb(100, 116, 139)") listLog.innerHTML = "";
         const badgeColor = actionType === "pending" ? "#f59e0b" : "#ef4444";
-        listLog.innerHTML += `<li><b style="color:${badgeColor}">[${actionType.toUpperCase()}]</b> TRX: ${escapeHtml(noTransaksi)}</li>`;
+        listLog.innerHTML += `<li><b style="color:${badgeColor}">[${actionType.toUpperCase()}]</b> TRX: ${noTransaksi}</li>`;
       }
 
       recordAnalyticsData(0, null, actionType === "pending" ? { pending: 1 } : { cancel: 1 });
@@ -981,7 +895,7 @@ async function kirimAksiPendingCancel(actionType) {
       throw new Error(res.message || "Gagal memproses data.");
     }
   } catch (error) {
-    showNxCustomAlert("Terjadi kesalahan: " + error.message, false);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Terjadi kesalahan: " + error.message, false);
     if (btn) { btn.disabled = false; btn.innerHTML = `Set ${actionLabel}`; }
     if (toastTitle) toastTitle.classList.remove("loading-fade-text");
     if (toast) toast.classList.remove("show");
@@ -995,19 +909,35 @@ document.addEventListener("DOMContentLoaded", () => {
   if (inputLogin) inputLogin.addEventListener("keypress", (e) => { if (e.key === "Enter") { e.preventDefault(); verifyOperatorLogin(); } });
 });
 
+document.addEventListener("DOMContentLoaded", () => {
+  const origSubmitKaliRootPortal = window.submitKaliRootPortal;
+  if (typeof origSubmitKaliRootPortal === "function") {
+    window.submitKaliRootPortal = function() {
+      const inputEl = document.getElementById("portalOperatorNameInput");
+      const rawName = (inputEl && inputEl.value ? inputEl.value : "").trim();
+      if (rawName) {
+        const welcomeAudio = new Audio(`https://raw.githubusercontent.com/Nov-dev02/Gudang-Web-App/main/audio/Welcome.mp3?v=${Date.now()}`);
+        welcomeAudio.volume = 0.9;
+        welcomeAudio.play().catch(err => console.log("Audio welcome error:", err));
+      }
+      return origSubmitKaliRootPortal.apply(this, arguments);
+    };
+  }
+});
+
 async function ambilDanPasteRekapan(btn) {
   const originalText = '<i class="fa-solid fa-rotate"></i> Sync';
   if (btn) { btn.disabled = true; btn.innerHTML = renderDotsLoaderHtml("Sync", "#22c55e"); }
   try {
-    const response = await fetch(SCRIPT_URL_REKAPAN, { credentials: "omit" });
+    const response = await fetch(SCRIPT_URL_REKAPAN);
     const res = await response.json();
-    if (res.error) { showNxCustomAlert("Error: " + res.error, false); return; }
-    if (!res.transactions || res.transactions.length === 0) { showNxCustomAlert("Tidak ada No Transaksi yang ditemukan di Kolom H sheet 'ALL'!", false); return; }
+    if (res.error) { if (typeof showNxCustomAlert === "function") showNxCustomAlert("Error: " + res.error, false); return; }
+    if (!res.transactions || res.transactions.length === 0) { if (typeof showNxCustomAlert === "function") showNxCustomAlert("Tidak ada No Transaksi yang ditemukan di Kolom H sheet 'ALL'!", false); return; }
     const textarea = document.getElementById("shopeeData") || document.querySelector("textarea");
     if (textarea) { textarea.value = res.transactions.join("\n"); textarea.dispatchEvent(new Event("input")); }
-    else showNxCustomAlert("Kotak teks (textarea) tidak ditemukan!", false);
+    else if (typeof showNxCustomAlert === "function") showNxCustomAlert("Kotak teks (textarea) tidak ditemukan!", false);
   } catch (err) {
-    showNxCustomAlert("Gagal mengambil data rekapan: " + err, false);
+    if (typeof showNxCustomAlert === "function") showNxCustomAlert("Gagal mengambil data rekapan: " + err, false);
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = originalText; }
   }
@@ -1045,7 +975,7 @@ function toggleFullscreen() {
 }
 
 function tutupAplikasi() {
-  showNxCustomAlert("Tutup halaman lewat navigasi tab browser kamu ya, Bro!", false);
+  if (typeof showNxCustomAlert === "function") showNxCustomAlert("Tutup halaman lewat navigasi tab browser kamu ya, Bro!", false);
 }
 
 function renderGasCycleMetaUI(customAlertMsg = "") {
@@ -1138,8 +1068,7 @@ async function simpanGasUrl() {
     await fetch(FIREBASE_CONFIG_URL, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newUrl),
-      credentials: "omit"
+      body: JSON.stringify(newUrl)
     });
   } catch (e) {
     console.error("Gagal push URL ke Firebase:", e);
@@ -1160,8 +1089,30 @@ function showCustomToastNotification(message, borderColor) {
   notif.style.cssText = `background: rgba(15, 23, 42, 0.98); border: 2px solid ${borderColor}; color: #f8fafc; padding: 12px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); font-family: monospace; font-size: 14px; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(8px); max-width: 92vw; animation: fadeInDown 0.3s ease; pointer-events: auto;`;
   notif.innerHTML = `<div class="bouncing-dots" style="color:${borderColor};"><span></span><span></span><span></span></div><span><i class="fa-solid fa-circle-info" style="margin-right: 6px; color: ${borderColor};"></i>${escapeHtml(message)}</span>`;
   container.appendChild(notif);
-  setTimeout(() => { if (notif && notif.parentNode) notif.remove(); }, 3400);
+  setTimeout(() => { if (notif) notif.remove(); }, 3400);
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (localStorage.getItem("GUDANG_REFRESH_BYPASS") === "true") {
+    localStorage.removeItem("GUDANG_REFRESH_BYPASS");
+    if (typeof window.setAppStage === "function") window.setAppStage("main");
+    const gate = document.getElementById("tap-to-enter-gate");
+    const boot = document.getElementById("boot-screen");
+    if (gate) gate.style.display = "none";
+    if (boot) boot.style.display = "none";
+    const mainContainer = document.querySelector(".container");
+    if (mainContainer) mainContainer.classList.add("run-animation");
+    syncOperatorLoginModalState();
+    if (typeof initTextFadeRotator === "function") initTextFadeRotator();
+    if (typeof showHackerPopup === "function") showHackerPopup();
+    setTimeout(() => {
+      if (typeof showNxToast === "function") {
+        showNxToast(`[OK] Uplink GAS periode ${getGasCyclePeriod()} terkunci. Jalur aman, silakan gas proses.`, "✅");
+      }
+      if (typeof enforceDay26GasModalOnEntry === "function") enforceDay26GasModalOnEntry();
+    }, 350);
+  }
+});
 
 function clearGasInput() {
   const input = document.getElementById("input-gas-url");
@@ -1229,7 +1180,7 @@ function hideHackerPopupAfter(delayMs = 2500) {
 }
 
 // ==========================================
-// 📊 LIVE ANALYTICS DASHBOARD
+// 📊 LIVE ANALYTICS DASHBOARD (POINT 1 - SYNCED WITH HTML & CHART.JS)
 // ==========================================
 const ANALYTICS_STORAGE_KEY = "gudang_analytics_v1";
 let warehouseChartInstance = null;
@@ -1427,34 +1378,112 @@ let nxPawWalker = null;
 let nxPawSpawnAccum = 0;
 
 const MATRIX_THEME_PALETTE = {
-  dark: { tail: "rgba(21, 128, 61, 0.52)", body: "rgba(34, 197, 94, 0.90)", head: "rgba(220, 252, 231, 1)", opacity: "0.38", blend: "screen", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)" },
-  light: { tail: "rgba(20, 83, 45, 0.42)", body: "rgba(21, 128, 61, 0.80)", head: "rgba(22, 163, 74, 0.98)", opacity: "0.26", blend: "multiply", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0.74) 62%, rgba(0,0,0,1) 100%)" },
-  stitch: { tail: "rgba(6, 95, 70, 0.48)", body: "rgba(52, 211, 153, 0.88)", head: "rgba(209, 250, 229, 0.98)", opacity: "0.32", blend: "screen", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)" },
-  glass: { tail: "rgba(56, 189, 248, 0.45)", body: "rgba(168, 85, 247, 0.82)", head: "rgba(240, 249, 255, 0.98)", opacity: "0.32", blend: "screen", mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)" }
+  dark: {
+    tail: "rgba(21, 128, 61, 0.52)",
+    body: "rgba(34, 197, 94, 0.90)",
+    head: "rgba(220, 252, 231, 1)",
+    opacity: "0.38",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
+  },
+  light: {
+    tail: "rgba(20, 83, 45, 0.42)",
+    body: "rgba(21, 128, 61, 0.80)",
+    head: "rgba(22, 163, 74, 0.98)",
+    opacity: "0.26",
+    blend: "multiply",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.32) 0%, rgba(0,0,0,0.74) 62%, rgba(0,0,0,1) 100%)"
+  },
+  stitch: {
+    tail: "rgba(6, 95, 70, 0.48)",
+    body: "rgba(52, 211, 153, 0.88)",
+    head: "rgba(209, 250, 229, 0.98)",
+    opacity: "0.32",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
+  },
+  glass: {
+    tail: "rgba(56, 189, 248, 0.45)",
+    body: "rgba(168, 85, 247, 0.82)",
+    head: "rgba(240, 249, 255, 0.98)",
+    opacity: "0.32",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
+  }
 };
 
 const DEW_THEME_PALETTE = {
-  dark: { rimLight: "rgba(224, 242, 254, 0.58)", rimShadow: "rgba(2, 6, 23, 0.52)", caustic: "rgba(186, 230, 253, 0.34)", glassFill: "rgba(15, 23, 42, 0.16)", specular: "rgba(255, 255, 255, 0.85)", trail: "rgba(203, 213, 225, 0.18)", opacity: "0.78", blend: "normal", mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)" },
-  light: { rimLight: "rgba(255, 255, 255, 0.85)", rimShadow: "rgba(15, 23, 42, 0.24)", caustic: "rgba(2, 132, 199, 0.24)", glassFill: "rgba(224, 242, 254, 0.18)", specular: "rgba(255, 255, 255, 0.95)", trail: "rgba(100, 116, 139, 0.15)", opacity: "0.72", blend: "normal", mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.82) 68%, rgba(0,0,0,1) 100%)" },
-  stitch: { rimLight: "rgba(224, 242, 254, 0.62)", rimShadow: "rgba(12, 74, 110, 0.45)", caustic: "rgba(244, 114, 182, 0.26)", glassFill: "rgba(14, 116, 144, 0.14)", specular: "rgba(255, 255, 255, 0.88)", trail: "rgba(186, 230, 253, 0.20)", opacity: "0.76", blend: "normal", mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)" },
-  glass: { rimLight: "rgba(240, 249, 255, 0.66)", rimShadow: "rgba(15, 23, 42, 0.48)", caustic: "rgba(192, 132, 252, 0.28)", glassFill: "rgba(30, 41, 59, 0.16)", specular: "rgba(255, 255, 255, 0.90)", trail: "rgba(226, 232, 240, 0.20)", opacity: "0.78", blend: "normal", mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)" }
+  dark: {
+    rimLight: "rgba(224, 242, 254, 0.58)",
+    rimShadow: "rgba(2, 6, 23, 0.52)",
+    caustic: "rgba(186, 230, 253, 0.34)",
+    glassFill: "rgba(15, 23, 42, 0.16)",
+    specular: "rgba(255, 255, 255, 0.85)",
+    trail: "rgba(203, 213, 225, 0.18)",
+    opacity: "0.78",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  },
+  light: {
+    rimLight: "rgba(255, 255, 255, 0.85)",
+    rimShadow: "rgba(15, 23, 42, 0.24)",
+    caustic: "rgba(2, 132, 199, 0.24)",
+    glassFill: "rgba(224, 242, 254, 0.18)",
+    specular: "rgba(255, 255, 255, 0.95)",
+    trail: "rgba(100, 116, 139, 0.15)",
+    opacity: "0.72",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.82) 68%, rgba(0,0,0,1) 100%)"
+  },
+  stitch: {
+    rimLight: "rgba(224, 242, 254, 0.62)",
+    rimShadow: "rgba(12, 74, 110, 0.45)",
+    caustic: "rgba(244, 114, 182, 0.26)",
+    glassFill: "rgba(14, 116, 144, 0.14)",
+    specular: "rgba(255, 255, 255, 0.88)",
+    trail: "rgba(186, 230, 253, 0.20)",
+    opacity: "0.76",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  },
+  glass: {
+    rimLight: "rgba(240, 249, 255, 0.66)",
+    rimShadow: "rgba(15, 23, 42, 0.48)",
+    caustic: "rgba(192, 132, 252, 0.28)",
+    glassFill: "rgba(30, 41, 59, 0.16)",
+    specular: "rgba(255, 255, 255, 0.90)",
+    trail: "rgba(226, 232, 240, 0.20)",
+    opacity: "0.78",
+    blend: "normal",
+    mask: "radial-gradient(ellipse 80% 54% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  }
 };
 
-const PAW_STYLE = { opacity: "0.78", blend: "normal", mask: "radial-gradient(ellipse 86% 72% at 50% 54%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.88) 72%, rgba(0,0,0,1) 100%)" };
+const PAW_STYLE = {
+  opacity: "0.78",
+  blend: "normal",
+  mask: "radial-gradient(ellipse 86% 72% at 50% 54%, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.88) 72%, rgba(0,0,0,1) 100%)"
+};
 
 function getActiveAmbientTheme() {
   const t = document.documentElement.getAttribute("data-theme") || "dark";
   return MATRIX_THEME_PALETTE[t] ? t : "dark";
 }
-function isStitchThemeActive() { return getActiveAmbientTheme() === "stitch"; }
+
+function isStitchThemeActive() {
+  return getActiveAmbientTheme() === "stitch";
+}
+
 function getEffectiveAmbientMode() {
   if (nxAmbientMode === "off") return "off";
   if (isStitchThemeActive()) return "paws";
   return nxAmbientMode;
 }
+
 function getAmbientMode() {
   const saved = localStorage.getItem(NX_AMBIENT_KEY);
   if (saved === "off" || saved === "matrix" || saved === "dew") return saved;
+
   const legacy = localStorage.getItem(NX_MATRIX_LEGACY_KEY);
   if (legacy === "false") return "off";
   return "matrix";
@@ -1463,22 +1492,46 @@ function getAmbientMode() {
 function syncAmbientOverlayLayers() {
   const gate = document.getElementById("tap-to-enter-gate");
   const boot = document.getElementById("boot-screen");
+
   if (getActiveAmbientTheme() === "glass") {
     [gate, boot].forEach((layer) => {
       if (!layer) return;
       layer.style.background = "";
-      layer.querySelectorAll(".tui-frame, .kali-sys-writer-box, .tui-box").forEach((el) => { el.style.background = ""; el.style.backgroundColor = ""; });
+      layer.querySelectorAll(".tui-frame, .kali-sys-writer-box, .tui-box").forEach((el) => {
+        el.style.background = "";
+        el.style.backgroundColor = "";
+      });
     });
     return;
   }
+
   const effective = getEffectiveAmbientMode();
   const active = effective !== "off";
-  const frameBg = !active ? "rgba(6, 12, 22, 0.96)" : effective === "paws" ? "rgba(7, 46, 82, 0.78)" : effective === "dew" ? "rgba(7, 15, 27, 0.80)" : "rgba(4, 10, 7, 0.82)";
-  const boxBg = !active ? "#03070e" : effective === "paws" ? "rgba(12, 74, 110, 0.72)" : effective === "dew" ? "rgba(4, 10, 19, 0.74)" : "rgba(2, 6, 4, 0.76)";
+
+  const frameBg = !active
+    ? "rgba(6, 12, 22, 0.96)"
+    : effective === "paws"
+      ? "rgba(7, 46, 82, 0.78)"
+      : effective === "dew"
+        ? "rgba(7, 15, 27, 0.80)"
+        : "rgba(4, 10, 7, 0.82)";
+
+  const boxBg = !active
+    ? "#03070e"
+    : effective === "paws"
+      ? "rgba(12, 74, 110, 0.72)"
+      : effective === "dew"
+        ? "rgba(4, 10, 19, 0.74)"
+        : "rgba(2, 6, 4, 0.76)";
+
   [gate, boot].forEach((layer) => {
     if (!layer) return;
-    layer.querySelectorAll(".tui-frame").forEach((el) => { el.style.background = frameBg; });
-    layer.querySelectorAll(".kali-sys-writer-box, .tui-box").forEach((el) => { el.style.backgroundColor = boxBg; });
+    layer.querySelectorAll(".tui-frame").forEach((el) => {
+      el.style.background = frameBg;
+    });
+    layer.querySelectorAll(".kali-sys-writer-box, .tui-box").forEach((el) => {
+      el.style.backgroundColor = boxBg;
+    });
   });
 }
 
@@ -1490,15 +1543,27 @@ function seedMatrixDrops(w) {
 
 function makeFreshDewDrop(w, h, forceTop = false) {
   const roll = Math.random();
-  const r = roll < 0.58 ? 1.3 + Math.random() * 2.1 : roll < 0.91 ? 3.4 + Math.random() * 3.0 : 6.5 + Math.random() * 3.2;
+  const r = roll < 0.58
+    ? 1.3 + Math.random() * 2.1
+    : roll < 0.91
+      ? 3.4 + Math.random() * 3.0
+      : 6.5 + Math.random() * 3.2;
+
   const isBig = r >= 6.2;
+  const startSliding = forceTop ? isBig && Math.random() < 0.35 : false;
+
   return {
-    x: Math.random() * w, y: forceTop ? -14 - Math.random() * 120 : Math.random() * h, r,
-    vy: forceTop && isBig && Math.random() < 0.35 ? 0.24 + Math.random() * 0.32 : 0,
-    vx: 0, sliding: forceTop && isBig && Math.random() < 0.35,
+    x: Math.random() * w,
+    y: forceTop ? -14 - Math.random() * 120 : Math.random() * h,
+    r,
+    vy: startSliding ? 0.24 + Math.random() * 0.32 : 0,
+    vx: 0,
+    sliding: startSliding,
     slideChance: isBig ? 0.0016 + Math.random() * 0.002 : 0.00015,
-    alpha: isBig ? 0.85 : 0.55 + Math.random() * 0.25, wobble: Math.random() * Math.PI * 2,
-    life: 620 + Math.random() * 1050, streak: null
+    alpha: isBig ? 0.85 : 0.55 + Math.random() * 0.25,
+    wobble: Math.random() * Math.PI * 2,
+    life: 620 + Math.random() * 1050,
+    streak: null
   };
 }
 
@@ -1510,12 +1575,24 @@ function seedDewDrops(w, h) {
 
 function initPawWalker(w, h) {
   const startEdge = Math.floor(Math.random() * 4);
-  let x = Math.random() * w, y = Math.random() * h, angle = Math.random() * Math.PI * 2;
-  if (startEdge === 0) { x = 24; angle = (Math.random() - 0.5) * 1.1; }
-  else if (startEdge === 1) { x = w - 24; angle = Math.PI + (Math.random() - 0.5) * 1.1; }
-  else if (startEdge === 2) { y = 24; angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
-  else { y = h - 24; angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
-  nxPawWalker = { x, y, angle, side: 1, stepsLeft: 6 + Math.floor(Math.random() * 10), size: 11 + Math.random() * 5, tone: Math.random() > 0.45 ? "blue" : "pink" };
+  let x = Math.random() * w;
+  let y = Math.random() * h;
+  let angle = Math.random() * Math.PI * 2;
+
+  if (startEdge === 0) { x = 24; y = Math.random() * h; angle = (Math.random() - 0.5) * 1.1; }
+  else if (startEdge === 1) { x = w - 24; y = Math.random() * h; angle = Math.PI + (Math.random() - 0.5) * 1.1; }
+  else if (startEdge === 2) { x = Math.random() * w; y = 24; angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
+  else { x = Math.random() * w; y = h - 24; angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; }
+
+  nxPawWalker = {
+    x,
+    y,
+    angle,
+    side: 1,
+    stepsLeft: 6 + Math.floor(Math.random() * 10),
+    size: 11 + Math.random() * 5,
+    tone: Math.random() > 0.45 ? "blue" : "pink"
+  };
   nxPawPrints = [];
   nxPawSpawnAccum = 0;
 }
@@ -1524,7 +1601,16 @@ function ensureAmbientCanvas() {
   if (nxAmbientCanvas) return nxAmbientCanvas;
   const c = document.createElement("canvas");
   c.id = "nx-ambient-canvas";
-  c.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1;opacity:0;transition:opacity 0.45s ease";
+  c.style.cssText = [
+    "position:fixed",
+    "inset:0",
+    "width:100vw",
+    "height:100vh",
+    "pointer-events:none",
+    "z-index:2147483640",
+    "opacity:0",
+    "transition:opacity 0.45s ease"
+  ].join(";");
   document.body.appendChild(c);
   nxAmbientCanvas = c;
   nxAmbientCtx = c.getContext("2d");
@@ -1546,6 +1632,7 @@ function applyAmbientThemeStyle() {
   if (!nxAmbientCanvas) return;
   const theme = getActiveAmbientTheme();
   const effective = getEffectiveAmbientMode();
+
   if (effective === "off") {
     nxAmbientCanvas.style.opacity = "0";
     nxAmbientCanvas.style.webkitMaskImage = "";
@@ -1568,16 +1655,21 @@ function applyAmbientThemeStyle() {
 function drawPawShape(ctx, paw) {
   const s = paw.size;
   const isPink = paw.tone === "pink";
+  const fill = isPink ? "rgba(251, 113, 133, 0.52)" : "rgba(186, 230, 253, 0.56)";
+  const glow = isPink ? "rgba(244, 63, 94, 0.35)" : "rgba(56, 189, 248, 0.35)";
+
   ctx.save();
   ctx.translate(paw.x, paw.y);
   ctx.rotate(paw.angle + Math.PI * 0.5);
   ctx.globalAlpha = paw.alpha;
-  ctx.fillStyle = isPink ? "rgba(251, 113, 133, 0.52)" : "rgba(186, 230, 253, 0.56)";
-  ctx.shadowColor = isPink ? "rgba(244, 63, 94, 0.35)" : "rgba(56, 189, 248, 0.35)";
+  ctx.fillStyle = fill;
+  ctx.shadowColor = glow;
   ctx.shadowBlur = 7;
+
   ctx.beginPath();
   ctx.ellipse(0, s * 0.22, s * 0.46, s * 0.36, 0, 0, Math.PI * 2);
   ctx.fill();
+
   const toes = [
     { x: -s * 0.44, y: -s * 0.16, r: s * 0.17, rot: -0.35 },
     { x: -s * 0.16, y: -s * 0.38, r: s * 0.18, rot: -0.12 },
@@ -1589,16 +1681,21 @@ function drawPawShape(ctx, paw) {
     ctx.ellipse(t.x, t.y, t.r * 0.85, t.r * 1.15, t.rot, 0, Math.PI * 2);
     ctx.fill();
   });
+
   ctx.restore();
 }
 
 function drawPawsFrame(ctx, w, h, dtMs) {
   ctx.clearRect(0, 0, w, h);
   if (!nxPawWalker) initPawWalker(w, h);
+
   nxPawSpawnAccum += dtMs;
-  while (nxPawSpawnAccum >= 340) {
-    nxPawSpawnAccum -= 340;
+  const stepInterval = 340;
+
+  while (nxPawSpawnAccum >= stepInterval) {
+    nxPawSpawnAccum -= stepInterval;
     const walker = nxPawWalker;
+
     walker.stepsLeft -= 1;
     if (walker.stepsLeft <= 0) {
       walker.angle += (Math.random() - 0.5) * 1.65;
@@ -1607,45 +1704,76 @@ function drawPawsFrame(ctx, w, h, dtMs) {
     } else {
       walker.angle += (Math.random() - 0.5) * 0.22;
     }
+
     const stride = walker.size * 1.85;
     const lateral = walker.side * (walker.size * 0.55);
+    const perpX = -Math.sin(walker.angle) * lateral;
+    const perpY = Math.cos(walker.angle) * lateral;
+
     walker.x += Math.cos(walker.angle) * stride;
     walker.y += Math.sin(walker.angle) * stride;
     walker.side *= -1;
+
     const margin = 36;
     if (walker.x < margin) { walker.x = margin; walker.angle = (Math.random() - 0.5) * 1.2; }
     if (walker.x > w - margin) { walker.x = w - margin; walker.angle = Math.PI + (Math.random() - 0.5) * 1.2; }
     if (walker.y < margin) { walker.y = margin; walker.angle = Math.PI * 0.5 + (Math.random() - 0.5) * 1.2; }
     if (walker.y > h - margin) { walker.y = h - margin; walker.angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.2; }
-    nxPawPrints.push({ x: walker.x - Math.sin(walker.angle) * lateral, y: walker.y + Math.cos(walker.angle) * lateral, angle: walker.angle + (Math.random() - 0.5) * 0.14, size: walker.size, tone: walker.tone, alpha: 0.92 });
+
+    nxPawPrints.push({
+      x: walker.x + perpX,
+      y: walker.y + perpY,
+      angle: walker.angle + (Math.random() - 0.5) * 0.14,
+      size: walker.size,
+      tone: walker.tone,
+      alpha: 0.92
+    });
+
     if (nxPawPrints.length > 36) nxPawPrints.shift();
   }
+
   for (let i = nxPawPrints.length - 1; i >= 0; i--) {
     const p = nxPawPrints[i];
     p.alpha -= dtMs * 0.00014;
-    if (p.alpha <= 0.02) { nxPawPrints.splice(i, 1); continue; }
+    if (p.alpha <= 0.02) {
+      nxPawPrints.splice(i, 1);
+      continue;
+    }
     drawPawShape(ctx, p);
   }
 }
 
 function drawMatrixFrame(ctx, w, h, theme) {
   const palette = MATRIX_THEME_PALETTE[theme];
-  const fontSize = 14, trailLen = 14;
+  const fontSize = 14;
+  const trailLen = 14;
+
   ctx.clearRect(0, 0, w, h);
   ctx.font = `${fontSize}px ui-monospace, Consolas, monospace`;
   const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-=<>?/";
+
   for (let i = 0; i < nxMatrixDrops.length; i++) {
-    const headRow = nxMatrixDrops[i], x = i * 16;
+    const headRow = nxMatrixDrops[i];
+    const x = i * 16;
+
     for (let t = 0; t < trailLen; t++) {
-      const row = Math.floor(headRow) - t, y = row * fontSize;
+      const row = Math.floor(headRow) - t;
+      const y = row * fontSize;
       if (y < -fontSize || y > h + fontSize) continue;
+
       const ch = glyphs.charAt((i * 13 + row * 7 + Math.floor(headRow * 0.25)) % glyphs.length);
-      if (t === 0) ctx.fillStyle = palette.head;
-      else if (t < 5) ctx.fillStyle = palette.body;
-      else { ctx.globalAlpha = Math.max(0.12, 1 - t / trailLen); ctx.fillStyle = palette.tail; }
+      if (t === 0) {
+        ctx.fillStyle = palette.head;
+      } else if (t < 5) {
+        ctx.fillStyle = palette.body;
+      } else {
+        ctx.globalAlpha = Math.max(0.12, 1 - t / trailLen);
+        ctx.fillStyle = palette.tail;
+      }
       ctx.fillText(ch, x, y);
       ctx.globalAlpha = 1;
     }
+
     if (headRow * fontSize > h + trailLen * fontSize && Math.random() > 0.965) {
       nxMatrixDrops[i] = Math.random() * -25;
       nxMatrixSpeeds[i] = 0.35 + Math.random() * 0.55;
@@ -1658,163 +1786,289 @@ function drawMatrixFrame(ctx, w, h, theme) {
 function drawDewFrame(ctx, w, h, theme) {
   const palette = DEW_THEME_PALETTE[theme];
   ctx.clearRect(0, 0, w, h);
+
   const targetCount = Math.min(92, Math.max(48, Math.floor((w * h) / 22000)));
-  while (nxDewDrops.length < targetCount) nxDewDrops.push(makeFreshDewDrop(w, h, true));
-  if (nxDewStreaks.length > 36) nxDewStreaks.splice(0, nxDewStreaks.length - 36);
+  while (nxDewDrops.length < targetCount) {
+    nxDewDrops.push(makeFreshDewDrop(w, h, true));
+  }
+
+  if (nxDewStreaks.length > 36) {
+    nxDewStreaks.splice(0, nxDewStreaks.length - 36);
+  }
   for (let i = nxDewStreaks.length - 1; i >= 0; i--) {
     const s = nxDewStreaks[i];
     const grad = ctx.createLinearGradient(s.x, s.yStart, s.x, s.yEnd);
     grad.addColorStop(0, "rgba(148, 163, 184, 0)");
     grad.addColorStop(0.82, palette.trail);
     grad.addColorStop(1, palette.rimLight);
-    ctx.beginPath(); ctx.strokeStyle = grad; ctx.lineWidth = s.width; ctx.lineCap = "round"; ctx.globalAlpha = s.alpha;
-    ctx.moveTo(s.x, s.yStart); ctx.lineTo(s.x, s.yEnd); ctx.stroke();
-    if (!s.active) { s.alpha -= 0.004; if (s.alpha <= 0.02) nxDewStreaks.splice(i, 1); }
+
+    ctx.beginPath();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = s.width;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = s.alpha;
+    ctx.moveTo(s.x, s.yStart);
+    ctx.lineTo(s.x, s.yEnd);
+    ctx.stroke();
+
+    if (!s.active) {
+      s.alpha -= 0.004;
+      if (s.alpha <= 0.02) nxDewStreaks.splice(i, 1);
+    }
   }
   ctx.globalAlpha = 1;
+
   for (let i = 0; i < nxDewDrops.length; i++) {
     const d = nxDewDrops[i];
-    if (!d) { nxDewDrops[i] = makeFreshDewDrop(w, h, true); continue; }
-    d.wobble += 0.012; d.life -= 1;
-    if (!d.sliding && d.life <= 0) { if (d.streak) d.streak.active = false; nxDewDrops[i] = makeFreshDewDrop(w, h, Math.random() < 0.5); continue; }
-    if (!d.sliding && d.r >= 5.6 && Math.random() < d.slideChance) {
-      d.sliding = true; d.vy = 0.25 + d.r * 0.05;
-      d.streak = { x: d.x, yStart: d.y, yEnd: d.y, width: Math.max(1.1, d.r * 0.34), alpha: 0.44, active: true };
-      nxDewStreaks.push(d.streak);
+    if (!d) {
+      nxDewDrops[i] = makeFreshDewDrop(w, h, true);
+      continue;
     }
+
+    d.wobble += 0.012;
+    d.life -= 1;
+
+    if (!d.sliding && d.life <= 0) {
+      if (d.streak) d.streak.active = false;
+      nxDewDrops[i] = makeFreshDewDrop(w, h, Math.random() < 0.5);
+      continue;
+    }
+
+    if (!d.sliding && d.r >= 5.6 && Math.random() < d.slideChance) {
+      d.sliding = true;
+      d.vy = 0.24 + Math.random() * 0.28;
+      const streak = {
+        x: d.x,
+        yStart: d.y,
+        yEnd: d.y,
+        width: Math.max(0.8, d.r * 0.2),
+        alpha: 0.36,
+        active: true
+      };
+      d.streak = streak;
+      nxDewStreaks.push(streak);
+    }
+
     if (d.sliding) {
-      d.vy = Math.min(2.2, d.vy + 0.006); d.vx = Math.sin(d.wobble) * 0.14; d.x += d.vx; d.y += d.vy;
-      if (d.streak) { d.streak.x = d.x; d.streak.yEnd = d.y; if (d.streak.yEnd - d.streak.yStart > 165) d.streak.yStart += d.vy * 0.52; }
-      if (d.y > h + 30) { if (d.streak) d.streak.active = false; nxDewDrops[i] = makeFreshDewDrop(w, h, true); continue; }
-    } else { d.x += Math.sin(d.wobble) * 0.025; }
-    const rx = d.r * (d.sliding ? 0.94 : 1), ry = d.r * (d.sliding ? 1.16 : 1);
-    ctx.save(); ctx.globalAlpha = d.alpha;
-    ctx.beginPath(); ctx.ellipse(d.x + d.r * 0.18, d.y + d.r * 0.22, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = palette.rimShadow; ctx.fill();
-    const bodyGrad = ctx.createRadialGradient(d.x - d.r * 0.32, d.y - d.r * 0.36, d.r * 0.12, d.x, d.y, Math.max(rx, ry));
-    bodyGrad.addColorStop(0, palette.specular); bodyGrad.addColorStop(0.28, palette.glassFill); bodyGrad.addColorStop(0.76, palette.caustic); bodyGrad.addColorStop(1, palette.rimLight);
-    ctx.beginPath(); ctx.ellipse(d.x, d.y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = bodyGrad; ctx.fill();
-    ctx.lineWidth = Math.max(0.7, d.r * 0.12); ctx.strokeStyle = palette.rimLight; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(d.x - d.r * 0.34, d.y - d.r * 0.34, Math.max(0.55, d.r * 0.24), Math.max(0.4, d.r * 0.14), -0.65, 0, Math.PI * 2);
-    ctx.fillStyle = palette.specular; ctx.fill(); ctx.restore();
+      d.vy = Math.min(1.4, d.vy + 0.009 * (d.r / 5.5));
+      d.vx = Math.sin(d.wobble) * 0.14;
+      d.y += d.vy;
+      d.x += d.vx;
+
+      if (d.streak) {
+        d.streak.yEnd = d.y;
+        d.streak.x += (d.x - d.streak.x) * 0.1;
+        if (d.y - d.streak.yStart > 220) {
+          d.streak.yStart += d.vy * 0.72;
+        }
+      }
+
+      for (let j = 0; j < nxDewDrops.length; j++) {
+        if (i === j) continue;
+        const other = nxDewDrops[j];
+        if (!other) continue;
+        const dist = Math.hypot(other.x - d.x, other.y - d.y);
+        if (dist < d.r + other.r * 0.65 && d.r < 10.5) {
+          d.r = Math.min(10.5, Math.sqrt(d.r * d.r + other.r * other.r * 0.35));
+          d.vy = Math.min(1.6, d.vy + 0.08);
+          if (other.streak) other.streak.active = false;
+          nxDewDrops[j] = makeFreshDewDrop(w, h, true);
+        }
+      }
+
+      if (d.y > h + 24) {
+        if (d.streak) d.streak.active = false;
+        nxDewDrops[i] = makeFreshDewDrop(w, h, true);
+        continue;
+      }
+    }
+
+    const stretchY = d.sliding ? Math.min(1.24, 1 + d.vy * 0.07) : 1;
+    const stretchX = d.sliding ? Math.max(0.88, 1 - d.vy * 0.03) : 1;
+
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.scale(stretchX, stretchY);
+    ctx.globalAlpha = d.alpha;
+
+    const domeGrad = ctx.createRadialGradient(
+      -d.r * 0.35,
+      -d.r * 0.35,
+      d.r * 0.1,
+      d.r * 0.15,
+      d.r * 0.15,
+      d.r * 1.05
+    );
+    domeGrad.addColorStop(0, "rgba(255, 255, 255, 0.03)");
+    domeGrad.addColorStop(0.58, palette.glassFill);
+    domeGrad.addColorStop(0.92, palette.rimShadow);
+    domeGrad.addColorStop(1, "rgba(2, 6, 23, 0)");
+
+    ctx.beginPath();
+    ctx.fillStyle = domeGrad;
+    ctx.arc(0, 0, d.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.strokeStyle = palette.rimLight;
+    ctx.lineWidth = Math.max(0.65, d.r * 0.12);
+    ctx.arc(0, 0, d.r - 0.3, Math.PI * 0.95, Math.PI * 1.85);
+    ctx.stroke();
+
+    if (d.r >= 3.2) {
+      ctx.beginPath();
+      ctx.strokeStyle = palette.caustic;
+      ctx.lineWidth = Math.max(0.6, d.r * 0.14);
+      ctx.arc(0, d.r * 0.1, d.r * 0.62, Math.PI * 0.18, Math.PI * 0.82);
+      ctx.stroke();
+    }
+
+    if (d.r >= 2.5) {
+      ctx.beginPath();
+      ctx.fillStyle = palette.specular;
+      ctx.globalAlpha = Math.min(0.92, d.alpha * 0.95);
+      ctx.arc(-d.r * 0.36, -d.r * 0.38, Math.max(0.65, d.r * 0.14), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 }
 
-function renderAmbientLoop(now) {
+function drawAmbientFrame(now = performance.now()) {
   const effective = getEffectiveAmbientMode();
-  if (effective === "off") { nxAmbientRaf = null; return; }
-  const dtMs = nxLastFrameAt ? Math.min(80, Math.max(16, now - nxLastFrameAt)) : 16;
-  const elapsed = now - nxLastFrameAt;
-  const minInterval = effective === "paws" ? 95 : effective === "dew" ? 50 : 62;
-  if (!nxLastFrameAt || elapsed >= minInterval) {
-    nxLastFrameAt = now;
-    if (nxAmbientCanvas && nxAmbientCtx) {
-      const theme = getActiveAmbientTheme();
-      if (effective === "paws") drawPawsFrame(nxAmbientCtx, nxAmbientCanvas.width, nxAmbientCanvas.height, dtMs);
-      else if (effective === "dew") drawDewFrame(nxAmbientCtx, nxAmbientCanvas.width, nxAmbientCanvas.height, theme);
-      else drawMatrixFrame(nxAmbientCtx, nxAmbientCanvas.width, nxAmbientCanvas.height, theme);
-    }
+  if (effective === "off" || !nxAmbientCtx || !nxAmbientCanvas) {
+    nxAmbientRaf = null;
+    return;
   }
-  nxAmbientRaf = requestAnimationFrame(renderAmbientLoop);
+
+  const dtMs = nxLastFrameAt ? Math.min(100, Math.max(16, now - nxLastFrameAt)) : 16;
+  nxLastFrameAt = now;
+
+  const theme = getActiveAmbientTheme();
+  const w = nxAmbientCanvas.width;
+  const h = nxAmbientCanvas.height;
+
+  if (effective === "paws") drawPawsFrame(nxAmbientCtx, w, h, dtMs);
+  else if (effective === "dew") drawDewFrame(nxAmbientCtx, w, h, theme);
+  else drawMatrixFrame(nxAmbientCtx, w, h, theme);
+
+  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
 }
 
 function setAmbientMode(mode, notify = false) {
-  const next = mode === "off" || mode === "dew" ? mode : "matrix";
-  nxAmbientMode = next;
-  localStorage.setItem(NX_AMBIENT_KEY, next);
-  localStorage.setItem(NX_MATRIX_LEGACY_KEY, next === "off" ? "false" : "true");
+  const valid = mode === "off" || mode === "matrix" || mode === "dew" ? mode : "off";
+  nxAmbientMode = valid;
+  localStorage.setItem(NX_AMBIENT_KEY, valid);
+  localStorage.setItem(NX_MATRIX_LEGACY_KEY, String(valid === "matrix"));
+
   ensureAmbientCanvas();
   applyAmbientThemeStyle();
-  if (nxAmbientRaf) { cancelAnimationFrame(nxAmbientRaf); nxAmbientRaf = null; }
-  nxLastFrameAt = 0;
-  if (getEffectiveAmbientMode() !== "off") nxAmbientRaf = requestAnimationFrame(renderAmbientLoop);
-  else if (nxAmbientCtx && nxAmbientCanvas) nxAmbientCtx.clearRect(0, 0, nxAmbientCanvas.width, nxAmbientCanvas.height);
-  updateAmbientButtonUI();
-  if (notify && typeof showNxToast === "function") {
-    if (isStitchThemeActive() && next !== "off") showNxToast("Mode Stitch Paws aktif di tema Stitch! 🐾", "🐾");
-    else {
-      const labels = { matrix: "Matrix Rain aktif", dew: "Embun Kaca aktif", off: "Ambient latar dimatikan" };
-      showNxToast(labels[next], next === "off" ? "💤" : "✨");
-    }
+  updateAmbientSwitcherUI();
+
+  if (nxAmbientRaf) {
+    cancelAnimationFrame(nxAmbientRaf);
+    nxAmbientRaf = null;
   }
-}
+  nxLastFrameAt = 0;
 
-function cycleAmbientMode() {
-  const order = ["matrix", "dew", "off"];
-  setAmbientMode(order[(order.indexOf(nxAmbientMode) + 1) % order.length], true);
-}
-
-function updateAmbientButtonUI() {
-  const btn = document.getElementById("nx-ambient-toggle-btn");
-  if (!btn) return;
   const effective = getEffectiveAmbientMode();
-  const map = { matrix: { icon: "fa-terminal", text: "Matrix" }, dew: { icon: "fa-droplet", text: "Embun" }, paws: { icon: "fa-paw", text: "Paws" }, off: { icon: "fa-eye-slash", text: "Off" } };
-  const cur = map[effective] || map.matrix;
-  btn.innerHTML = `<i class="fa-solid ${cur.icon}"></i> <span>${cur.text}</span>`;
-  btn.style.opacity = effective === "off" ? "0.65" : "1";
+  if (effective === "off") {
+    if (nxAmbientCtx && nxAmbientCanvas) {
+      nxAmbientCtx.clearRect(0, 0, nxAmbientCanvas.width, nxAmbientCanvas.height);
+    }
+    if (notify && typeof showNxToast === "function") showNxToast("Animasi latar: OFF", "🚫");
+    return;
+  }
+
+  if (effective === "paws") {
+    initPawWalker(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    if (notify && typeof showNxToast === "function") showNxToast("Tema Stitch: Jejak kaki aktif", "🐾");
+  } else if (effective === "dew") {
+    seedDewDrops(nxAmbientCanvas.width, nxAmbientCanvas.height);
+    if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Tetesan Embun", "💧");
+  } else {
+    seedMatrixDrops(nxAmbientCanvas.width);
+    if (notify && typeof showNxToast === "function") showNxToast("Mode latar: Hujan Matrix", "🌧️");
+  }
+
+  nxAmbientRaf = requestAnimationFrame(drawAmbientFrame);
 }
 
-function ensureAmbientButton() {
-  if (document.getElementById("nx-ambient-toggle-btn")) { updateAmbientButtonUI(); return; }
-  const settingBtn = document.getElementById("settingBtn");
-  const bar = settingBtn ? settingBtn.parentElement : null;
-  if (!bar) return;
-  const btn = document.createElement("button");
-  btn.type = "button"; btn.id = "nx-ambient-toggle-btn"; btn.className = "btn-action";
-  btn.title = "Ganti efek latar (Matrix / Embun / Off)"; btn.onclick = cycleAmbientMode;
-  bar.insertBefore(btn, settingBtn);
-  updateAmbientButtonUI();
+function updateAmbientSwitcherUI() {
+  const wrap = document.getElementById("nx-ambient-switcher");
+  if (!wrap) return;
+  const effective = getEffectiveAmbientMode();
+  wrap.querySelectorAll("[data-ambient-mode]").forEach((btn) => {
+    const mode = btn.getAttribute("data-ambient-mode");
+    const active = effective === "paws" ? mode === "dew" : mode === effective;
+    btn.classList.toggle("active", active);
+    btn.style.opacity = active ? "1" : "0.55";
+    btn.style.borderColor = active ? "rgba(56, 189, 248, 0.75)" : "rgba(148, 163, 184, 0.25)";
+    btn.style.background = active ? "rgba(15, 23, 42, 0.85)" : "transparent";
+  });
+}
+
+function ensureAmbientSwitcherUI() {
+  const bar = document.querySelector(".enterprise-status-bar");
+  if (!bar || document.getElementById("nx-ambient-switcher")) return;
+
+  const wrap = document.createElement("div");
+  wrap.id = "nx-ambient-switcher";
+  wrap.setAttribute("role", "group");
+  wrap.setAttribute("aria-label", "Mode animasi latar");
+  wrap.style.cssText = [
+    "display:inline-flex",
+    "align-items:center",
+    "gap:2px",
+    "padding:2px",
+    "border-radius:8px",
+    "border:1px solid rgba(148,163,184,0.28)",
+    "background:rgba(2,6,23,0.45)"
+  ].join(";");
+
+  const items = [
+    { mode: "off", icon: "fa-ban", title: "Nonaktif" },
+    { mode: "matrix", icon: "fa-terminal", title: "Hujan Matrix" },
+    { mode: "dew", icon: "fa-droplet", title: "Tetesan Embun / Jejak Stitch" }
+  ];
+
+  items.forEach(({ mode, icon, title }) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-action";
+    btn.setAttribute("data-ambient-mode", mode);
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+    btn.style.cssText = "padding:5px 8px;min-width:30px;justify-content:center;";
+    btn.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+    btn.onclick = () => setAmbientMode(mode, true);
+    wrap.appendChild(btn);
+  });
+
+  bar.appendChild(wrap);
+  updateAmbientSwitcherUI();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  ensureAmbientButton();
+  ensureAmbientSwitcherUI();
   setAmbientMode(getAmbientMode(), false);
-  const observer = new MutationObserver(() => {
-    ensureAmbientButton();
-    applyAmbientThemeStyle();
-    if (nxAmbientRaf) { cancelAnimationFrame(nxAmbientRaf); nxAmbientRaf = null; }
-    nxLastFrameAt = 0;
-    if (getEffectiveAmbientMode() !== "off") nxAmbientRaf = requestAnimationFrame(renderAmbientLoop);
-    else if (nxAmbientCtx && nxAmbientCanvas) nxAmbientCtx.clearRect(0, 0, nxAmbientCanvas.width, nxAmbientCanvas.height);
-    updateAmbientButtonUI();
+  renderGasCycleMetaUI();
+
+  const themeObserver = new MutationObserver(() => {
+    setAmbientMode(nxAmbientMode, false);
   });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-});
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"]
+  });
 
-// ==========================================
-// ⌨️ SHORTCUT KEYBOARD
-// ==========================================
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    closeDeveloperModal();
-    closeCustomAlert();
-    if (typeof tutupModalGas === "function" && !needsDay26GasLock()) tutupModalGas();
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-    const submitBtn = document.getElementById("submitBtn");
-    if (submitBtn && !submitBtn.disabled) processData();
+  const mascot = document.getElementById("stitchMascotFloat");
+  if (mascot) {
+    mascot.addEventListener("click", () => {
+      if (mascot.classList.contains("is-dragging")) return;
+      nxOhanaIdx = (nxOhanaIdx + 1) % OHANA_QUOTES.length;
+      if (typeof showNxToast === "function") showNxToast(OHANA_QUOTES[nxOhanaIdx], "🐾");
+    });
   }
 });
-
-// ==========================================
-// 🔌 MULTI-TAB & OFFLINE SYNC
-// ==========================================
-window.addEventListener("storage", (e) => {
-  if (e.key === "gudang_total_alltime") renderCumulativeCounter();
-  if (e.key === "gudang_last_sync") updateLastSyncDisplay(e.newValue);
-  if (e.key === "gudang_theme") setTheme(e.newValue || "dark");
-  if (e.key === NX_AMBIENT_KEY) setAmbientMode(e.newValue || "matrix", false);
-  if (e.key === "gudang_active_operator") syncOperatorLoginModalState();
-  if (e.key === GAS_STORAGE_KEYS.URL || e.key === GAS_STORAGE_KEYS.LOCKED_FOR_CYCLE || e.key === GAS_DATE_UNLOCKED_KEY) {
-    renderGasCycleMetaUI();
-  }
-});
-
-function updateNetworkStatus() {
-  const statusEl = document.getElementById("net-status-text");
-  if (!statusEl) return;
-  if (navigator.onLine) { statusEl.innerText = "Online"; statusEl.style.color = "#22c55e"; }
-  else { statusEl.innerText = "Offline"; statusEl.style.color = "#ef4444"; }
-}
-window.addEventListener("online", updateNetworkStatus);
-window.addEventListener("offline", updateNetworkStatus);
-document.addEventListener("DOMContentLoaded", updateNetworkStatus);
