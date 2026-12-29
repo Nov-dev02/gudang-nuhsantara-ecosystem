@@ -180,9 +180,9 @@ let currentDownloadUrl = "";
 const SCRIPT_URL_REKAPAN = "https://script.google.com/macros/s/AKfycbzLud58sY-o4azbshEww7-JSXCLoZ2sbmALaS2z6aRhmT-Q_vvXCzlDn4NqzBCedZpS/exec";
 
 // ==========================================
-// 🎨 SCRIPT PENGATUR TEMA DARK / LIGHT / STITCH
+// 🎨 SCRIPT PENGATUR TEMA DARK / LIGHT / STITCH / GLASS
 // ==========================================
-const THEME_ORDER = ["dark", "light", "stitch"];
+const THEME_ORDER = ["dark", "light", "stitch", "glass"];
 
 function setTheme(theme) {
   const validTheme = THEME_ORDER.includes(theme) ? theme : "dark";
@@ -208,6 +208,9 @@ function updateThemeButtonUI(theme) {
   } else if (theme === "stitch") {
     if (labelEl) labelEl.textContent = "Stitch";
     if (thumbEl) { thumbEl.style.transform = "translateX(44px)"; thumbEl.style.background = "#fb7185"; thumbEl.innerHTML = '<i class="fa-solid fa-paw" style="font-size: 11px; color: #ffffff;"></i>'; }
+  } else if (theme === "glass") {
+    if (labelEl) labelEl.textContent = "Glass";
+    if (thumbEl) { thumbEl.style.transform = "translateX(66px)"; thumbEl.style.background = "linear-gradient(135deg, #38bdf8, #a855f7)"; thumbEl.innerHTML = '<i class="fa-solid fa-gem" style="font-size: 10.5px; color: #ffffff;"></i>'; }
   } else {
     if (labelEl) labelEl.textContent = "Dark";
     if (thumbEl) { thumbEl.style.transform = "translateX(0px)"; thumbEl.style.background = "#38bdf8"; thumbEl.innerHTML = '<i class="fa-solid fa-moon" style="font-size: 11px; color: #070b14;"></i>'; }
@@ -1377,6 +1380,14 @@ const MATRIX_THEME_PALETTE = {
     opacity: "0.32",
     blend: "screen",
     mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
+  },
+  glass: {
+    tail: "rgba(56, 189, 248, 0.45)",
+    body: "rgba(168, 85, 247, 0.82)",
+    head: "rgba(240, 249, 255, 0.98)",
+    opacity: "0.32",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 74% 46% at 50% 56%, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.76) 62%, rgba(0,0,0,1) 100%)"
   }
 };
 
@@ -1405,6 +1416,15 @@ const DEW_THEME_PALETTE = {
     highlight: "rgba(255, 255, 255, 0.92)",
     trail: "rgba(186, 230, 253, 0.24)",
     opacity: "0.72",
+    blend: "screen",
+    mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
+  },
+  glass: {
+    rim: "rgba(224, 242, 254, 0.62)",
+    fill: "rgba(168, 85, 247, 0.14)",
+    highlight: "rgba(255, 255, 255, 0.95)",
+    trail: "rgba(186, 230, 253, 0.26)",
+    opacity: "0.78",
     blend: "screen",
     mask: "radial-gradient(ellipse 78% 52% at 50% 55%, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.85) 68%, rgba(0,0,0,1) 100%)"
   }
