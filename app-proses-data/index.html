@@ -2134,16 +2134,18 @@
       }).catch(() => {});
     }
 
-    function removePresence(customName) {
-      const name = String(customName || bacaNamaOperatorAktif() || "").trim();
-      const key = name ? getStaffKey(name) : (localStorage.getItem(LAST_KEY_STORAGE) || "").trim();
-      if (!key) return;
-      const url = `${PRESENCE_BASE}/${encodeURIComponent(key)}.json?x-http-method-override=DELETE`;
-      if (navigator.sendBeacon) {
-        try { navigator.sendBeacon(url, new Blob([JSON.stringify(null)], { type: "application/json" })); } catch (e) {}
-      }
-      fetch(`${PRESENCE_BASE}/${encodeURIComponent(key)}.json`, { method: "DELETE", keepalive: true }).catch(() => {});
-    }
+   function removePresence(customName) {
+  const name = String(customName || bacaNamaOperatorAktif() || "").trim();
+  const key = name ? getStaffKey(name) : (localStorage.getItem(LAST_KEY_STORAGE) || "").trim();
+  if (!key) return;
+
+  const targetUrl = `${PRESENCE_BASE}/${encodeURIComponent(key)}.json`;
+  fetch(targetUrl, {
+    method: "DELETE",
+    keepalive: true,
+    cache: "no-store"
+  }).catch(() => {});
+}
 
     window.syncProsesDataPresence = pushPresence;
     window.removeProsesDataPresence = removePresence;
