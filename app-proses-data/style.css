@@ -302,7 +302,6 @@ textarea {
 textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15); }
 [data-theme="stitch"] textarea:focus { border-color: #fb7185; box-shadow: 0 0 0 4px rgba(251, 113, 133, 0.2); }
 
-/* KUNCI POSISI & UKURAN TOMBOL EXECUTE BIAR TIDAK GESER SAAT LOG JALAN */
 .btn-process-glow {
   position: relative !important;
   display: flex !important;
@@ -420,7 +419,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   50% { opacity: 1; }
 }
 
-/* ===== TERMUX ROOT@NOVAN LOG (KOTAK SCROLL ALA TEXTAREA, SEMUA TEMA) ===== */
 #log {
   margin-top: 8px;
   margin-bottom: 14px;
@@ -470,7 +468,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 #log .termux-log-block { flex-shrink: 0; }
 #logText { text-align: left !important; display: block; color: #4ade80 !important; }
 
-/* ===== DASHBOARD ANALYTICS PANEL (POINT 1) ===== */
 .analytics-card {
   margin-top: 4px;
   margin-bottom: 18px;
@@ -559,7 +556,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   .analytics-main-grid { grid-template-columns: 1fr; }
 }
 
-/* ===== 2-COLUMN HACKER SUMMARY (MODAL SUKSES, TEMBUS SEMUA TEMA) ===== */
 .termux-dual-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -877,7 +873,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 .glass-modal-footer { padding: 12px 20px !important; background: rgba(15, 23, 42, 0.85) !important; border-top: 1px solid rgba(255, 255, 255, 0.08) !important; display: flex !important; justify-content: flex-end !important; }
 .btn-action-close { background: #334155 !important; color: #f8fafc !important; border: none !important; padding: 8px 18px !important; border-radius: 8px !important; cursor: pointer !important; font-size: 13px !important; font-weight: 600 !important; }
 
-/* ===== KUNCI HEADER NX-ENGINE DI ATAS (HANYA LOG YANG SCROLL) ===== */
 .tui-grid,
 .tui-box {
   min-height: 0 !important;
@@ -893,7 +888,6 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   overflow-x: hidden !important;
 }
 
-/* ===== MODAL SUKSES 2 BLOK ALA HACKER (TEMBUS SEMUA TEMA) ===== */
 #customAlertBox,
 [data-theme="light"] #customAlertBox,
 [data-theme="stitch"] #customAlertBox {
@@ -908,38 +902,38 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 }
 
 /* =========================================================================
-   ✨ TEMA 4: GLASSMORPHISM — FRAMED (MIRIP VIDEO REFERENSI)
-   Tembus di Portal (#tap-to-enter-gate), Init Loading (#boot-screen), & Utama
+   ✨ TEMA 4: GLASSMORPHISM — FIXED STACKING & SHARP GREEN/ORANGE GLOW
    ========================================================================= */
 [data-theme="glass"] {
   --bg-gradient: linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%);
-  --card-bg: rgba(255, 255, 255, 0.08);
-  --card-border: rgba(255, 255, 255, 0.24);
+  --card-bg: rgba(10, 18, 32, 0.78);
+  --card-border: rgba(255, 255, 255, 0.22);
   --text-color: #f8fafc;
   --text-desc: #cbd5e1;
-  --textarea-bg: rgba(15, 23, 42, 0.40);
+  --textarea-bg: rgba(6, 12, 22, 0.74);
   --textarea-color: #f8fafc;
-  --textarea-border: rgba(255, 255, 255, 0.25);
-  --status-bar-bg: rgba(255, 255, 255, 0.08);
-  --fade-box-bg: rgba(255, 255, 255, 0.09);
-  --log-bg: rgba(15, 23, 42, 0.44);
+  --textarea-border: rgba(255, 255, 255, 0.24);
+  --status-bar-bg: rgba(10, 18, 32, 0.74);
+  --fade-box-bg: rgba(10, 18, 32, 0.76);
+  --log-bg: rgba(6, 12, 22, 0.86);
   --accent-primary: #38bdf8;
   --accent-secondary: #a855f7;
   --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-bg-strong: rgba(255, 255, 255, 0.14);
-  --glass-bg-deep: rgba(15, 23, 42, 0.38);
-  --glass-border: rgba(255, 255, 255, 0.26);
+  --glass-bg: rgba(8, 15, 28, 0.82);
+  --glass-bg-strong: rgba(15, 26, 46, 0.88);
+  --glass-bg-deep: rgba(5, 10, 19, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.24);
   --glass-border-soft: rgba(255, 255, 255, 0.14);
-  --glass-blur: blur(22px) saturate(165%);
-  --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  --glass-blur: blur(12px) saturate(135%);
+  --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 [data-theme="glass"] body {
-  background: radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.28), transparent 36%),
-              radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.30), transparent 38%),
-              linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%) !important;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.36), transparent 40%),
+    radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.38), transparent 42%),
+    linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%) !important;
   background-attachment: fixed !important;
   position: relative;
   min-height: 100vh;
@@ -952,8 +946,8 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   border-radius: 999px;
   pointer-events: none;
   z-index: 0;
-  filter: blur(70px);
-  opacity: 0.92;
+  filter: blur(44px) !important;
+  opacity: 0.72 !important;
   will-change: transform;
 }
 
@@ -985,6 +979,39 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   100% { transform: translate3d(-26px, -22px, 0) scale(1.09); }
 }
 
+/* Cegah #tap-to-enter-gate dan #boot-screen menumpuk/tembus */
+[data-theme="glass"] #tap-to-enter-gate,
+[data-theme="glass"] #boot-screen,
+[data-theme="glass"] .tui-engine-boot {
+  background: rgba(4, 9, 17, 0.72) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme="glass"] #tap-to-enter-gate:not([style*="display: none"]) ~ #boot-screen {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+[data-theme="glass"] .tui-frame::after {
+  display: none !important;
+}
+
+[data-theme="glass"] #tap-to-enter-gate .tui-frame,
+[data-theme="glass"] #boot-screen .tui-frame {
+  width: min(1040px, calc(100vw - 48px)) !important;
+  max-width: 1040px !important;
+  max-height: calc(100vh - 56px) !important;
+  margin: auto !important;
+  border-radius: 24px !important;
+  background: var(--glass-bg) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+
 [data-theme="glass"] .container {
   width: min(1120px, calc(100% - 48px)) !important;
   max-width: 1120px !important;
@@ -1008,28 +1035,12 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
     padding: 16px 14px 24px 14px !important;
     border-radius: 20px !important;
   }
-}
-
-[data-theme="glass"] #tap-to-enter-gate,
-[data-theme="glass"] #boot-screen,
-[data-theme="glass"] .tui-engine-boot {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-[data-theme="glass"] #tap-to-enter-gate .tui-frame,
-[data-theme="glass"] #boot-screen .tui-frame {
-  width: min(1040px, calc(100vw - 48px)) !important;
-  max-width: 1040px !important;
-  max-height: calc(100vh - 56px) !important;
-  margin: auto !important;
-  border-radius: 24px !important;
-  background: var(--glass-bg) !important;
-  backdrop-filter: var(--glass-blur) !important;
-  -webkit-backdrop-filter: var(--glass-blur) !important;
-  border: 1px solid var(--glass-border) !important;
-  box-shadow: var(--glass-shadow) !important;
+  [data-theme="glass"] #tap-to-enter-gate .tui-frame,
+  [data-theme="glass"] #boot-screen .tui-frame {
+    width: calc(100vw - 20px) !important;
+    max-height: calc(100vh - 24px) !important;
+    border-radius: 18px !important;
+  }
 }
 
 [data-theme="glass"] .container > div:first-child,
@@ -1048,12 +1059,12 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="glass"] .tui-active-bar,
 [data-theme="glass"] .tui-portal-input-wrap,
 [data-theme="glass"] .tui-spinner-readout {
-  background: rgba(255, 255, 255, 0.06) !important;
+  background: rgba(6, 12, 22, 0.72) !important;
   background-image: none !important;
-  backdrop-filter: blur(14px) saturate(145%) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+  backdrop-filter: blur(8px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(125%) !important;
   border: 1px solid var(--glass-border-soft) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
 }
 
 [data-theme="glass"] .analytics-header,
@@ -1066,21 +1077,21 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="glass"] textarea,
 [data-theme="glass"] #log {
   background: var(--glass-bg-deep) !important;
-  backdrop-filter: var(--glass-blur) !important;
-  -webkit-backdrop-filter: var(--glass-blur) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
   border: 1px solid var(--glass-border) !important;
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.22), var(--glass-shadow) !important;
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.35) !important;
 }
 
 [data-theme="glass"] .btn-action,
 [data-theme="glass"] .tui-btn,
 [data-theme="glass"] #init-btn.tui-btn {
   background: var(--glass-bg-strong) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
   border: 1px solid var(--glass-border) !important;
   color: #f8fafc !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
 [data-theme="glass"] .btn-action:hover,
@@ -1100,11 +1111,11 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="glass"] #nx-panel-step,
 [data-theme="glass"] #nxCustomSecurityModal > div,
 [data-theme="glass"] #nx-hacker-popup {
-  background: rgba(15, 23, 42, 0.46) !important;
-  backdrop-filter: blur(24px) saturate(175%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(175%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  background: rgba(8, 15, 28, 0.88) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
 [data-theme="glass"] #customAlertModal,
@@ -1114,7 +1125,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 [data-theme="glass"] #modal-gas-config,
 [data-theme="glass"] #modal-nx-admin,
 [data-theme="glass"] #nxCustomSecurityModal {
-  background: rgba(7, 11, 24, 0.42) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  background: rgba(5, 9, 18, 0.68) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
 }
