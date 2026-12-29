@@ -587,7 +587,7 @@ async function processData() {
     const result = await response.text();
     const res = JSON.parse(result);
 
-    if (res.status === "success") {
+    if (res.success === true && res.status === "success") {
       if (typeof hideHackerPopupAfter === "function") hideHackerPopupAfter(2500);
 
       await new Promise(resolve => setTimeout(resolve, 400));
@@ -605,10 +605,14 @@ async function processData() {
       textarea.value = "";
       if (rowCounter) rowCounter.innerHTML = `<i class="fa-solid fa-chart-bar" style="margin-right: 5px; color: #38bdf8;"></i> 0 baris data`;
 
-      playSuccessSound();
-      addCumulativeTotal(messageLines.length);
+      const processedTotal = typeof res.processedCount === "number"
+        ? res.processedCount
+        : messageLines.length;
 
-      recordAnalyticsData(messageLines.length, res.skuStats, channelCounts);
+      playSuccessSound();
+      addCumulativeTotal(processedTotal);
+
+      recordAnalyticsData(processedTotal, res.skuStats, channelCounts);
 
       currentDownloadUrl = res.downloadUrl || res.fileUrl || res.spreadsheetUrl || "";
       window.globalServerResponse = res;
@@ -645,7 +649,7 @@ function showCustomAlert(message, downloadUrl) {
   const msgEl = document.getElementById("customAlertMessage");
   if (msgEl) {
     const resObj = window.globalServerResponse;
-    if (resObj && resObj.status === "success" && (downloadUrl || resObj.skuStats)) {
+    if (resObj && resObj.success === true && resObj.status === "success" && (downloadUrl || resObj.skuStats)) {
       const lines = (message || resObj.message || "").split("\n");
       msgEl.innerHTML = renderDualSuccessTerminal(resObj, lines);
     } else {
@@ -867,7 +871,7 @@ async function kirimAksiPendingCancel(actionType) {
     });
     const res = JSON.parse(await response.text());
 
-    if (res.status === "success") {
+    if (res.success === true && res.status === "success") {
       window.globalServerResponse = res;
       const foundUrl = res.downloadUrl || res.fileUrl || res.spreadsheetUrl;
       if (foundUrl) currentDownloadUrl = foundUrl;
