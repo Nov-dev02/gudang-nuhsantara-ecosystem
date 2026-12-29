@@ -940,7 +940,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 }
 
 /* =========================================================================
-   ✨ TEMA 4: GLASSMORPHISM — FIXED STACKING & SHARP GREEN/ORANGE GLOW
+   ✨ TEMA 4: GLASSMORPHISM — SHARP ORBS IN PORTAL, BOOT & MAIN
    ========================================================================= */
 [data-theme="glass"] {
   --bg-gradient: linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%);
@@ -958,19 +958,66 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   --accent-secondary: #a855f7;
   --font-main: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 
-  --glass-bg: rgba(8, 15, 28, 0.84);
-  --glass-bg-strong: rgba(15, 26, 46, 0.90);
-  --glass-bg-deep: rgba(5, 10, 19, 0.88);
+  --glass-bg: rgba(12, 16, 24, 0.76);
+  --glass-bg-strong: rgba(18, 28, 46, 0.88);
+  --glass-bg-deep: rgba(6, 11, 20, 0.86);
   --glass-border: rgba(255, 255, 255, 0.24);
   --glass-border-soft: rgba(255, 255, 255, 0.14);
-  --glass-blur: blur(10px) saturate(130%);
-  --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --glass-blur: blur(18px) saturate(135%);
+  --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.glass-orb-layer {
+  display: none;
+}
+
+[data-theme="glass"] .glass-orb-layer {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483635;
+  overflow: visible;
+}
+
+[data-theme="glass"] .glass-orb {
+  position: fixed;
+  border-radius: 999px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+[data-theme="glass"] .glass-orb-green {
+  width: 220px;
+  height: 220px;
+  top: -12px;
+  left: calc(50% - 610px);
+  background: radial-gradient(circle at 35% 35%, #67e8f9 0%, #2dd4bf 40%, #22c55e 78%, #15803d 100%);
+  filter: blur(2px);
+  opacity: 0.96;
+  animation: glassOrbLeft 16s ease-in-out infinite alternate;
+}
+
+[data-theme="glass"] .glass-orb-orange {
+  width: 230px;
+  height: 230px;
+  bottom: -14px;
+  right: calc(50% - 610px);
+  background: radial-gradient(circle at 65% 65%, #fb7185 0%, #f97316 54%, #facc15 100%);
+  filter: blur(2px);
+  opacity: 0.96;
+  animation: glassOrbRight 18s ease-in-out infinite alternate;
+}
+
+@media (max-width: 1240px) {
+  [data-theme="glass"] .glass-orb-green { left: -24px; width: 175px; height: 175px; }
+  [data-theme="glass"] .glass-orb-orange { right: -24px; width: 185px; height: 185px; }
 }
 
 [data-theme="glass"] body {
   background:
-    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.28), transparent 36%),
-    radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.28), transparent 36%),
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.22), transparent 36%),
+    radial-gradient(circle at 88% 88%, rgba(249, 115, 22, 0.22), transparent 36%),
     linear-gradient(135deg, #060b14 0%, #0b1324 55%, #07111f 100%) !important;
   background-attachment: fixed !important;
   position: relative;
@@ -979,50 +1026,26 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
 
 [data-theme="glass"] body::before,
 [data-theme="glass"] body::after {
-  content: "";
-  position: fixed;
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 0;
-  filter: blur(10px) !important;
-  opacity: 0.62 !important;
-  will-change: transform;
-}
-
-[data-theme="glass"] body::before {
-  width: 240px;
-  height: 240px;
-  top: -70px;
-  left: -70px;
-  background: radial-gradient(circle, rgba(45, 212, 191, 0.9) 0%, rgba(34, 197, 94, 0.35) 55%, transparent 76%);
-  animation: glassOrbLeft 16s ease-in-out infinite alternate;
-}
-
-[data-theme="glass"] body::after {
-  width: 250px;
-  height: 250px;
-  right: -75px;
-  bottom: -75px;
-  background: radial-gradient(circle, rgba(251, 146, 60, 0.9) 0%, rgba(234, 88, 12, 0.35) 55%, transparent 76%);
-  animation: glassOrbRight 18s ease-in-out infinite alternate;
+  display: none !important;
 }
 
 @keyframes glassOrbLeft {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(24px, 16px, 0) scale(1.06); }
+  100% { transform: translate3d(16px, 12px, 0) scale(1.04); }
 }
 
 @keyframes glassOrbRight {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-24px, -18px, 0) scale(1.06); }
+  100% { transform: translate3d(-16px, -12px, 0) scale(1.04); }
 }
 
 [data-theme="glass"] #tap-to-enter-gate,
 [data-theme="glass"] #boot-screen,
 [data-theme="glass"] .tui-engine-boot {
-  background: rgba(4, 9, 17, 0.72) !important;
+  background: rgba(4, 9, 17, 0.58) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  z-index: 2147483636 !important;
 }
 
 [data-theme="glass"] .tui-frame::after {
@@ -1041,6 +1064,8 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   -webkit-backdrop-filter: var(--glass-blur) !important;
   border: 1px solid var(--glass-border) !important;
   box-shadow: var(--glass-shadow) !important;
+  position: relative;
+  z-index: 2147483637;
 }
 
 [data-theme="glass"] .container {
@@ -1056,7 +1081,7 @@ textarea:focus { border-color: #38bdf8; outline: none; box-shadow: 0 0 0 4px rgb
   border: 1px solid var(--glass-border) !important;
   box-shadow: var(--glass-shadow) !important;
   position: relative;
-  z-index: 2;
+  z-index: 2147483637;
 }
 
 @media (max-width: 640px) {
