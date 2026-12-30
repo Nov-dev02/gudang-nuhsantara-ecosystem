@@ -314,6 +314,37 @@ async function tambahKeBatchWaPo(dataPO) {
     }
 }
 
+function deteksiKategoriWaPo(item) {
+    const src = `${item.kode || ""} ${item.nama || ""}`.toUpperCase();
+    if (src.includes("FLASHCARD")) return "FLASHCARD LAMA";
+    if (src.includes("POSTER") || src.includes("ARTPAPER")) return "POSTER";
+    if (src.includes("TOPI")) return "TOPI";
+    if (src.includes("MINI-BK") || src.includes("MINI BOOK")) return "MINI BK";
+    return String(item.pic || "LAINNYA").toUpperCase();
+}
+
+function ringkasNamaVarianWaPo(item) {
+    let nama = String(item.nama || item.kode || "-").toUpperCase();
+    nama = nama
+        .replace(/FLASH\s*CARD\s*EDUKASI\s*ANAK\s*ISI\s*\d+\s*PCS/gi, "")
+        .replace(/POSTER\s*EDUKASI\s*BAHAN\s*KERTAS\s*ART\s*PAPER/gi, "")
+        .replace(/TOPI\s*ULANG\s*TAHUN\s*TALI\s*KARAKTER/gi, "")
+        .replace(/MINI\s*BOOK\s*BALITA\s*BILINGUAL/gi, "")
+        .replace(/HURUF\s*/gi, "")
+        .replace(/TATA\s*CARA\s*/gi, "")
+        .replace(/ANGGOTA\s*TUBUH|ANGT\s*TUBUH/gi, "anggota tubuh")
+        .replace(/BUAH\s*&\s*SAYUR/gi, "buah sayur")
+        .replace(/HIJAYAH/gi, "hijaiyah")
+        .replace(/WUDHU\s*CEWEK/gi, "wudhu cewe")
+        .replace(/PEMBAGIAN\s*ANGKA/gi, "pembagian")
+        .replace(/DINOSAURUS/gi, "dino")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+
+    return nama || String(item.kode || "-").toLowerCase();
+}
+
 async function kirimPoKeAdminWA() {
     if (!isWaPoAllowedForCurrentRole()) {
         showCustomModal({
@@ -357,16 +388,28 @@ async function kirimPoKeAdminWA() {
 
     const first = list[0];
     const operators = [...new Set(list.map(x => x.operator).filter(Boolean))];
+    const tglParts = String(first.tanggal || "").split("-");
+    const tglFormat = tglParts.length === 3 ? `${tglParts[2]}/${tglParts[1]}/${tglParts[0]}` : first.tanggal;
+
+    const grouped = new Map();
+    list.forEach(item => {
+        const groupKey = deteksiKategoriWaPo(item);
+        if (!grouped.has(groupKey)) grouped.set(groupKey, []);
+        grouped.get(groupKey).push(item);
+    });
+
     const lines = [
-        "Halo Admin Gudang Besar, berikut gabungan daftar PO baru:",
-        `Periode: ${first.periode}`,
-        `Tanggal: ${first.tanggal}`,
-        `Input oleh: ${operators.join(", ") || "-"}`,
+        `tgl ${tglFormat}`,
+        `(${first.periode} • input: ${operators.join(", ") || "-"})`,
         ""
     ];
 
-    list.forEach((item, idx) => {
-        lines.push(`${idx + 1}. [${item.kode}] ${item.nama} — ${item.jumlah} (PIC: ${item.pic} | Input: ${item.operator || "-"})`);
+    grouped.forEach((items, groupKey) => {
+        lines.push(`- *${groupKey}:*`);
+        items.forEach(item => {
+            lines.push(`${ringkasNamaVarianWaPo(item)}:${item.jumlah}`);
+        });
+        lines.push("");
     });
 
     const sentPayload = {
@@ -383,7 +426,7 @@ async function kirimPoKeAdminWA() {
         body: JSON.stringify(sentPayload)
     }).catch(() => {});
 
-    const url = `https://wa.me/${WA_ADMIN_GUDANG_BESAR}?text=${encodeURIComponent(lines.join("\n"))}`;
+    const url = `https://wa.me/${WA_ADMIN_GUDANG_BESAR}?text=${encodeURIComponent(lines.join("\n").trim())}`;
     window.open(url, "_blank", "noopener,noreferrer");
 }
 
