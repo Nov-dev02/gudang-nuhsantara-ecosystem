@@ -55,16 +55,49 @@ window.applyRolePermissionsUI = function() {
         }
     });
 
-    sinkronTombolWaPoUI();
+    if (bolehWa) {
+        mulaiPollingBatchWaPo();
+    } else {
+        clearInterval(waPoPollTimer);
+        waPoPollTimer = null;
+        waPoBatchCache = [];
+        waPoBatchMetaCache = null;
+        sinkronTombolWaPoUI();
+    }
 };
 
 // ==========================================
-// 📱 WHATSAPP ADMIN GUDANG BESAR (FORMAT TEKS)
+// 📱 WHATSAPP ADMIN GUDANG BESAR (SHARED BATCH FIREBASE + STATUS TERKIRIM)
 // ==========================================
 const WA_ADMIN_GUDANG_BESAR = "6283164760478";
 const WA_PO_BATCH_STORAGE_KEY = "gudang_po_wa_batch_v1";
+const WA_PO_BATCH_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch`;
+const WA_PO_META_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch_meta`;
 
-function bacaBatchWaPo() {
+let waPoBatchCache = [];
+let waPoBatchMetaCache = null;
+let waPoPollTimer = null;
+
+function getWaBatchBucketKey(tanggal = getLocalDateString(), periode = activePeriodeLabel) {
+    const tgl = String(tanggal || getLocalDateString()).replace(/[^0-9-]/g, "");
+    const per = String(periode || "PO")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+    return `${tgl}__${per || "default"}`;
+}
+
+function formatJamPendek(ts) {
+    if (!ts) return "";
+    const d = new Date(Number(ts));
+    if (Number.isNaN(d.getTime())) return "";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+}
+
+function bacaBatchWaPoLocal() {
     try {
         const raw = JSON.parse(localStorage.getItem(WA_PO_BATCH_STORAGE_KEY) || "[]");
         return Array.isArray(raw) ? raw : [];
@@ -73,10 +106,14 @@ function bacaBatchWaPo() {
     }
 }
 
-function simpanBatchWaPo(list) {
+function simpanBatchWaPoLocal(list) {
     try {
         localStorage.setItem(WA_PO_BATCH_STORAGE_KEY, JSON.stringify(list));
     } catch (e) {}
+}
+
+function bacaBatchWaPo() {
+    return Array.isArray(waPoBatchCache) ? waPoBatchCache : [];
 }
 
 function sinkronTombolWaPoUI() {
@@ -96,34 +133,120 @@ function sinkronTombolWaPoUI() {
     if (list.length > 0) {
         box.classList.remove("hidden");
         box.style.display = "";
+
         if (textEl) {
-            textEl.textContent = `Kirim PO ke WA Admin (${list.length} item)`;
+            const ops = [...new Set(list.map(x => x.operator).filter(Boolean))];
+            const opInfo = ops.length > 1 ? ` • ${ops.length} staf` : "";
+            const meta = waPoBatchMetaCache;
+            const sudahTerkirim = meta && meta.sentBy && meta.sentAt;
+            const lastItemTs = list.reduce((max, it) => Math.max(max, Number(it.createdAt) || 0), 0);
+            const adaItemBaruSetelahKirim = sudahTerkirim && lastItemTs > Number(meta.sentAt);
+
+            if (sudahTerkirim && !adaItemBaruSetelahKirim) {
+                const jam = formatJamPendek(meta.sentAt);
+                textEl.textContent = `Terkirim oleh ${meta.sentBy}${jam ? ` (${jam})` : ""} — ${list.length} item`;
+            } else if (adaItemBaruSetelahKirim) {
+                textEl.textContent = `Kirim PO Baru (${list.length} item${opInfo})`;
+            } else {
+                textEl.textContent = `Kirim PO ke WA Admin (${list.length} item${opInfo})`;
+            }
         }
     } else {
         box.classList.add("hidden");
     }
 }
 
-function tambahKeBatchWaPo(dataPO) {
+async function sinkronBatchWaPoDariFirebase() {
+    if (!isWaPoAllowedForCurrentRole()) {
+        waPoBatchCache = [];
+        waPoBatchMetaCache = null;
+        sinkronTombolWaPoUI();
+        return [];
+    }
+
+    const today = getLocalDateString();
+    const bucketKey = getWaBatchBucketKey(today, activePeriodeLabel);
+
+    try {
+        const [itemsRes, metaRes] = await Promise.all([
+            fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json?t=${Date.now()}`, { cache: "no-store" }),
+            fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json?t=${Date.now()}`, { cache: "no-store" })
+        ]);
+
+        if (!itemsRes.ok) throw new Error("Gagal ambil batch WA Firebase");
+
+        const data = await itemsRes.json();
+        const meta = metaRes.ok ? await metaRes.json() : null;
+
+        const list = data && typeof data === "object"
+            ? Object.entries(data)
+                .map(([fbKey, item]) => ({ ...(item || {}), _fbKey: fbKey }))
+                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+            : [];
+
+        waPoBatchCache = list;
+        waPoBatchMetaCache = meta && typeof meta === "object" ? meta : null;
+        simpanBatchWaPoLocal(list);
+        sinkronTombolWaPoUI();
+        return list;
+    } catch (e) {
+        const fallback = bacaBatchWaPoLocal().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
+        waPoBatchCache = fallback;
+        sinkronTombolWaPoUI();
+        return fallback;
+    }
+}
+
+function mulaiPollingBatchWaPo() {
+    clearInterval(waPoPollTimer);
+    sinkronBatchWaPoDariFirebase();
+    waPoPollTimer = setInterval(() => {
+        if (document.visibilityState === "visible") {
+            sinkronBatchWaPoDariFirebase();
+        }
+    }, 6000);
+}
+
+async function tambahKeBatchWaPo(dataPO) {
     const today = dataPO.tanggal || getLocalDateString();
     const periode = dataPO.periode || activePeriodeLabel;
-    const all = bacaBatchWaPo().filter(x => x.tanggal === today);
+    const bucketKey = getWaBatchBucketKey(today, periode);
 
-    all.push({
+    const entry = {
         tanggal: today,
         periode,
         kode: dataPO.kodeBarang || "-",
         nama: dataPO.namaBarang || "-",
         pic: dataPO.pic || "-",
         jumlah: dataPO.jumlah || 0,
-        operator: dataPO.operator || "-"
-    });
+        operator: dataPO.operator || "-",
+        createdAt: Date.now()
+    };
 
-    simpanBatchWaPo(all);
-    sinkronTombolWaPoUI();
+    const localNext = bacaBatchWaPoLocal().filter(x => x.tanggal === today && x.periode === periode);
+    localNext.push(entry);
+    simpanBatchWaPoLocal(localNext);
+
+    if (periode === activePeriodeLabel && today === getLocalDateString()) {
+        waPoBatchCache = localNext;
+        sinkronTombolWaPoUI();
+    }
+
+    try {
+        await fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry)
+        });
+        if (periode === activePeriodeLabel && today === getLocalDateString()) {
+            await sinkronBatchWaPoDariFirebase();
+        }
+    } catch (e) {
+        console.log("Gagal simpan batch WA ke Firebase, tersimpan lokal:", e);
+    }
 }
 
-function kirimPoKeAdminWA() {
+async function kirimPoKeAdminWA() {
     if (!isWaPoAllowedForCurrentRole()) {
         showCustomModal({
             title: "Akses Dibatasi",
@@ -134,32 +257,96 @@ function kirimPoKeAdminWA() {
     }
 
     const today = getLocalDateString();
-    const list = bacaBatchWaPo().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
-    if (!list.length) return;
+    const bucketKey = getWaBatchBucketKey(today, activePeriodeLabel);
+    const latestList = await sinkronBatchWaPoDariFirebase();
+    const list = latestList.filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
+
+    if (!list.length) {
+        await showCustomModal({
+            title: "Batch Kosong",
+            message: "Belum ada PO gabungan untuk dikirim ke WA Admin Gudang Besar.",
+            type: "info"
+        });
+        return;
+    }
+
+    const pengirim = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Admin";
+    const meta = waPoBatchMetaCache;
+    const lastItemTs = list.reduce((max, it) => Math.max(max, Number(it.createdAt) || 0), 0);
+
+    if (meta && meta.sentBy && meta.sentAt && lastItemTs <= Number(meta.sentAt)) {
+        const jam = formatJamPendek(meta.sentAt);
+        const tetapKirim = await showCustomModal({
+            title: "Batch Sudah Pernah Dikirim",
+            message: `Gabungan PO ini sudah dikirim oleh ${meta.sentBy}${jam ? ` pada jam ${jam}` : ""}. Yakin ingin kirim ulang ke WA Admin?`,
+            type: "warning",
+            showCancel: true,
+            confirmText: "Ya, Kirim Ulang",
+            cancelText: "Batal"
+        });
+        if (!tetapKirim) return;
+    }
 
     const first = list[0];
+    const operators = [...new Set(list.map(x => x.operator).filter(Boolean))];
     const lines = [
-        "Halo Admin Gudang Besar, berikut daftar PO baru:",
+        "Halo Admin Gudang Besar, berikut gabungan daftar PO baru:",
         `Periode: ${first.periode}`,
         `Tanggal: ${first.tanggal}`,
-        `Operator: ${first.operator}`,
+        `Input oleh: ${operators.join(", ") || "-"}`,
         ""
     ];
 
     list.forEach((item, idx) => {
-        lines.push(`${idx + 1}. [${item.kode}] ${item.nama} — ${item.jumlah} (PIC: ${item.pic})`);
+        lines.push(`${idx + 1}. [${item.kode}] ${item.nama} — ${item.jumlah} (PIC: ${item.pic} | Input: ${item.operator || "-"})`);
     });
+
+    const sentPayload = {
+        sentBy: pengirim,
+        sentAt: Date.now(),
+        itemCount: list.length
+    };
+    waPoBatchMetaCache = sentPayload;
+    sinkronTombolWaPoUI();
+
+    fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sentPayload)
+    }).catch(() => {});
 
     const url = `https://wa.me/${WA_ADMIN_GUDANG_BESAR}?text=${encodeURIComponent(lines.join("\n"))}`;
     window.open(url, "_blank", "noopener,noreferrer");
 }
 
-function resetBatchWaPo() {
+async function resetBatchWaPo() {
     if (!isWaPoAllowedForCurrentRole()) return;
+
+    const yakin = await showCustomModal({
+        title: "Reset Batch WA Gabungan",
+        message: `Bersihkan antrean WA gabungan (${activePeriodeLabel}) untuk semua staf?`,
+        type: "warning",
+        showCancel: true,
+        confirmText: "Ya, Reset",
+        cancelText: "Batal"
+    });
+    if (!yakin) return;
+
     const today = getLocalDateString();
-    const sisa = bacaBatchWaPo().filter(x => !(x.tanggal === today && x.periode === activePeriodeLabel));
-    simpanBatchWaPo(sisa);
+    const bucketKey = getWaBatchBucketKey(today, activePeriodeLabel);
+
+    const sisaLocal = bacaBatchWaPoLocal().filter(x => !(x.tanggal === today && x.periode === activePeriodeLabel));
+    simpanBatchWaPoLocal(sisaLocal);
+    waPoBatchCache = [];
+    waPoBatchMetaCache = null;
     sinkronTombolWaPoUI();
+
+    try {
+        await Promise.all([
+            fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" }),
+            fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" })
+        ]);
+    } catch (e) {}
 }
 
 // ==========================================
@@ -261,6 +448,7 @@ async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
 
     masterBarang = [];
     const masterPromise = typeof loadMasterBarang === "function" ? loadMasterBarang() : Promise.resolve();
+    const waPromise = isWaPoAllowedForCurrentRole() ? sinkronBatchWaPoDariFirebase() : Promise.resolve();
 
     const riwayatModal = document.getElementById("riwayatModal");
     const isRiwayatOpen = riwayatModal && window.getComputedStyle(riwayatModal).display !== "none";
@@ -268,7 +456,7 @@ async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
         ? loadRiwayatPOData()
         : Promise.resolve();
 
-    await Promise.allSettled([masterPromise, riwayatPromise]);
+    await Promise.allSettled([masterPromise, waPromise, riwayatPromise]);
 }
 
 function getSiklusBukaBukuSaatIni(dateObj = new Date()) {
@@ -1565,6 +1753,11 @@ function handleLogout() {
     localStorage.removeItem('po_role');
     localStorage.removeItem('po_auth_provider');
 
+    clearInterval(waPoPollTimer);
+    waPoPollTimer = null;
+    waPoBatchCache = [];
+    waPoBatchMetaCache = null;
+
     const loginSec = document.getElementById('loginSection');
     const poSec = document.getElementById('poSection');
     if (poSec) poSec.classList.add('hidden');
@@ -1804,7 +1997,7 @@ async function submitPO(e) {
 
         if (result.status === 'success') {
             if (!isEditMode) {
-                tambahKeBatchWaPo(dataPO);
+                await tambahKeBatchWaPo(dataPO);
                 const pencatat = localStorage.getItem('gudang_staff_name') || dataPO.pic || 'Staf';
                 const notifPayload = {
                     pesan: `PO Baru oleh ${pencatat}: ${dataPO.jumlah} pcs ${dataPO.namaBarang} (${dataPO.kodeBarang}) - Periode: ${activePeriodeLabel}`,
