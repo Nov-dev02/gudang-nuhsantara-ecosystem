@@ -1426,10 +1426,10 @@
       return cachedCloudPinHash || DEFAULT_PIN_SHA256;
     }
 
-    // Satu-satunya definisi validasiPinTerproteksi (bypass sementara Nov1996)
+    // Validasi PIN murni berbasis SHA-256 (bypass dihapus)
     async function validasiPinTerproteksi(inputPin) {
       const clean = String(inputPin || "").trim();
-      if (clean === "Nov1996") return true;
+      if (!clean) return false;
       return (await sha256Hex(clean)) === (await ambilHashPinAktif());
     }
 
