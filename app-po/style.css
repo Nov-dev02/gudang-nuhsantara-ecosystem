@@ -773,12 +773,99 @@ body.theme-cat .btn-wa-po-reset {
     margin-top: 10px;
 }
 
+/* STACK SAPAAN + BADGE ROLE DI BAWAH HALO */
+.po-greeting-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 6px;
+}
+
 .user-greeting {
     font-size: 13px;
     color: #38bdf8;
-    margin-top: 6px;
+    margin-top: 0;
     line-height: 1.4;
     font-weight: 500;
+}
+
+.po-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    line-height: 1.2;
+    border: 1px solid transparent;
+    width: fit-content;
+}
+
+/* Warna Role — Tema Gelap (Default) */
+.po-role-badge.role-developer {
+    background: rgba(56, 189, 248, 0.16);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.48);
+}
+
+.po-role-badge.role-superadmin {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.48);
+}
+
+.po-role-badge.role-admin {
+    background: rgba(52, 211, 153, 0.16);
+    color: #34d399;
+    border-color: rgba(52, 211, 153, 0.48);
+}
+
+/* Warna Role — Tema Stitch */
+html[data-theme="stitch"] .po-role-badge.role-developer,
+body.theme-stitch .po-role-badge.role-developer {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #38bdf8;
+}
+
+html[data-theme="stitch"] .po-role-badge.role-superadmin,
+body.theme-stitch .po-role-badge.role-superadmin {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #f59e0b;
+}
+
+html[data-theme="stitch"] .po-role-badge.role-admin,
+body.theme-stitch .po-role-badge.role-admin {
+    background: #d1fae5;
+    color: #047857;
+    border-color: #10b981;
+}
+
+/* Warna Role — Tema Mochi / Cat */
+html[data-theme="cat"] .po-role-badge.role-developer,
+body.theme-cat .po-role-badge.role-developer {
+    background: #e0f2fe;
+    color: #0369a1;
+    border-color: #38bdf8;
+}
+
+html[data-theme="cat"] .po-role-badge.role-superadmin,
+body.theme-cat .po-role-badge.role-superadmin {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #f59e0b;
+}
+
+html[data-theme="cat"] .po-role-badge.role-admin,
+body.theme-cat .po-role-badge.role-admin {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #22c55e;
 }
 
 .btn-logout {
