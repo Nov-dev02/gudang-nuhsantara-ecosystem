@@ -6,7 +6,89 @@ const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 
 // ==========================================
-// 📱 WHATSAPP ADMIN GUDANG BESAR (FORMAT TEKS)
+// 🛡️ ROLE & HAK AKSES (DEVELOPER / SUPERADMIN / ADMIN)
+// ==========================================
+const ROLE_STORAGE_KEY = "gudang_user_role";
+const WA_PO_ALLOWED_ROLES = ["developer", "superadmin"];
+
+const USER_ROLE_MAP = {
+    "novan": "developer",
+    "novan arifki": "developer",
+    "erika": "superadmin",
+    "erika andriyani": "superadmin",
+    "erikaa andriyani": "superadmin",
+    "dwi": "admin"
+};
+
+function normalisasiRoleUser(roleVal) {
+    const r = String(roleVal || "").trim().toLowerCase();
+    if (r === "developer" || r === "owner" || r === "dev") return "developer";
+    if (r === "superadmin" || r === "super_admin" || r === "super-admin") return "superadmin";
+    return "admin";
+}
+
+function tentukanRoleDariIdentitas(namaAtauUsername, roleDariDb = "") {
+    if (roleDariDb && String(roleDariDb).trim()) {
+        return normalisasiRoleUser(roleDariDb);
+    }
+    const key = String(namaAtauUsername || "").trim().toLowerCase();
+    if (USER_ROLE_MAP[key]) return USER_ROLE_MAP[key];
+    const firstWord = key.split(/\s+/)[0];
+    if (USER_ROLE_MAP[firstWord]) return USER_ROLE_MAP[firstWord];
+    return "admin";
+}
+
+function getCurrentUserRole() {
+    try {
+        const stored = localStorage.getItem(ROLE_STORAGE_KEY);
+        if (stored) return normalisasiRoleUser(stored);
+    } catch (e) {}
+    const nama = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "";
+    return tentukanRoleDariIdentitas(nama);
+}
+
+function canAccessWaPo() {
+    return WA_PO_ALLOWED_ROLES.includes(getCurrentUserRole());
+}
+
+function applyRolePermissionsUI() {
+    const allowedWa = canAccessWaPo();
+    const role = getCurrentUserRole();
+
+    const waControls = document.querySelectorAll("[data-role-wa-po], #btnKirimWaAdmin, #btnResetWaBatch");
+    waControls.forEach((el) => {
+        if ("disabled" in el) el.disabled = !allowedWa;
+        if (!allowedWa) {
+            el.style.display = "none";
+        } else if (el.id !== "waPoActionBox") {
+            el.style.display = "";
+        }
+    });
+
+    const box = document.getElementById("waPoActionBox");
+    if (box) {
+        if (!allowedWa) {
+            box.classList.add("hidden");
+            box.style.display = "none";
+        } else {
+            box.style.display = "";
+            sinkronTombolWaPoUI();
+        }
+    }
+
+    const roleBadge = document.getElementById("poRoleBadgeLabel");
+    if (roleBadge) {
+        const labelMap = {
+            developer: "DEV",
+            superadmin: "SUPERADMIN",
+            admin: "ADMIN"
+        };
+        roleBadge.textContent = labelMap[role] || "ADMIN";
+    }
+}
+
+// ==========================================
+// 📱 WHATSAPP ADMIN GUDANG BESAR (FORMAT TEKS + RINCIAN PO)
 // ==========================================
 const WA_ADMIN_GUDANG_BESAR = "6283164760478";
 const WA_PO_BATCH_STORAGE_KEY = "gudang_po_wa_batch_v1";
@@ -27,11 +109,19 @@ function simpanBatchWaPo(list) {
 }
 
 function sinkronTombolWaPoUI() {
+    const box = document.getElementById("waPoActionBox");
+    if (!box) return;
+
+    if (!canAccessWaPo()) {
+        box.classList.add("hidden");
+        box.style.display = "none";
+        return;
+    }
+
+    box.style.display = "";
     const today = getLocalDateString();
     const list = bacaBatchWaPo().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
-    const box = document.getElementById("waPoActionBox");
     const textEl = document.getElementById("btnKirimWaAdminText");
-    if (!box) return;
 
     if (list.length > 0) {
         box.classList.remove("hidden");
@@ -44,6 +134,8 @@ function sinkronTombolWaPoUI() {
 }
 
 function tambahKeBatchWaPo(dataPO) {
+    if (!canAccessWaPo()) return;
+
     const today = dataPO.tanggal || getLocalDateString();
     const periode = dataPO.periode || activePeriodeLabel;
     const all = bacaBatchWaPo().filter(x => x.tanggal === today);
@@ -62,22 +154,35 @@ function tambahKeBatchWaPo(dataPO) {
     sinkronTombolWaPoUI();
 }
 
-function kirimPoKeAdminWA() {
+async function kirimPoKeAdminWA() {
+    if (!canAccessWaPo()) {
+        await showCustomModal({
+            title: "Akses Dibatasi",
+            message: "Fitur kirim WA & rincian PO khusus SuperAdmin (Erika) dan Developer (Novan).",
+            type: "warning"
+        });
+        return;
+    }
+
     const today = getLocalDateString();
     const list = bacaBatchWaPo().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
     if (!list.length) return;
 
     const first = list[0];
+    const pengirim = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || first.operator || "-";
+    const totalQty = list.reduce((acc, item) => acc + (Number(item.jumlah) || 0), 0);
+
     const lines = [
-        "Halo Admin Gudang Besar, berikut daftar PO baru:",
+        "Halo Admin Gudang Besar, berikut rincian PO baru:",
         `Periode: ${first.periode}`,
         `Tanggal: ${first.tanggal}`,
-        `Operator: ${first.operator}`,
+        `Dikirim oleh: ${pengirim} (${getCurrentUserRole().toUpperCase()})`,
+        `Total Item: ${list.length} | Total Qty: ${totalQty}`,
         ""
     ];
 
     list.forEach((item, idx) => {
-        lines.push(`${idx + 1}. [${item.kode}] ${item.nama} — ${item.jumlah} (PIC: ${item.pic})`);
+        lines.push(`${idx + 1}. [${item.kode}] ${item.nama} — ${item.jumlah} (PIC: ${item.pic}, Input: ${item.operator})`);
     });
 
     const url = `https://wa.me/${WA_ADMIN_GUDANG_BESAR}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -85,6 +190,7 @@ function kirimPoKeAdminWA() {
 }
 
 function resetBatchWaPo() {
+    if (!canAccessWaPo()) return;
     const today = getLocalDateString();
     const sisa = bacaBatchWaPo().filter(x => !(x.tanggal === today && x.periode === activePeriodeLabel));
     simpanBatchWaPo(sisa);
@@ -180,7 +286,7 @@ function perbaruiTampilanPeriodeAktif(labelBaru) {
         riwayatSubEl.style.fontFamily = "'Nunito', sans-serif";
     }
 
-    sinkronTombolWaPoUI();
+    applyRolePermissionsUI();
 }
 
 async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
@@ -1188,7 +1294,8 @@ function setDynamicGreeting(username) {
     }
 
     const motivasi = daftarMotivasi[Math.floor(Math.random() * daftarMotivasi.length)];
-    greetingEl.innerHTML = `Halo, <b>${escapeHtml(username)}</b>! Selamat ${waktu} — ${motivasi}`;
+    const roleLabel = getCurrentUserRole().toUpperCase();
+    greetingEl.innerHTML = `Halo, <b>${escapeHtml(username)}</b> (${escapeHtml(roleLabel)})! Selamat ${waktu} — ${motivasi}`;
 }
 
 function setRobotExpression(state, customMsg = null) {
@@ -1358,6 +1465,7 @@ async function handleRegister() {
             throw new Error("Email sudah terdaftar. Silakan login.");
         }
 
+        const assignedRole = tentukanRoleDariIdentitas(usernameKey || nama);
         const passwordHash = await sha256Hex(`${usernameKey}:${password}`);
         const newUser = {
             nama,
@@ -1365,7 +1473,7 @@ async function handleRegister() {
             email,
             emailKey,
             passwordHash,
-            role: "staff",
+            role: assignedRole,
             createdAt: Date.now()
         };
 
@@ -1395,7 +1503,7 @@ async function handleRegister() {
 
         await showCustomModal({
             title: "Pendaftaran Berhasil",
-            message: `Akun ${nama} (${usernameKey}) sudah terdaftar. Silakan login menggunakan username atau email Anda.`,
+            message: `Akun ${nama} (${usernameKey}) sudah terdaftar sebagai ${assignedRole.toUpperCase()}. Silakan login.`,
             type: "success"
         });
     } catch (err) {
@@ -1457,9 +1565,12 @@ function handleLogin() {
             }
 
             const displayName = foundUser.nama || canonicalUsername;
+            const resolvedRole = tentukanRoleDariIdentitas(canonicalUsername || displayName, foundUser.role);
+
             setRobotExpression('success');
             localStorage.setItem('po_user', displayName);
             localStorage.setItem('gudang_staff_name', displayName);
+            localStorage.setItem(ROLE_STORAGE_KEY, resolvedRole);
             localStorage.setItem('po_auth_provider', 'firebase_auth');
             if (isLightMascotThemeActive()) window.playStitchSound("success");
             tampilkanFormPO(displayName);
@@ -1488,6 +1599,7 @@ function handleLogout() {
 
     localStorage.removeItem('po_user');
     localStorage.removeItem('po_auth_provider');
+    localStorage.removeItem(ROLE_STORAGE_KEY);
     const loginSec = document.getElementById('loginSection');
     const poSec = document.getElementById('poSection');
     if (poSec) poSec.classList.add('hidden');
@@ -1500,6 +1612,7 @@ function handleLogout() {
     if (errEl) errEl.textContent = '';
 
     applyPoTheme(temaAktif, false);
+    applyRolePermissionsUI();
     setRobotExpression('login');
     if (isScannerActive) toggleScanner();
 }
@@ -1509,6 +1622,9 @@ function tampilkanFormPO(username) {
     const poSec = document.getElementById('poSection');
     if (loginSec) loginSec.classList.add('hidden');
     if (poSec) poSec.classList.remove('hidden');
+
+    const currentRole = tentukanRoleDariIdentitas(username, localStorage.getItem(ROLE_STORAGE_KEY) || "");
+    localStorage.setItem(ROLE_STORAGE_KEY, currentRole);
 
     setDynamicGreeting(username);
     perbaruiTampilanPeriodeAktif(activePeriodeLabel);
@@ -1713,6 +1829,7 @@ async function submitPO(e) {
         pic: document.getElementById('poPic').value,
         jumlah: parseInt(document.getElementById('poJumlah').value),
         operator: localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || 'Staf Gudang',
+        role: getCurrentUserRole(),
         periode: activePeriodeLabel
     };
 
@@ -1932,6 +2049,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (savedUser) {
         tampilkanFormPO(savedUser);
     } else {
+        applyRolePermissionsUI();
         const loginSec = document.getElementById('loginSection');
         if (loginSec) loginSec.classList.remove('hidden');
         setRobotExpression('login');
