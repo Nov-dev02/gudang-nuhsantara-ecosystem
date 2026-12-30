@@ -6,6 +6,61 @@ const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
 
 // ==========================================
+// 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
+// ==========================================
+const FIREBASE_AUTH_CONFIG = {
+    apiKey: "AIzaSyCOT-wtQZozXJXbwiwEVCAHAbsfAleuZzI",
+    authDomain: "gudang-nuhsantara-auth.firebaseapp.com",
+    databaseURL: FIREBASE_RTDB_URL
+};
+
+// GANTI 2 BARIS INI DENGAN USER BARU YANG KAMU ADD DI FIREBASE AUTH
+const PO_FB_SERVICE_EMAIL = "tkreggaevibe@gmail.com";
+const PO_FB_SERVICE_PASSWORD = "Tkreggae26";
+const PO_FB_TOKEN_STORAGE_KEY = "po_fb_id_token";
+
+async function signInFirebaseServiceAccount() {
+    const res = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_AUTH_CONFIG.apiKey}`,
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: PO_FB_SERVICE_EMAIL,
+                password: PO_FB_SERVICE_PASSWORD,
+                returnSecureToken: true
+            })
+        }
+    );
+    const data = await res.json();
+    if (!res.ok || !data?.idToken) {
+        throw new Error(data?.error?.message || "Gagal login Firebase Auth");
+    }
+    try {
+        localStorage.setItem(PO_FB_TOKEN_STORAGE_KEY, data.idToken);
+    } catch (e) {}
+    return data.idToken;
+}
+
+async function getFirebaseAuthToken(forceRefresh = false) {
+    try {
+        if (!forceRefresh) {
+            const cached = localStorage.getItem(PO_FB_TOKEN_STORAGE_KEY) || "";
+            if (cached) return cached;
+        }
+        return await signInFirebaseServiceAccount();
+    } catch (e) {
+        return "";
+    }
+}
+
+function appendFirebaseAuthParam(url, token) {
+    if (!token) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}auth=${encodeURIComponent(token)}`;
+}
+
+// ==========================================
 // 🔐 ROLE & HAK AKSES UI (DEVELOPER / SUPERADMIN / ADMIN)
 // ==========================================
 const ROLE_DEVELOPER_USERS = ["novan", "novan arifki"];
@@ -381,15 +436,6 @@ const DAFTAR_PERIODE_PO_BULANAN = [
     { key: "12", label: "PO DESEMBER", url: "https://script.google.com/macros/s/AKfycbwrrMFDOw4kRI8ePfJ82TSALHQ3_p6M9IoTysUe1rhaoWB3vstTnrSG6PDdCD57_fxs/exec" }
 ];
 
-// ==========================================
-// 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
-// ==========================================
-const FIREBASE_AUTH_CONFIG = {
-    apiKey: "AIzaSyCOT-wtQZozXJXbwiwEVCAHAbsfAleuZzI",
-    authDomain: "gudang-nuhsantara-auth.firebaseapp.com",
-    databaseURL: FIREBASE_RTDB_URL
-};
-
 let masterBarang = [];
 let html5QrCode = null;
 let isScannerActive = false;
@@ -581,7 +627,9 @@ async function muatWebAppUrlAktif() {
     } catch (e) {}
 
     try {
-        const res = await fetch(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`);
+        const token = await getFirebaseAuthToken(false);
+        const cfgUrl = appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token);
+        const res = await fetch(cfgUrl);
         const cfg = await res.json();
         if (cfg && isValidAppsScriptExecUrl(cfg.url)) {
             WEB_APP_URL = cfg.url.trim();
@@ -856,22 +904,35 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
         try {
             const operator = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Tim Gudang";
             const urlAktif = hasValidExec ? dipilih.url.trim() : WEB_APP_URL;
-
-            const putRes = await fetch(PO_CONFIG_FIREBASE_PATH, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    monthKey: dipilih.key,
-                    label: dipilih.label,
-                    url: urlAktif,
-                    cycleId: siklusAktif,
-                    updatedBy: operator,
-                    updatedAt: Date.now()
-                })
+            const payload = JSON.stringify({
+                monthKey: dipilih.key,
+                label: dipilih.label,
+                url: urlAktif,
+                cycleId: siklusAktif,
+                updatedBy: operator,
+                updatedAt: Date.now()
             });
 
+            let token = await getFirebaseAuthToken(false);
+            let putRes = await fetch(appendFirebaseAuthParam(PO_CONFIG_FIREBASE_PATH, token), {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: payload
+            });
+
+            if (putRes.status === 401) {
+                try { localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY); } catch (e) {}
+                token = await getFirebaseAuthToken(true);
+                putRes = await fetch(appendFirebaseAuthParam(PO_CONFIG_FIREBASE_PATH, token), {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: payload
+                });
+            }
+
             if (!putRes.ok) {
-                throw new Error("Gagal sinkron ke Firebase");
+                const errText = await putRes.text().catch(() => "");
+                throw new Error(`HTTP ${putRes.status}: ${errText || "Gagal sinkron ke Firebase"}`);
             }
 
             if (hasValidExec) {
@@ -907,7 +968,9 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 type: hasValidExec ? "success" : "info"
             });
         } catch (err) {
-            if (errEl) errEl.textContent = "Gagal menyimpan pilihan ke server. Cek koneksi lalu coba lagi.";
+            if (errEl) {
+                errEl.textContent = `Gagal menyimpan (${err.message || "cek koneksi lalu coba lagi"}).`;
+            }
             btnSimpan.disabled = false;
             btnSimpan.innerHTML = `Aktifkan ${escapeHtml(dipilih.label)}`;
         }
