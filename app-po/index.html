@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="../nx-guard.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261205">
+    <link rel="stylesheet" href="style.css?v=20261230">
     <link rel="icon" type="image/png" href="Favicon/Logo.png">
     <!-- Font Awesome CDN untuk seluruh ikon -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -347,7 +347,6 @@
                     <div class="header-po-left">
                         <div class="po-header-badge">
                             <span>Nuhsantara Merchandise</span>
-                            <span id="poRoleBadgeLabel" style="margin-left:6px;opacity:0.85;">ADMIN</span>
                         </div>
                         <h2 class="po-main-title">System PO Gudang</h2>
                         <div class="po-periode-bar" id="poActivePeriodeBar">
@@ -356,6 +355,11 @@
                             <button type="button" id="btnGantiPeriodeManual" class="po-periode-change-btn" onclick="bukaPopupGantiPeriodeManual(event)">Ganti</button>
                         </div>
                         <div id="userGreeting" class="user-greeting"></div>
+                        <div id="poRoleBadgeRow" class="po-role-badge-row">
+                            <span id="poRoleBadgeLabel" class="po-role-badge role-admin">
+                                <i class="fa-solid fa-shield"></i> ADMIN
+                            </span>
+                        </div>
                     </div>
                     <div class="po-header-actions">
                         <div class="header-po-top-bar">
@@ -1757,5 +1761,6 @@
             window.addEventListener('focus', cekBroadcastPusat);
         });
     </script>
+
 </body>
 </html>
