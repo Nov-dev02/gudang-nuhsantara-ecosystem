@@ -354,9 +354,9 @@
                             <span>Periode: <b id="poActivePeriodeLabel">PO DESEMBER</b></span>
                             <button type="button" id="btnGantiPeriodeManual" class="po-periode-change-btn" onclick="bukaPopupGantiPeriodeManual(event)">Ganti</button>
                         </div>
-                        <div id="userGreeting" class="user-greeting"></div>
-                        <div class="po-role-row">
-                            <span id="poRoleBadgeLabel" class="po-role-badge" data-role="admin">ADMIN</span>
+                        <div class="po-greeting-stack">
+                            <div id="userGreeting" class="user-greeting"></div>
+                            <span id="poRoleBadgeLabel" class="po-role-badge role-admin" data-role="ADMIN">ADMIN</span>
                         </div>
                     </div>
                     <div class="po-header-actions">
@@ -756,5 +756,1009 @@
             pantauSplashScreen();
         });
     </script>
+
+    <!-- SCRIPT ULASAN SEKALI BESOK (2026-11-21) -->
+    <script>
+        (function() {
+            const PO_REVIEW_ENDPOINT = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app/gudang_nuhsantara/reviews.json";
+            const TARGET_ULASAN_BESOK = "2026-11-21";
+            const ULASAN_ONCE_KEY = "gudang_po_ulasan_done_" + TARGET_ULASAN_BESOK;
+            let poRatingTerpilih = 5;
+
+            function getLocalIsoDatePo() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, "0");
+                const d = String(now.getDate()).padStart(2, "0");
+                return `${y}-${m}-${d}`;
+            }
+
+            window.pilihBintangPo = function(nilai) {
+                poRatingTerpilih = nilai;
+                document.querySelectorAll("#poStarRatingGroup span").forEach(el => {
+                    const s = Number(el.getAttribute("data-star"));
+                    el.textContent = s <= nilai ? "★" : "☆";
+                    el.style.color = s <= nilai ? "#fbbf24" : "#64748b";
+                });
+            };
+
+            function tandaiUlasanPoSelesai() {
+                localStorage.setItem(ULASAN_ONCE_KEY, "true");
+            }
+
+            window.tutupUlasanPoSekali = function() {
+                tandaiUlasanPoSelesai();
+                const modal = document.getElementById("modalUlasanPo");
+                if (modal) modal.style.display = "none";
+            };
+
+            window.kirimUlasanPoSekali = async function() {
+                const staffName = (localStorage.getItem("gudang_staff_name") || "Staf Gudang").trim();
+                const kelebihan = document.getElementById("poUlasanKelebihan").value.trim();
+                const kekurangan = document.getElementById("poUlasanKekurangan").value.trim();
+                const komentar = document.getElementById("poUlasanKomentar").value.trim();
+
+                if (!kelebihan && !kekurangan && !komentar) {
+                    if (typeof tampilkanGuardToast === "function") {
+                        tampilkanGuardToast("Isi minimal kelebihan, kekurangan, atau komentar ya!", "error");
+                    } else {
+                        alert("Isi minimal kelebihan, kekurangan, atau komentar ya!");
+                    }
+                    return;
+                }
+
+                const payload = {
+                    staffName,
+                    modul: "App PO",
+                    rating: poRatingTerpilih,
+                    kelebihan: kelebihan || "-",
+                    kekurangan: kekurangan || "-",
+                    komentar: komentar || "-",
+                    timestamp: Date.now()
+                };
+
+                try {
+                    const res = await fetch(PO_REVIEW_ENDPOINT, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error("Gagal simpan ulasan");
+
+                    tandaiUlasanPoSelesai();
+                    const modal = document.getElementById("modalUlasanPo");
+                    if (modal) modal.style.display = "none";
+
+                    if (typeof tampilkanGuardToast === "function") {
+                        tampilkanGuardToast("Ulasan terkirim! Setelah ini tidak akan muncul lagi.", "success", 2600);
+                    } else {
+                        alert("Terima kasih! Ulasan kamu sudah terkirim dan setelah ini tidak akan muncul lagi.");
+                    }
+                } catch (err) {
+                    if (typeof tampilkanGuardToast === "function") {
+                        tampilkanGuardToast("Gagal mengirim ulasan, cek koneksi internet.", "error");
+                    } else {
+                        alert("Gagal mengirim ulasan, cek koneksi internet.");
+                    }
+                }
+            };
+
+            document.addEventListener("DOMContentLoaded", function() {
+                window.pilihBintangPo(5);
+                if (getLocalIsoDatePo() !== TARGET_ULASAN_BESOK) return;
+                if (localStorage.getItem(ULASAN_ONCE_KEY) === "true") return;
+
+                let sudahDitampilkan = false;
+                const cekDanMunculkan = () => {
+                    if (sudahDitampilkan || localStorage.getItem(ULASAN_ONCE_KEY) === "true") return;
+                    const poSec = document.getElementById("poSection");
+                    const modal = document.getElementById("modalUlasanPo");
+                    if (poSec && !poSec.classList.contains("hidden") && modal) {
+                        sudahDitampilkan = true;
+                        setTimeout(() => {
+                            if (localStorage.getItem(ULASAN_ONCE_KEY) !== "true") {
+                                modal.style.display = "flex";
+                            }
+                        }, 1000);
+                    }
+                };
+
+                cekDanMunculkan();
+                const watcher = setInterval(() => {
+                    if (sudahDitampilkan || localStorage.getItem(ULASAN_ONCE_KEY) === "true") {
+                        clearInterval(watcher);
+                        return;
+                    }
+                    cekDanMunculkan();
+                }, 800);
+            });
+        })();
+    </script>
+
+    <!-- SCRIPT MASKOT UTUH BERGERAK PINDAH-PINDAH DI KOTAK CUACA + BUBBLE TEKS SAAT DIKLIK -->
+    <script>
+        (function() {
+            let roamTimer = null;
+            let bubbleHideTimer = null;
+            const namaMochi = "Mochi";
+
+            const kataStitch = [
+                "Aloha! Stitch lagi jalan di sini! 🌺",
+                "Jangan lupa cek kode & jumlah PO ya! 💙",
+                "Wush~ pindah posisi dulu biar nggak bosen! ✨",
+                "Semangat terus bro, gudang aman terkendali! 🐾",
+                "Cuaca aman, lanjut input PO-nya! 😄"
+            ];
+
+            const kataMochi = [
+                `Meow! ${namaMochi} lagi jalan-jalan nih! 🐱`,
+                `Ayo kerja input PO! ${namaMochi} bantu cek ya! 🐾`,
+                `Nyamm~ ${namaMochi} pindah tempat dulu biar nggak bosen! ✨`,
+                `${namaMochi} siap nemenin shift gudang hari ini! 🧡`,
+                `Purr~ PO lancar, gudang aman terkendali! 😄`
+            ];
+
+            function getTemaMaskotAktif() {
+                const attr = document.documentElement.getAttribute("data-theme");
+                if (attr === "cat" || attr === "kucing" || attr === "mochi") return "cat";
+                if (attr === "stitch") return "stitch";
+                return null;
+            }
+
+            function posisikanBubbleDekatStitch() {
+                const bubble = document.getElementById("poStitchRoamBubble");
+                if (!bubble) return;
+                if (!getTemaMaskotAktif()) {
+                    bubble.classList.remove("show");
+                    return;
+                }
+
+                const img = document.querySelector(".po-stitch-roam-img");
+                if (!img) return;
+
+                const rect = img.getBoundingClientRect();
+                const bubbleWidth = bubble.offsetWidth || 175;
+                const bubbleHeight = bubble.offsetHeight || 42;
+                const margin = 10;
+
+                let topPos = rect.top - bubbleHeight - 6;
+                if (topPos < margin) {
+                    topPos = rect.bottom + 6;
+                }
+
+                let leftPos = rect.left + rect.width / 2 - bubbleWidth / 2;
+                leftPos = Math.max(margin, Math.min(leftPos, window.innerWidth - bubbleWidth - margin));
+
+                bubble.style.left = `${Math.round(leftPos)}px`;
+                bubble.style.top = `${Math.round(topPos)}px`;
+            }
+
+            window.pindahPosisiStitchDiKotak = function() {
+                if (!getTemaMaskotAktif()) return;
+
+                const card = document.getElementById("poWeatherWidget");
+                const box = document.getElementById("poStitchRoamBox");
+                const inner = document.getElementById("poStitchRoamInner");
+                const bubble = document.getElementById("poStitchRoamBubble");
+                if (!card || !box) return;
+
+                const style = window.getComputedStyle(box);
+                if (style.display === "none") return;
+
+                const pad = 10;
+                const roamWidth = box.offsetWidth || 105;
+                const roamHeight = box.offsetHeight || 116;
+                const maxLeft = Math.max(pad, card.clientWidth - roamWidth - pad);
+                const maxTop = Math.max(pad, card.clientHeight - roamHeight - pad);
+
+                const currentLeft = parseFloat(box.style.left) || pad;
+                const nextLeft = Math.round(pad + Math.random() * (maxLeft - pad));
+                const nextTop = Math.round(pad + Math.random() * (maxTop - pad));
+
+                if (inner) {
+                    if (nextLeft < currentLeft - 4) {
+                        inner.classList.add("facing-left");
+                    } else if (nextLeft > currentLeft + 4) {
+                        inner.classList.remove("facing-left");
+                    }
+                }
+
+                box.style.left = `${nextLeft}px`;
+                box.style.top = `${nextTop}px`;
+
+                if (bubble && bubble.classList.contains("show")) {
+                    setTimeout(posisikanBubbleDekatStitch, 120);
+                }
+            };
+
+            window.klikStitchRoam = function(event) {
+                if (event) event.stopPropagation();
+                const temaAktif = getTemaMaskotAktif();
+                if (!temaAktif) return;
+
+                const inner = document.getElementById("poStitchRoamInner");
+                const bubble = document.getElementById("poStitchRoamBubble");
+                if (!bubble) return;
+
+                const bankKata = temaAktif === "cat" ? kataMochi : kataStitch;
+                const pesan = bankKata[Math.floor(Math.random() * bankKata.length)];
+                bubble.textContent = pesan;
+                bubble.classList.add("show");
+                posisikanBubbleDekatStitch();
+
+                if (inner) {
+                    const isLeft = inner.classList.contains("facing-left");
+                    inner.style.transform = isLeft ? "scaleX(-1) scale(1.1)" : "scale(1.1)";
+                    setTimeout(() => {
+                        if (inner) {
+                            inner.style.transform = isLeft ? "scaleX(-1)" : "";
+                        }
+                    }, 200);
+                }
+
+                clearTimeout(bubbleHideTimer);
+                bubbleHideTimer = setTimeout(() => {
+                    bubble.classList.remove("show");
+                }, 2800);
+            };
+
+            document.addEventListener("DOMContentLoaded", function() {
+                setTimeout(window.pindahPosisiStitchDiKotak, 400);
+                clearInterval(roamTimer);
+                roamTimer = setInterval(window.pindahPosisiStitchDiKotak, 2800);
+            });
+
+            window.addEventListener("resize", () => {
+                window.pindahPosisiStitchDiKotak();
+                posisikanBubbleDekatStitch();
+            });
+            window.addEventListener("scroll", posisikanBubbleDekatStitch, { passive: true });
+        })();
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
+            const modulName = "App PO";
+
+            function deteksiTipePerangkatPo() {
+                const ua = navigator.userAgent || "";
+                const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+                const isSmallScreen = typeof window !== "undefined" && window.innerWidth <= 768;
+                return (isMobileUa || isSmallScreen) ? "Mobile" : "Desktop";
+            }
+
+            const PO_WX_STORAGE_KEY = "gudang_weather_coords";
+            let poWxCoords = { lat: -7.2575, lon: 112.7521, label: "Surabaya" };
+
+            try {
+                const savedWx = localStorage.getItem(PO_WX_STORAGE_KEY);
+                if (savedWx) {
+                    const parsedWx = JSON.parse(savedWx);
+                    if (typeof parsedWx.lat === "number" && typeof parsedWx.lon === "number") {
+                        poWxCoords = parsedWx;
+                    }
+                }
+            } catch (e) {}
+
+            function poRenderWeatherSvg(code, size = 50) {
+                if ([95, 96, 99].includes(code)) {
+                    return `
+                        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                            <path class="po-wx-anim-cloud" fill="#94a3b8" d="M20 40h25a10 10 0 0 0 1.4-19.9A14 14 0 0 0 19.6 17 11 11 0 0 0 20 40z"/>
+                            <polygon class="po-wx-anim-bolt" fill="#facc15" points="32,33 25,46 32,46 29,57 41,42 34,42"/>
+                        </svg>`;
+                }
+                if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+                    return `
+                        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                            <path class="po-wx-anim-cloud" fill="#64748b" d="M20 36h25a10 10 0 0 0 1.4-19.9A14 14 0 0 0 19.6 13 11 11 0 0 0 20 36z"/>
+                            <line class="po-wx-anim-rain" x1="24" y1="42" x2="22" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                            <line class="po-wx-anim-rain" x1="33" y1="42" x2="31" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" style="animation-delay:0.35s"/>
+                            <line class="po-wx-anim-rain" x1="42" y1="42" x2="40" y2="51" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" style="animation-delay:0.7s"/>
+                        </svg>`;
+                }
+                if (code === 0) {
+                    return `
+                        <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                            <g class="po-wx-anim-sun" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round">
+                                <circle cx="32" cy="32" r="11" fill="#fbbf24"/>
+                                <line x1="32" y1="8" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="56"/>
+                                <line x1="8" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="56" y2="32"/>
+                                <line x1="15" y1="15" x2="19" y2="19"/><line x1="45" y1="45" x2="49" y2="49"/>
+                                <line x1="49" y1="15" x2="45" y2="19"/><line x1="19" y1="45" x2="15" y2="49"/>
+                            </g>
+                        </svg>`;
+                }
+                return `
+                    <svg viewBox="0 0 64 64" width="${size}" height="${size}">
+                        <circle cx="42" cy="20" r="8" fill="#fbbf24" opacity="0.9"/>
+                        <path class="po-wx-anim-cloud" fill="#cbd5e1" d="M18 44h27a9.5 9.5 0 0 0 1.2-18.9A13.5 13.5 0 0 0 20 21 10.5 10.5 0 0 0 18 44z"/>
+                    </svg>`;
+            }
+
+            function poMapWeatherDesc(code) {
+                if (code === 0) return "Cerah";
+                if (code <= 2) return "Cerah Berawan";
+                if (code === 3) return "Mendung";
+                if (code <= 48) return "Berkabut";
+                if (code <= 57) return "Gerimis";
+                if (code <= 67 || (code >= 80 && code <= 82)) return "Hujan";
+                if (code >= 95) return "Badai Petir";
+                return "Berawan";
+            }
+
+            function updatePoWeatherClock() {
+                const now = new Date();
+                const dayShort = now.toLocaleDateString("id-ID", { weekday: "short" });
+                const dateFull = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+                const hh = String(now.getHours()).padStart(2, "0");
+                const mm = String(now.getMinutes()).padStart(2, "0");
+                const ss = String(now.getSeconds()).padStart(2, "0");
+
+                const elDay = document.getElementById("poWxDayShort");
+                const elTime = document.getElementById("poWxTimeMain");
+                const elSec = document.getElementById("poWxTimeSec");
+                const elDate = document.getElementById("poWxDateFull");
+                if (elDay) elDay.textContent = dayShort;
+                if (elTime) elTime.textContent = `${hh}:${mm}`;
+                if (elSec) elSec.textContent = `:${ss}`;
+                if (elDate) elDate.textContent = dateFull;
+            }
+
+            async function fetchPoLiveWeather() {
+                try {
+                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${poWxCoords.lat}&longitude=${poWxCoords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (!data || !data.current) return;
+
+                    const tempNow = Math.round(data.current.temperature_2m);
+                    const codeNow = data.current.weather_code;
+                    const hum = data.current.relative_humidity_2m ?? "--";
+                    const wind = Math.round(data.current.wind_speed_10m ?? 0);
+
+                    const elTemp = document.getElementById("poWxTempNow");
+                    const elCond = document.getElementById("poWxConditionLabel");
+                    const elLoc = document.getElementById("poWxLocationText");
+                    const elHumWind = document.getElementById("poWxHumidityWind");
+                    const elIcon = document.getElementById("poWxAnimatedIconBox");
+
+                    if (elTemp) elTemp.textContent = `${tempNow}°`;
+                    if (elCond) elCond.textContent = poMapWeatherDesc(codeNow);
+                    if (elLoc) elLoc.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${poWxCoords.label}`;
+                    if (elHumWind) elHumWind.textContent = `Kelembapan ${hum}% • Angin ${wind} km/j`;
+                    if (elIcon) elIcon.innerHTML = poRenderWeatherSvg(codeNow, 50);
+
+                    const daily = data.daily || {};
+                    const times = daily.time || [];
+                    const maxArr = daily.temperature_2m_max || [];
+                    const minArr = daily.temperature_2m_min || [];
+                    const codesArr = daily.weather_code || [];
+
+                    const elMinMax = document.getElementById("poWxMinMaxToday");
+                    if (elMinMax && minArr.length > 0 && maxArr.length > 0) {
+                        elMinMax.textContent = `Min ${Math.round(minArr[0])}° / Maks ${Math.round(maxArr[0])}°`;
+                    }
+
+                    const stripEl = document.getElementById("poWxForecastStrip");
+                    if (stripEl && times.length >= 4) {
+                        stripEl.innerHTML = [1, 2, 3].map(idx => {
+                            const dObj = new Date(times[idx] + "T00:00:00");
+                            const dayName = dObj.toLocaleDateString("id-ID", { weekday: "short", day: "numeric" });
+                            return `
+                                <div class="po-wx-pill">
+                                    <div class="po-wx-pill-label">${dayName}</div>
+                                    <div class="po-wx-pill-icon">${poRenderWeatherSvg(codesArr[idx], 24)}</div>
+                                    <div class="po-wx-pill-val">${Math.round(minArr[idx])}° / ${Math.round(maxArr[idx])}°</div>
+                                </div>
+                            `;
+                        }).join("");
+                    }
+                } catch (e) {
+                    const condEl = document.getElementById("poWxConditionLabel");
+                    if (condEl) condEl.textContent = "Cuaca offline";
+                }
+            }
+
+            window.deteksiLokasiCuacaPoGps = function() {
+                if (!navigator.geolocation) {
+                    notifPo("GPS tidak didukung browser ini.", "error");
+                    return;
+                }
+                notifPo("Mendeteksi koordinat lokasi...", "info", 1800);
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        const lat = Number(pos.coords.latitude.toFixed(4));
+                        const lon = Number(pos.coords.longitude.toFixed(4));
+                        let placeLabel = `${lat}, ${lon}`;
+                        try {
+                            const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`);
+                            const geoJson = await geoRes.json();
+                            const addr = geoJson.address || {};
+                            placeLabel = addr.suburb || addr.village || addr.city_district || addr.city || addr.town || placeLabel;
+                        } catch (e) {}
+
+                        poWxCoords = { lat, lon, label: placeLabel };
+                        localStorage.setItem(PO_WX_STORAGE_KEY, JSON.stringify(poWxCoords));
+                        fetchPoLiveWeather();
+                        notifPo(`Lokasi cuaca diperbarui: <b>${placeLabel}</b>`, "success", 2400);
+                    },
+                    () => {
+                        notifPo("Izin lokasi ditolak, tetap pakai lokasi tersimpan.", "error");
+                    },
+                    { timeout: 8000 }
+                );
+            };
+
+            updatePoWeatherClock();
+            fetchPoLiveWeather();
+            setInterval(updatePoWeatherClock, 1000);
+            setInterval(fetchPoLiveWeather, 15 * 60 * 1000);
+
+            let staffName = localStorage.getItem('gudang_staff_name');
+            let safeStaffKey = staffName ? staffName.replace(/[^a-zA-Z0-9_-]/g, '_') : null;
+
+            function notifPo(pesan, tipe = "info", durasi = 2400) {
+                if (typeof tampilkanGuardToast === "function") {
+                    tampilkanGuardToast(pesan, tipe, durasi);
+                } else {
+                    alert(pesan.replace(/<[^>]*>/g, ""));
+                }
+            }
+
+            async function konfirmasiPo(options) {
+                if (typeof tampilkanGuardConfirm === "function") {
+                    return await tampilkanGuardConfirm(options);
+                }
+                return confirm(options.message || "Apakah Anda yakin?");
+            }
+
+            function catatSesiMasukOtomatis(namaStaf) {
+                const currentTime = Date.now();
+                const safeKey = namaStaf.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const deviceType = deteksiTipePerangkatPo();
+
+                fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: namaStaf,
+                        modul: modulName,
+                        device: deviceType,
+                        loginTime: currentTime,
+                        time: currentTime
+                    })
+                }).catch(() => {});
+
+                fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/login_history.json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: namaStaf,
+                        modul: modulName,
+                        device: deviceType,
+                        timestamp: currentTime
+                    })
+                }).catch(() => {});
+            }
+
+            function sendHeartbeat(isOffline = false) {
+                const currentStaff = localStorage.getItem('gudang_staff_name');
+                if (!currentStaff) return;
+
+                const safeKey = currentStaff.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const endpoint = `${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`;
+                const deviceType = deteksiTipePerangkatPo();
+
+                const payload = isOffline ? {
+                    name: currentStaff,
+                    modul: "Offline",
+                    device: deviceType,
+                    loginTime: 0,
+                    time: Date.now() - 1000000
+                } : {
+                    name: currentStaff,
+                    modul: modulName,
+                    device: deviceType,
+                    time: Date.now()
+                };
+
+                if (isOffline && navigator.sendBeacon) {
+                    navigator.sendBeacon(endpoint, JSON.stringify(payload));
+                } else {
+                    fetch(endpoint, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        keepalive: true
+                    }).catch(() => {});
+                }
+            }
+
+            function mulaiSesiStaf(namaBersih) {
+                staffName = namaBersih;
+                safeStaffKey = namaBersih.replace(/[^a-zA-Z0-9_-]/g, '_');
+                if (typeof window.applyRolePermissionsUI === "function") {
+                    window.applyRolePermissionsUI();
+                }
+                catatSesiMasukOtomatis(namaBersih);
+                sendHeartbeat(false);
+                setInterval(() => sendHeartbeat(false), 5000);
+                inisialisasiLiveChatStaf(namaBersih);
+            }
+
+            if (staffName && staffName.trim()) {
+                mulaiSesiStaf(staffName.trim());
+                document.addEventListener('visibilitychange', function() {
+                    if (document.visibilityState === 'hidden') {
+                        sendHeartbeat(true);
+                    } else if (document.visibilityState === 'visible') {
+                        sendHeartbeat(false);
+                    }
+                });
+                window.addEventListener('pagehide', () => sendHeartbeat(true));
+                window.addEventListener('beforeunload', () => sendHeartbeat(true));
+            } else {
+                const modalOverlay = document.createElement('div');
+                modalOverlay.style.cssText = `
+                    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+                    background: rgba(7, 11, 20, 0.95); backdrop-filter: blur(14px);
+                    display: flex; justify-content: center; align-items: center; z-index: 2147483647; padding: 20px;
+                    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                `;
+
+                modalOverlay.innerHTML = `
+                    <div style="background: #0f172a; border: 1px solid #38bdf8; padding: 30px; border-radius: 20px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.9); font-family: monospace;">
+                        <div style="font-size: 28px; color: #38bdf8; margin-bottom: 8px;">🛡️</div>
+                        <h3 style="color: #fff; margin: 0 0 5px 0; font-size: 16px;">IDENTIFIKASI STAF</h3>
+                        <p style="font-size: 11px; color: #94a3b8; margin-bottom: 15px;">Masukkan nama Anda untuk absensi online:</p>
+                        <input type="text" id="customStaffInput" placeholder="Contoh: Budi - PO" style="width: 100%; padding: 12px; background: #020617; border: 1px solid #334155; color: #38bdf8; font-size: 14px; border-radius: 10px; outline: none; text-align: center; margin-bottom: 15px; box-sizing: border-box; font-family: monospace;">
+                        <button id="customStaffSubmit" style="width: 100%; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; color: white; padding: 12px; border-radius: 10px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 12px;">
+                            ✔ SIMPAN & MASUK MODUL
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(modalOverlay);
+                const inputEl = document.getElementById('customStaffInput');
+                const submitBtn = document.getElementById('customStaffSubmit');
+                setTimeout(() => inputEl.focus(), 100);
+
+                function handleSubmission() {
+                    const val = inputEl.value.trim();
+                    if (!val) { inputEl.style.borderColor = '#ef4444'; return; }
+                    localStorage.setItem('gudang_staff_name', val);
+                    modalOverlay.remove();
+                    mulaiSesiStaf(val);
+                }
+
+                submitBtn.addEventListener('click', handleSubmission);
+                inputEl.addEventListener('keypress', e => { if (e.key === 'Enter') handleSubmission(); });
+            }
+
+            let chatPollInterval = null;
+            let staffTypingTimeout = null;
+
+            async function inisialisasiLiveChatStaf(name) {
+                safeStaffKey = name.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const oldBtn = document.getElementById('floatingChatBtn');
+                if (oldBtn) oldBtn.style.display = 'none';
+
+                await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/staffName.json`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name)
+                }).catch(() => {});
+
+                const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`).catch(() => null);
+                const msgs = res ? await res.json().catch(() => null) : null;
+                if (!msgs) {
+                    const botWelcome = {
+                        sender: 'bot',
+                        text: `Halo ${name}, saya Asisten Virtual Gudang Nuhsantara. Ada kendala operasional PO yang bisa saya bantu?`,
+                        time: Date.now(),
+                        read: true
+                    };
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
+                    }).catch(() => {});
+                }
+
+                muatPesanChatStaf();
+                clearInterval(chatPollInterval);
+                chatPollInterval = setInterval(muatPesanChatStaf, 4000);
+            }
+
+            window.toggleChatWidget = function() {
+                const box = document.getElementById('chatWidgetBox');
+                if (!box) return;
+                box.style.display = 'none';
+            };
+
+            window.salinTokenChat = function(kodeToken) {
+                const tokenBersih = kodeToken.trim();
+                const beriNotif = () => {
+                    notifPo(
+                        `<b style="color:#38bdf8;">Token berhasil disalin</b><div style="margin-top:3px; font-size:10.5px; color:#cbd5e1; word-break:break-all;">${tokenBersih}</div>`,
+                        "info",
+                        2800
+                    );
+                };
+                navigator.clipboard.writeText(tokenBersih).then(beriNotif).catch(() => {
+                    notifPo("Gagal menyalin token ke clipboard.", "error");
+                });
+            };
+
+            window.tarikPesanStaf = async function(messageKey) {
+                if (!safeStaffKey) return;
+                const yakin = await konfirmasiPo({
+                    title: "TARIK PESAN",
+                    message: "Tarik atau hapus pesan ini dari percakapan?",
+                    confirmText: "Tarik Pesan",
+                    cancelText: "Batal",
+                    danger: true
+                });
+                if (!yakin) return;
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages/${messageKey}.json`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text: "🚫 Pesan ini telah ditarik" })
+                    });
+                    notifPo("Pesan berhasil ditarik.", "info", 2000);
+                    muatPesanChatStaf();
+                } catch (e) {
+                    notifPo("Gagal menarik pesan.", "error");
+                }
+            };
+
+            window.hapusSemuaChatStaf = async function() {
+                if (!safeStaffKey) return;
+                const yakin = await konfirmasiPo({
+                    title: "HAPUS RIWAYAT CHAT",
+                    message: "Hapus semua riwayat percakapan ini?",
+                    confirmText: "Hapus Semua",
+                    cancelText: "Batal",
+                    danger: true
+                });
+                if (!yakin) return;
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'DELETE'
+                    });
+                    const botWelcome = {
+                        sender: 'bot',
+                        text: `Riwayat dibersihkan. Halo, ada yang bisa dibantu lagi?`,
+                        time: Date.now(),
+                        read: true
+                    };
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
+                    });
+                    notifPo("Semua riwayat percakapan berhasil dihapus.", "success", 2200);
+                    muatPesanChatStaf();
+                } catch (e) {
+                    notifPo("Gagal menghapus riwayat percakapan.", "error");
+                }
+            };
+
+            async function muatPesanChatStaf() {
+                if (!safeStaffKey) return;
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}.json?t=` + Date.now());
+                    const data = await res.json();
+                    if (!data) return;
+
+                    const messages = data.messages || {};
+                    const isSystemTyping = data.typingSystem || false;
+                    const container = document.getElementById('chatWidgetMessagesContainer');
+                    const typingEl = document.getElementById('typingIndicatorPo');
+                    const badgeEl = document.getElementById('chatUnreadBadgePo');
+                    if (!container) return;
+
+                    if (typingEl) typingEl.style.display = isSystemTyping ? 'block' : 'none';
+
+                    let html = "";
+                    let unreadFromSystem = 0;
+                    const systemUpdates = {};
+
+                    Object.keys(messages).forEach(k => {
+                        const m = messages[k];
+                        let bubbleClass = "left";
+                        let deleteBtn = "";
+                        let chatContentHtml = "";
+
+                        const rawText = m.text || "";
+                        const isTokenMessage = (m.sender === 'bot' || m.sender === 'system' || m.sender === 'system_admin') &&
+                                               (rawText.includes("NX") || (rawText.length > 25 && (rawText.includes("Token") || rawText.includes("🔑") || rawText.includes("aktif"))));
+
+                        if (m.sender === 'staff') {
+                            bubbleClass = "right";
+                            if (m.text !== "🚫 Pesan ini telah ditarik") {
+                                deleteBtn = `<i class="fa-solid fa-trash-can" onclick="tarikPesanStaf('${k}')" style="cursor: pointer; font-size: 10px; margin-left: 6px; opacity: 0.7;" title="Tarik Pesan"></i>`;
+                            }
+                        } else if (m.sender === 'bot') {
+                            bubbleClass = "bot";
+                        } else {
+                            bubbleClass = "left";
+                            if (!m.read) {
+                                unreadFromSystem++;
+                                systemUpdates[`${k}/read`] = true;
+                            }
+                        }
+
+                        if (isTokenMessage) {
+                            let extractedToken = rawText.trim();
+                            const lines = rawText.split('\n');
+                            for (const line of lines) {
+                                const cleanLine = line.trim();
+                                if (cleanLine.length > 8 && !cleanLine.toLowerCase().includes("akses") && !cleanLine.toLowerCase().includes("token resmi")) {
+                                    extractedToken = cleanLine;
+                                    break;
+                                }
+                            }
+                            if (extractedToken.includes('\n')) {
+                                const subLines = extractedToken.split('\n');
+                                extractedToken = subLines[subLines.length - 1].trim();
+                            }
+
+                            const escapedToken = extractedToken.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                            chatContentHtml = `
+                                <div style="font-weight: 600; margin-bottom: 4px; color: #38bdf8;"><i class="fa-solid fa-key"></i> Akses Token Resmi</div>
+                                <div style="font-size: 11px; margin-bottom: 8px; opacity: 0.9; word-break: break-all;">${rawText}</div>
+                                <div style="font-family: monospace; width: 100%; background: #020617; border: 1px solid #38bdf8; border-radius: 8px; padding: 8px; box-sizing: border-box;">
+                                    <div style="color: #38bdf8; font-size: 11.5px; font-family: monospace; word-break: break-all; margin-bottom: 8px; user-select: all; background: rgba(56, 189, 248, 0.08); padding: 6px; border-radius: 6px;">
+                                        ${extractedToken}
+                                    </div>
+                                    <button type="button" onclick="salinTokenChat('${escapedToken}')" style="width: 100%; background: #38bdf8; border: none; color: #070b14; padding: 7px 10px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;" title="Salin Token">
+                                        <i class="fa-solid fa-copy"></i> Salin Token Sekarang
+                                    </button>
+                                </div>
+                            `;
+                        } else {
+                            chatContentHtml = `<div>${m.text}</div>`;
+                        }
+
+                        let tickMark = "";
+                        if (m.sender === 'staff') {
+                            tickMark = m.read
+                                ? `<span style="color: #38bdf8; font-size: 11px; margin-left: 4px;" title="Dibaca System">✓✓</span>`
+                                : `<span style="color: #94a3b8; font-size: 11px; margin-left: 4px;" title="Terkirim">✓✓</span>`;
+                        }
+
+                        html += `
+                            <div class="chat-bubble-po ${bubbleClass}">
+                                <div style="font-size: 9px; opacity: 0.7; margin-bottom: 2px; display: flex; justify-content: space-between; align-items: center;">
+                                    <span>${m.sender.toUpperCase()}</span>
+                                    ${deleteBtn}
+                                </div>
+                                ${chatContentHtml}
+                                <div style="font-size: 9px; text-align: right; margin-top: 3px; opacity: 0.6;">
+                                    ${new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${tickMark}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    container.innerHTML = html || `<div style="color: #94a3b8; text-align: center; margin: auto;">Mulai percakapan...</div>`;
+                    container.scrollTop = container.scrollHeight;
+
+                    const chatBoxEl = document.getElementById('chatWidgetBox');
+                    if (badgeEl) {
+                        if (unreadFromSystem > 0 && chatBoxEl && chatBoxEl.style.display === 'flex') {
+                            badgeEl.innerText = unreadFromSystem;
+                        }
+                        badgeEl.style.display = 'none';
+                    }
+
+                    if (chatBoxEl && chatBoxEl.style.display === 'flex' && Object.keys(systemUpdates).length > 0) {
+                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                            method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(systemUpdates)
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            async function cekDanProsesBotAi(textPesan, currentStaffName) {
+                const textLower = textPesan.toLowerCase();
+                const isKeywordKendala = textLower.includes("token") || textLower.includes("expired") || textLower.includes("habis") || textLower.includes("terkunci") || textLower.includes("mati");
+
+                try {
+                    const reqRes = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`);
+                    const currentReq = await reqRes.json();
+
+                    if (isKeywordKendala) {
+                        setTimeout(async () => {
+                            const botReply = {
+                                sender: 'bot',
+                                text: `Halo ${currentStaffName}, terdeteksi kendala token/aplikasi terkunci. Butuh perpanjangan masa aktif berapa lama? (Contoh: 1 Minggu, 1 Bulan, atau 1 Tahun)`,
+                                time: Date.now(),
+                                read: true
+                            };
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botReply)
+                            });
+
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ status: "waiting_duration", timestamp: Date.now() })
+                            });
+                            muatPesanChatStaf();
+                        }, 800);
+                    } else if (currentReq && currentReq.status === "waiting_duration") {
+                        const durasiDiminta = textPesan;
+                        setTimeout(async () => {
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
+                                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ status: "pending", requested_duration: durasiDiminta, timestamp: Date.now() })
+                            });
+
+                            const botConfirm = {
+                                sender: 'bot',
+                                text: `Permintaan durasi **${durasiDiminta}** sudah dikirim ke System. Mohon tunggu sebentar, System sedang meninjau dan memproses persetujuannya ya...`,
+                                time: Date.now(),
+                                read: true
+                            };
+                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botConfirm)
+                            });
+                            muatPesanChatStaf();
+                        }, 800);
+                    }
+                } catch (err) {}
+            }
+
+            window.kirimPesanStaff = async function() {
+                const inputEl = document.getElementById('inputChatPo');
+                if (!inputEl) return;
+                const text = inputEl.value.trim();
+                if (!text || !safeStaffKey) return;
+
+                const newMsg = { sender: 'staff', text: text, time: Date.now(), read: false };
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newMsg)
+                    });
+                    inputEl.value = "";
+                    muatPesanChatStaf();
+                    cekDanProsesBotAi(text, staffName);
+                } catch (e) {}
+            };
+
+            window.handleStaffTyping = async function() {
+                if (!safeStaffKey) return;
+                try {
+                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
+                        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(true)
+                    });
+                    clearTimeout(staffTypingTimeout);
+                    staffTypingTimeout = setTimeout(async () => {
+                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
+                            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(false)
+                        });
+                    }, 1500);
+                } catch (e) {}
+            };
+
+            function playAlertSoundAndVibrate() {
+                if ("vibrate" in navigator) {
+                    try { navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {}
+                }
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc1 = audioCtx.createOscillator();
+                    const gain1 = audioCtx.createGain();
+                    osc1.type = 'sine';
+                    osc1.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+                    osc1.frequency.setValueAtTime(880, audioCtx.currentTime + 0.15);
+                    gain1.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                    osc1.connect(gain1);
+                    gain1.connect(audioCtx.destination);
+                    osc1.start();
+                    osc1.stop(audioCtx.currentTime + 0.6);
+                } catch (e) {}
+            }
+
+            function tampilkanPopupWhatsApp(data) {
+                const existingBanner = document.getElementById('nx-live-broadcast-banner');
+                if (existingBanner) existingBanner.remove();
+
+                playAlertSoundAndVibrate();
+
+                const banner = document.createElement('div');
+                banner.id = 'nx-live-broadcast-banner';
+                banner.style.cssText = `
+                    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-50px);
+                    width: 92%; max-width: 460px; background: rgba(15, 23, 42, 0.98);
+                    border: 2px solid #ef4444; backdrop-filter: blur(14px);
+                    border-radius: 18px; padding: 20px; z-index: 2147483647;
+                    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 40px rgba(239, 68, 68, 0.4);
+                    font-family: monospace; color: #f8fafc; opacity: 0;
+                    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+                `;
+
+                const waktuPesan = new Date(data.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const escapedMessage = (data.message || "").replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+                banner.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid rgba(239, 68, 68, 0.3); padding-bottom: 8px;">
+                        <span style="font-size: 11.5px; color: #ef4444; font-weight: bold; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
+                            <i class="fa-solid fa-triangle-exclamation fa-bounce"><b> PENGUMUMAN PENTING SYSTEM</b></i>
+                        </span>
+                        <span style="font-size: 10px; color: #94a3b8;">${waktuPesan} WIB</span>
+                    </div>
+
+                    <div style="font-size: 13.5px; line-height: 1.6; color: #fff; word-wrap: break-word; margin-bottom: 18px; background: rgba(239, 68, 68, 0.08); padding: 12px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.2);">
+                        ${data.message}
+                    </div>
+
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" onclick="tandaiBroadcastDibaca('${data.timestamp}')" style="flex: 1; background: #334155; border: 1px solid #475569; color: #cbd5e1; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11.5px; font-family: monospace;">
+                            ✔ Tandai Dibaca
+                        </button>
+                        <button type="button" onclick="bukaChatDariBroadcast('${data.timestamp}', '${escapedMessage}')" style="flex: 1; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: 1px solid #38bdf8; color: white; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 11.5px; font-family: monospace; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);">
+                            💬 Buka / Balas Chat
+                        </button>
+                    </div>
+                `;
+
+                document.body.appendChild(banner);
+
+                setTimeout(() => {
+                    banner.style.transform = 'translateX(-50%) translateY(0)';
+                    banner.style.opacity = '1';
+                }, 50);
+            }
+
+            window.tandaiBroadcastDibaca = function(timestamp) {
+                localStorage.setItem('gudang_last_broadcast_ts', String(timestamp));
+                const banner = document.getElementById('nx-live-broadcast-banner');
+                if (banner) {
+                    banner.style.transform = 'translateX(-50%) translateY(-30px)';
+                    banner.style.opacity = '0';
+                    setTimeout(() => banner.remove(), 400);
+                }
+            };
+
+            window.bukaChatDariBroadcast = async function(timestamp, messageText) {
+                tandaiBroadcastDibaca(timestamp);
+                if (typeof toggleChatWidget === 'function') toggleChatWidget();
+
+                if (safeStaffKey) {
+                    const autoMsg = {
+                        sender: 'system',
+                        text: `📢 [Broadcast System]: "${messageText || 'Pengumuman penting sistem.'}"`,
+                        time: Date.now(),
+                        read: true
+                    };
+                    try {
+                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(autoMsg)
+                        });
+                        if (typeof muatPesanChatStaf === 'function') muatPesanChatStaf();
+                    } catch (e) {}
+                }
+            };
+
+            async function cekBroadcastPusat() {
+                try {
+                    const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/broadcast.json?t=` + Date.now());
+                    const data = await res.json();
+                    if (!data || !data.message || !data.timestamp) return;
+
+                    const lastRead = localStorage.getItem('gudang_last_broadcast_ts');
+                    if (lastRead !== String(data.timestamp) && !document.getElementById('nx-live-broadcast-banner')) {
+                        tampilkanPopupWhatsApp(data);
+                    }
+                } catch (e) {}
+            }
+
+            cekBroadcastPusat();
+            setInterval(cekBroadcastPusat, 3000);
+            window.addEventListener('focus', cekBroadcastPusat);
+        });
+    </script>
+
 </body>
 </html>
