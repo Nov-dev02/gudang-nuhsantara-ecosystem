@@ -125,6 +125,9 @@
                 if (typeof window.sinkronkanTemaModalKeamananLogin === "function") {
                     window.sinkronkanTemaModalKeamananLogin();
                 }
+                if (typeof window.applyRolePermissionsUI === "function") {
+                    window.applyRolePermissionsUI();
+                }
             };
 
             window.switchTemaPo = function(targetTheme) {
@@ -344,6 +347,7 @@
                     <div class="header-po-left">
                         <div class="po-header-badge">
                             <span>Nuhsantara Merchandise</span>
+                            <span id="poRoleBadgeLabel" style="margin-left:6px;opacity:0.85;">ADMIN</span>
                         </div>
                         <h2 class="po-main-title">System PO Gudang</h2>
                         <div class="po-periode-bar" id="poActivePeriodeBar">
@@ -481,13 +485,13 @@
                     </button>
                     <div id="poMessage" class="success-msg"></div>
 
-                    <!-- Tombol WhatsApp Admin Gudang Besar (muncul setelah simpan PO) -->
-                    <div id="waPoActionBox" class="wa-po-action-box hidden">
-                        <button type="button" id="btnKirimWaAdmin" class="btn-wa-po" onclick="kirimPoKeAdminWA()">
+                    <!-- Tombol WhatsApp Admin Gudang Besar (Khusus Developer & SuperAdmin) -->
+                    <div id="waPoActionBox" class="wa-po-action-box hidden" data-role-wa-po="true">
+                        <button type="button" id="btnKirimWaAdmin" class="btn-wa-po" data-role-wa-po="true" onclick="kirimPoKeAdminWA()">
                             <i class="fa-brands fa-whatsapp"></i>
                             <span id="btnKirimWaAdminText">Kirim PO ke WA Admin Gudang Besar</span>
                         </button>
-                        <button type="button" id="btnResetWaBatch" class="btn-wa-po-reset" onclick="resetBatchWaPo()" title="Bersihkan daftar WA hari ini">
+                        <button type="button" id="btnResetWaBatch" class="btn-wa-po-reset" data-role-wa-po="true" onclick="resetBatchWaPo()" title="Bersihkan daftar WA hari ini">
                             <i class="fa-solid fa-rotate-left"></i> Reset
                         </button>
                     </div>
@@ -655,6 +659,9 @@
             if (typeof window.terapkanTemaGlobalPo === "function") {
                 window.terapkanTemaGlobalPo(temaTersimpan);
             }
+            if (typeof window.applyRolePermissionsUI === "function") {
+                window.applyRolePermissionsUI();
+            }
 
             if (typeof window.handleLogout === "function" && !window.handleLogout._stitchWrapped) {
                 const originalLogout = window.handleLogout;
@@ -669,6 +676,9 @@
                     if ((temaAktif === "stitch" || temaAktif === "cat") && typeof window.terapkanTemaGlobalPo === "function") {
                         setTimeout(() => window.terapkanTemaGlobalPo(temaAktif), 0);
                         setTimeout(() => window.terapkanTemaGlobalPo(temaAktif), 120);
+                    }
+                    if (typeof window.applyRolePermissionsUI === "function") {
+                        setTimeout(() => window.applyRolePermissionsUI(), 0);
                     }
                     return hasil;
                 };
@@ -1267,6 +1277,9 @@
             function mulaiSesiStaf(namaBersih) {
                 staffName = namaBersih;
                 safeStaffKey = namaBersih.replace(/[^a-zA-Z0-9_-]/g, '_');
+                if (typeof window.applyRolePermissionsUI === "function") {
+                    window.applyRolePermissionsUI();
+                }
                 catatSesiMasukOtomatis(namaBersih);
                 sendHeartbeat(false);
                 setInterval(() => sendHeartbeat(false), 5000);
