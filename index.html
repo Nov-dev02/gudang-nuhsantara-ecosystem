@@ -109,6 +109,12 @@
     }
     .btn-accent-bio:hover { background: var(--accent-soft-strong); color: #fff; }
 
+    .bio-reset-link {
+      background: none; border: none; color: var(--text-desc); font-family: monospace;
+      font-size: 10px; text-decoration: underline; cursor: pointer; margin-bottom: 8px;
+    }
+    .bio-reset-link:hover { color: #f87171; }
+
     .app-wrapper { display: grid; grid-template-columns: 274px 1fr; width: 100%; min-height: 100vh; }
 
     .sidebar {
@@ -446,8 +452,11 @@
       <input type="password" id="splashPinInput" maxlength="8" placeholder="••••">
       <div id="splashPinError" style="color: #ef4444; font-size: 10px; margin-bottom: 10px; display: none;">PIN Akses Salah!</div>
 
-      <button type="button" onclick="loginSplashBiometrik()" class="btn-accent-bio" style="width: 100%; padding: 9px; border-radius: 9px; font-size: 11px; margin-bottom: 8px;">
+      <button type="button" id="btnSplashBio" onclick="loginSplashBiometrik()" class="btn-accent-bio" style="width: 100%; padding: 9px; border-radius: 9px; font-size: 11px; margin-bottom: 6px;">
         <i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari System
+      </button>
+      <button type="button" id="btnResetSplashBio" onclick="resetPasskeyBiometrik('splash')" class="bio-reset-link" style="display: none;">
+        Reset / Daftar Ulang Passkey Perangkat
       </button>
 
       <button type="button" id="btnSplashSubmit" onclick="verifikasiSplashPin()" class="btn-accent-primary" style="width: 100%; padding: 9px; border-radius: 9px; font-size: 11px;">
@@ -1012,7 +1021,10 @@
       <p id="adminModalSubtitle" style="font-size: 10.5px; color: var(--text-desc); margin-bottom: 10px;">Autentikasi Diperlukan</p>
       <input type="password" id="adminPinInput" maxlength="8" placeholder="••••">
       <div id="pinError" style="color: #ef4444; font-size: 10px; margin-bottom: 10px; display: none;">PIN Salah!</div>
-      <button type="button" onclick="loginDenganBiometrikAsli()" class="btn-accent-bio" style="width: 100%; padding: 9px; border-radius: 9px; font-size: 11px; margin-bottom: 8px;"><i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari / Wajah</button>
+      <button type="button" id="btnAdminBio" onclick="loginDenganBiometrikAsli()" class="btn-accent-bio" style="width: 100%; padding: 9px; border-radius: 9px; font-size: 11px; margin-bottom: 6px;"><i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari / Wajah</button>
+      <button type="button" id="btnResetAdminBio" onclick="resetPasskeyBiometrik('admin')" class="bio-reset-link" style="display: none;">
+        Reset / Daftar Ulang Passkey Perangkat
+      </button>
       <div style="display: flex; gap: 8px;">
         <button type="button" onclick="tutupModalAdmin()" style="flex: 1; background: #16202a; border: 1px solid #334155; color: #cbd5e1; padding: 9px; border-radius: 9px; cursor: pointer; font-family: monospace; font-size: 11px;">Batal</button>
         <button type="button" id="btnAdminPinSubmit" onclick="verifikasiPinAdmin()" class="btn-accent-primary" style="flex: 1; padding: 9px; border-radius: 9px; font-size: 11px;">Masuk</button>
@@ -1052,6 +1064,7 @@
     const CLOUD_SECURITY_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/config/admin_pin_hash.json`;
     const CUSTOM_TEMPLATES_STORAGE_KEY = "gudang_custom_broadcast_templates";
     const AUTOLOCK_MINUTES_STORAGE_KEY = "gudang_autolock_minutes";
+    const WEBAUTHN_CRED_STORAGE_KEY = "gudang_webauthn_cred_id_v1";
     const NX_GENERATOR_URL = "./nx-generator/index.html";
     const DEFAULT_PIN_SHA256 = "5892e2550c5716e47638d91d1697b352615fd7cda5d4ea3b409e6fd946eb35c6";
 
@@ -1084,6 +1097,167 @@
       const target = String(url || "").startsWith(FIREBASE_DB_URL) ? appendAuthToUrl(url) : url;
       return fetch(target, options);
     }
+
+    // ==========================================
+    // 🔐 WEBAUTHN / PASSKEY BIOMETRIK PERANGKAT
+    // ==========================================
+    function bytesToBase64Url(buf) {
+      const arr = new Uint8Array(buf);
+      let s = "";
+      for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function base64UrlToBytes(b64url) {
+      const b64 = String(b64url || "").replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
+      const bin = atob(b64 + pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function randomChallengeBytes(len = 32) {
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      return arr;
+    }
+
+    function getSavedPasskeyId() {
+      try { return (localStorage.getItem(WEBAUTHN_CRED_STORAGE_KEY) || "").trim(); } catch (e) { return ""; }
+    }
+
+    function syncBiometricButtonsUI() {
+      const hasCred = Boolean(getSavedPasskeyId());
+      const splashBtn = document.getElementById("btnSplashBio");
+      const adminBtn = document.getElementById("btnAdminBio");
+      const splashReset = document.getElementById("btnResetSplashBio");
+      const adminReset = document.getElementById("btnResetAdminBio");
+
+      if (splashBtn) {
+        splashBtn.innerHTML = hasCred
+          ? `<i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari System`
+          : `<i class="fa-solid fa-fingerprint"></i> Daftar &amp; Aktifkan Sidik Jari`;
+      }
+      if (adminBtn) {
+        adminBtn.innerHTML = hasCred
+          ? `<i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari / Wajah`
+          : `<i class="fa-solid fa-fingerprint"></i> Daftar &amp; Scan Biometrik`;
+      }
+      if (splashReset) splashReset.style.display = hasCred ? "inline-block" : "none";
+      if (adminReset) adminReset.style.display = hasCred ? "inline-block" : "none";
+    }
+
+    async function isPlatformBiometricSupported() {
+      if (!window.PublicKeyCredential || !navigator.credentials) return false;
+      if (!window.isSecureContext) return false;
+      try {
+        if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
+          return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function registerDevicePasskey() {
+      const rpId = window.location.hostname || "localhost";
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: randomChallengeBytes(32),
+          rp: { name: "Gudang Nuhsantara", id: rpId },
+          user: {
+            id: randomChallengeBytes(16),
+            name: "root@gudang-nuhsantara",
+            displayName: "ROOT Gudang Nuhsantara"
+          },
+          pubKeyCredParams: [
+            { type: "public-key", alg: -7 },   // ES256
+            { type: "public-key", alg: -257 }  // RS256
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required",
+            residentKey: "preferred"
+          },
+          timeout: 60000,
+          attestation: "none"
+        }
+      });
+
+      if (!cred || !cred.rawId) throw new Error("Pendaftaran passkey dibatalkan.");
+      const credIdB64 = bytesToBase64Url(cred.rawId);
+      localStorage.setItem(WEBAUTHN_CRED_STORAGE_KEY, credIdB64);
+      syncBiometricButtonsUI();
+      return credIdB64;
+    }
+
+    async function verifyDevicePasskey(credIdB64) {
+      const rpId = window.location.hostname || "localhost";
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: randomChallengeBytes(32),
+          rpId,
+          allowCredentials: [
+            {
+              type: "public-key",
+              id: base64UrlToBytes(credIdB64),
+              transports: ["internal"]
+            }
+          ],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      if (!assertion || !assertion.rawId) throw new Error("Verifikasi biometrik gagal.");
+      return true;
+    }
+
+    async function authenticateWithBiometric(contextLabel = "gate") {
+      const supported = await isPlatformBiometricSupported();
+      if (!supported) {
+        showDashboardToast(
+          window.isSecureContext
+            ? "Biometrik perangkat belum aktif/didukung di browser ini, gunakan PIN."
+            : "WebAuthn biometrik wajib HTTPS (atau localhost).",
+          false
+        );
+        return false;
+      }
+
+      try {
+        let credId = getSavedPasskeyId();
+        if (!credId) {
+          showDashboardToast("Mendaftarkan sidik jari/wajah perangkat...", true);
+          await registerDevicePasskey();
+          showDashboardToast("Biometrik terdaftar! Lanjut verifikasi...", true);
+          credId = getSavedPasskeyId();
+        }
+        await verifyDevicePasskey(credId);
+        return true;
+      } catch (err) {
+        const msg = err?.name === "NotAllowedError"
+          ? "Scan biometrik dibatalkan atau ditolak."
+          : (err?.message || "Gagal verifikasi biometrik, gunakan PIN.");
+        showDashboardToast(msg, false);
+        return false;
+      }
+    }
+
+    window.resetPasskeyBiometrik = async function(source = "splash") {
+      const ok = await tampilkanDashboardConfirm({
+        title: "RESET PASSKEY",
+        message: "Hapus passkey biometrik di perangkat ini? Anda bisa mendaftarkan ulang saat scan berikutnya.",
+        confirmText: "Reset",
+        cancelText: "Batal",
+        danger: true
+      });
+      if (!ok) return;
+      localStorage.removeItem(WEBAUTHN_CRED_STORAGE_KEY);
+      syncBiometricButtonsUI();
+      showDashboardToast(`Passkey (${source}) direset.`, true);
+    };
 
     async function initFirebaseAuthBridge() {
       const line = document.getElementById("fbAuthStatusLine");
@@ -1151,7 +1325,6 @@
     let isPageVisible = !document.hidden;
     let isAutoPilotRunning = false;
     const processingTokenRooms = new Set();
-    let isFirstChatLoad = true;
     let chatRoomFilter = "ALL";
     let globalMaintenanceActive = false;
     let pendingMaintenanceTargetState = null;
@@ -1426,7 +1599,6 @@
       return cachedCloudPinHash || DEFAULT_PIN_SHA256;
     }
 
-    // Validasi PIN murni berbasis SHA-256 (bypass dihapus)
     async function validasiPinTerproteksi(inputPin) {
       const clean = String(inputPin || "").trim();
       if (!clean) return false;
@@ -1558,6 +1730,7 @@
 
     document.addEventListener("visibilitychange", () => { isPageVisible = !document.hidden; if (isPageVisible) { updateWeatherClockUI(); refreshAllLiveData(); } });
     document.addEventListener("DOMContentLoaded", async () => {
+      syncBiometricButtonsUI();
       initSplashScreenFlow();
       muatTemaDashboard();
       updateAutoLockHintUI();
@@ -1591,13 +1764,33 @@
       setTimeout(() => {
         document.getElementById("splashLoadingState").style.display = "none";
         document.getElementById("splashLoginState").style.display = "block";
+        syncBiometricButtonsUI();
         resetPinCooldownUI("splashPinError");
         inp?.focus();
       }, 900);
     }
 
-    window.loginSplashBiometrik = function() {
-      showDashboardToast("Biometrik belum aktif di browser ini, gunakan PIN.", false);
+    function bukaDashboardDariSplash() {
+      resetPinCooldownUI("splashPinError");
+      const inp = document.getElementById("splashPinInput");
+      if (inp) inp.value = "";
+      const s = document.getElementById("splashScreen");
+      s.style.opacity = "0";
+      setTimeout(() => { s.style.display = "none"; }, 300);
+    }
+
+    window.loginSplashBiometrik = async function() {
+      const btn = document.getElementById("btnSplashBio");
+      if (btn) btn.disabled = true;
+      try {
+        const ok = await authenticateWithBiometric("splash");
+        if (ok) {
+          showDashboardToast("Biometrik terverifikasi! Masuk...", true);
+          bukaDashboardDariSplash();
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
 
     window.verifikasiSplashPin = async function() {
@@ -1620,11 +1813,7 @@
       try {
         const ok = await validasiPinTerproteksi(pin);
         if (ok) {
-          resetPinCooldownUI("splashPinError");
-          if (inp) inp.value = "";
-          const s = document.getElementById("splashScreen");
-          s.style.opacity = "0";
-          setTimeout(() => { s.style.display = "none"; }, 300);
+          bukaDashboardDariSplash();
         } else {
           catatKegagalanPin("splashPinError", "PIN Akses Salah!");
         }
@@ -1638,6 +1827,7 @@
     window.kunciLayarDashboard = function() {
       document.getElementById("splashLoadingState").style.display = "none";
       document.getElementById("splashLoginState").style.display = "block";
+      syncBiometricButtonsUI();
       resetPinCooldownUI("splashPinError");
       const s = document.getElementById("splashScreen"); s.style.display = "flex"; s.style.opacity = "1";
     };
@@ -1827,26 +2017,53 @@
     function salinLinkModul(u) { navigator.clipboard.writeText(new URL(u, window.location.href).href); showDashboardToast("Link disalin!", true); }
     async function bukaModulDenganIdentitas(e, url, modul) { e.preventDefault(); const name = (localStorage.getItem("gudang_staff_name") || "Staf").trim(); await authFetch(CLOUD_LOGIN_HISTORY_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, modul, device: deteksiTipePerangkatStaf(), timestamp: Date.now() }) }).catch(() => {}); window.location.href = url; }
 
-    function bukaModalAdmin(aksi) { targetAksiAdmin = aksi; document.getElementById("adminPinInput").value = ""; document.getElementById("adminModal").style.display = "flex"; }
-    function tutupModalAdmin() { document.getElementById("adminModal").style.display = "none"; targetAksiAdmin = ""; pendingMaintenanceTargetState = null; pendingServerConnTargetState = null; }
+    function jalankanAksiAdminTerverifikasi(aksi, m, s) {
+      if (aksi === "lisensi") bukaPanelNx();
+      else if (aksi === "change_pin") prosesUbahPinAdminBaru();
+      else if (aksi === "generator") window.location.href = NX_GENERATOR_URL;
+      else if (aksi === "force_update") paksaUpdateAplikasi();
+      else if (aksi === "broadcast") prosesKirimBroadcast();
+      else if (aksi === "lock_temp") kunciSistemSementara();
+      else if (aksi === "lock_perm") kunciSistemPermanen();
+      else if (aksi === "save_token") prosesSimpanTokenKeCloud();
+      else if (aksi === "toggle_maintenance") prosesToggleMaintenanceCloud(m);
+      else if (aksi === "toggle_server_conn") prosesToggleServerConnectionCloud(s);
+    }
+
+    function bukaModalAdmin(aksi) {
+      targetAksiAdmin = aksi;
+      document.getElementById("adminPinInput").value = "";
+      syncBiometricButtonsUI();
+      document.getElementById("adminModal").style.display = "flex";
+    }
+    function tutupModalAdmin() {
+      document.getElementById("adminModal").style.display = "none";
+      targetAksiAdmin = "";
+      pendingMaintenanceTargetState = null;
+      pendingServerConnTargetState = null;
+    }
     async function verifikasiPinAdmin() {
       const pin = document.getElementById("adminPinInput").value.trim();
       if (await validasiPinTerproteksi(pin)) {
         const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState;
         tutupModalAdmin();
-        if (aksi === "lisensi") bukaPanelNx();
-        else if (aksi === "change_pin") prosesUbahPinAdminBaru();
-        else if (aksi === "generator") window.location.href = NX_GENERATOR_URL;
-        else if (aksi === "force_update") paksaUpdateAplikasi();
-        else if (aksi === "broadcast") prosesKirimBroadcast();
-        else if (aksi === "lock_temp") kunciSistemSementara();
-        else if (aksi === "lock_perm") kunciSistemPermanen();
-        else if (aksi === "save_token") prosesSimpanTokenKeCloud();
-        else if (aksi === "toggle_maintenance") prosesToggleMaintenanceCloud(m);
-        else if (aksi === "toggle_server_conn") prosesToggleServerConnectionCloud(s);
+        jalankanAksiAdminTerverifikasi(aksi, m, s);
       } else { catatKegagalanPin("pinError", "PIN Salah!"); }
     }
-    async function loginDenganBiometrikAsli() { showDashboardToast("Gunakan PIN atau Auth Login.", false); }
+    async function loginDenganBiometrikAsli() {
+      const btn = document.getElementById("btnAdminBio");
+      if (btn) btn.disabled = true;
+      try {
+        const ok = await authenticateWithBiometric("admin");
+        if (ok) {
+          const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState;
+          tutupModalAdmin();
+          jalankanAksiAdminTerverifikasi(aksi, m, s);
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
 
     function triggerSimpanToken() { pendingTokenToSave = document.getElementById("inputPanelNxToken").value.trim(); if (pendingTokenToSave) bukaModalAdmin("save_token"); }
     async function prosesSimpanTokenKeCloud() {
