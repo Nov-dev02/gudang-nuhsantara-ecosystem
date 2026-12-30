@@ -42,6 +42,9 @@ window.applyRolePermissionsUI = function() {
     const badgeEl = document.getElementById("poRoleBadgeLabel");
     if (badgeEl) {
         badgeEl.textContent = role.toUpperCase();
+        badgeEl.setAttribute("data-role", role.toUpperCase());
+        badgeEl.classList.remove("role-developer", "role-superadmin", "role-admin");
+        badgeEl.classList.add(`role-${role}`);
     }
 
     document.querySelectorAll('[data-role-wa-po="true"]').forEach(el => {
@@ -1142,357 +1145,43 @@ function initPoThemeSystem() {
     try {
         savedTheme = normalizeThemeValue(localStorage.getItem(PO_THEME_STORAGE_KEY) || 'dark');
     } catch (e) {}
+
     applyPoTheme(savedTheme, false);
 
-    const stitchAvatar = document.getElementById('poStitchAvatar');
-    if (stitchAvatar && !stitchAvatar.dataset.boundAvatar) {
-        stitchAvatar.dataset.boundAvatar = "1";
-        stitchAvatar.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!isLightMascotThemeActive()) return;
+    const avatarBtn = document.getElementById('poStitchAvatar');
+    if (avatarBtn) {
+        avatarBtn.addEventListener('click', () => {
             window.playStitchSound("tap");
             window.updateStitchSpeech();
+            if (typeof window.pindahPosisiStitchDiKotak === "function") {
+                window.pindahPosisiStitchDiKotak();
+            }
         });
     }
 }
 
-document.addEventListener('DOMContentLoaded', function() {
-    initPoThemeSystem();
-});
-
 // ==========================================
-// 🚀 AUTO-UPDATE & FORCE REFRESH SYSTEM
+// 🔑 SWITCH TAB LOGIN / DAFTAR AKUN
 // ==========================================
-async function cekPembaruanAplikasi() {
-    try {
-        const response = await fetch('./version.json?v=' + Date.now(), { cache: 'no-store' });
-        const data = await response.json();
-        const versiTersimpan = localStorage.getItem('gudang_skip_version');
-
-        if (data.version && data.version !== CURRENT_APP_VERSION && versiTersimpan !== data.version) {
-            tampilkanModalPaksaUpdate(data.version);
-        }
-    } catch (err) {
-        console.log("Auto-update check skipped:", err);
-    }
-}
-
-function tampilkanModalPaksaUpdate(targetVersion) {
-    let modal = document.getElementById('forceUpdateModal');
-    if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'forceUpdateModal';
-        modal.style.cssText = `
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 23, 42, 0.98); display: flex; justify-content: center;
-            align-items: center; z-index: 9999999; padding: 20px; box-sizing: border-box;
-            backdrop-filter: blur(8px);
-        `;
-        modal.innerHTML = `
-            <div style="background: linear-gradient(145deg, #1e293b, #0f172a); border: 1px solid rgba(56, 189, 248, 0.3); padding: 30px 25px; border-radius: 20px; max-width: 380px; width: 100%; text-align: center; color: #fff; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);">
-                <div style="width: 60px; height: 60px; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 26px; color: #38bdf8;">
-                    <i class="fa-solid fa-arrows-rotate"></i>
-                </div>
-                <h3 style="margin-bottom: 12px; font-size: 20px; font-weight: 700; color: #f8fafc;">Pembaruan Sistem Tersedia</h3>
-                <p style="font-size: 13px; color: #94a3b8; margin-bottom: 25px; line-height: 1.5;">
-                    Versi baru Gudang Nuhsantara dengan fitur notifikasi rekap otomatis telah dirilis. Silakan perbarui sekarang untuk melanjutkan.
-                </p>
-                <button id="btnExecuteUpdate" style="
-                    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; border: none; padding: 14px 20px;
-                    border-radius: 12px; font-weight: 600; font-size: 15px; width: 100%; cursor: pointer;
-                    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-                ">
-                    Perbarui Sekarang
-                </button>
-            </div>
-        `;
-        document.body.appendChild(modal);
-    } else {
-        modal.style.display = 'flex';
-    }
-
-    document.getElementById('btnExecuteUpdate').onclick = async () => {
-        const btn = document.getElementById('btnExecuteUpdate');
-        btn.innerText = "Memperbarui...";
-        btn.disabled = true;
-
-        try {
-            localStorage.setItem('gudang_skip_version', targetVersion);
-            if ('serviceWorker' in navigator) {
-                const regs = await navigator.serviceWorker.getRegistrations();
-                for (const reg of regs) await reg.unregister();
-            }
-            if ('caches' in window) {
-                const keys = await caches.keys();
-                for (const key of keys) await caches.delete(key);
-            }
-            await new Promise(resolve => setTimeout(resolve, 1000));
-        } catch (e) {}
-
-        modal.style.display = 'none';
-        window.location.reload(true);
-    };
-}
-
-// ==========================================
-// 🎨 CUSTOM MODERN MODAL HELPER
-// ==========================================
-function showCustomModal({ title = "Informasi", message = "", type = "info", showCancel = false, confirmText = "OK", cancelText = "Batal" }) {
-    return new Promise((resolve) => {
-        const modalBox = document.getElementById('customModalBox');
-        const wrapper = document.getElementById('modalContentWrapper');
-        const titleEl = document.getElementById('modalTitle');
-        const msgEl = document.getElementById('modalMessage');
-        const iconEl = document.getElementById('modalIcon');
-        const iconContainer = document.getElementById('modalIconContainer');
-        const btnConfirm = document.getElementById('modalBtnConfirm');
-        const btnCancel = document.getElementById('modalBtnCancel');
-
-        if (!modalBox || !wrapper) { resolve(true); return; }
-
-        if (isCatThemeActive()) {
-            wrapper.style.background = "linear-gradient(145deg, #fffdf9, #ffedd5)";
-            wrapper.style.borderColor = "#fdba74";
-            if (titleEl) titleEl.style.color = "#c2410c";
-            if (msgEl) msgEl.style.color = "#431407";
-        } else if (isStitchThemeActive()) {
-            wrapper.style.background = "linear-gradient(145deg, #ffffff, #e0f2fe)";
-            wrapper.style.borderColor = "#7dd3fc";
-            if (titleEl) titleEl.style.color = "#0369a1";
-            if (msgEl) msgEl.style.color = "#334155";
-        } else {
-            wrapper.style.background = "linear-gradient(145deg, #1e293b, #0f172a)";
-            wrapper.style.borderColor = "rgba(56, 189, 248, 0.3)";
-            if (titleEl) titleEl.style.color = "#f8fafc";
-            if (msgEl) msgEl.style.color = "#94a3b8";
-        }
-
-        if (titleEl) titleEl.textContent = title;
-        if (msgEl) msgEl.textContent = message;
-        if (btnConfirm) btnConfirm.textContent = confirmText;
-        if (btnCancel) btnCancel.textContent = cancelText;
-
-        if (iconEl && iconContainer && btnConfirm) {
-            if (type === 'success') {
-                iconEl.className = "fa-solid fa-check";
-                iconContainer.style.background = "rgba(16, 185, 129, 0.15)";
-                iconContainer.style.borderColor = "rgba(16, 185, 129, 0.4)";
-                iconContainer.style.color = "#10b981";
-                btnConfirm.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
-                btnConfirm.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
-            } else if (type === 'error') {
-                iconEl.className = "fa-solid fa-triangle-exclamation";
-                iconContainer.style.background = "rgba(239, 68, 68, 0.15)";
-                iconContainer.style.borderColor = "rgba(239, 68, 68, 0.4)";
-                iconContainer.style.color = "#ef4444";
-                btnConfirm.style.background = "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)";
-                btnConfirm.style.boxShadow = "0 4px 12px rgba(239, 68, 68, 0.4)";
-            } else if (type === 'warning') {
-                iconEl.className = "fa-solid fa-circle-question";
-                iconContainer.style.background = "rgba(245, 158, 11, 0.15)";
-                iconContainer.style.borderColor = "rgba(245, 158, 11, 0.4)";
-                iconContainer.style.color = "#f59e0b";
-                btnConfirm.style.background = "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)";
-                btnConfirm.style.boxShadow = "0 4px 12px rgba(245, 158, 11, 0.4)";
-            } else {
-                iconEl.className = "fa-solid fa-circle-info";
-                iconContainer.style.background = "rgba(56, 189, 248, 0.15)";
-                iconContainer.style.borderColor = "rgba(56, 189, 248, 0.4)";
-                iconContainer.style.color = "#38bdf8";
-                btnConfirm.style.background = "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)";
-                btnConfirm.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.4)";
-            }
-        }
-
-        if (btnCancel) btnCancel.style.display = showCancel ? "block" : "none";
-
-        modalBox.style.display = "flex";
-        setTimeout(() => {
-            wrapper.style.transform = "scale(1)";
-            wrapper.style.opacity = "1";
-        }, 10);
-
-        const cleanup = (result) => {
-            wrapper.style.transform = "scale(0.9)";
-            wrapper.style.opacity = "0";
-            setTimeout(() => {
-                modalBox.style.display = "none";
-                if (btnConfirm) btnConfirm.onclick = null;
-                if (btnCancel) btnCancel.onclick = null;
-                resolve(result);
-            }, 200);
-        };
-
-        if (btnConfirm) btnConfirm.onclick = () => cleanup(true);
-        if (btnCancel) btnCancel.onclick = () => cleanup(false);
-    });
-}
-
-function formatDateLocal(dateObj) {
-    const year = dateObj.getFullYear();
-    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const day = String(dateObj.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-
-function getLocalDateString() {
-    return formatDateLocal(new Date());
-}
-
-function escapeHtml(text) {
-    return String(text ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
-function escapeJsAttr(text) {
-    return String(text ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;');
-}
-
-function injectModernStyles() {
-    if (document.getElementById('modernCustomStyles')) return;
-    const style = document.createElement('style');
-    style.id = 'modernCustomStyles';
-    style.innerHTML = `
-        #btnLogin, #btnRegister, #btnSubmit {
-            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
-            color: #ffffff !important;
-            border: none !important;
-            border-radius: 8px !important;
-            font-weight: 600 !important;
-            letter-spacing: 0.5px !important;
-            transition: all 0.3s ease !important;
-            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3) !important;
-        }
-        #btnLogin:hover:not(:disabled), #btnRegister:hover:not(:disabled), #btnSubmit:hover:not(:disabled) {
-            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%) !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4) !important;
-        }
-        #btnLogin:active:not(:disabled), #btnRegister:active:not(:disabled), #btnSubmit:active:not(:disabled) {
-            transform: translateY(0) !important;
-        }
-        .modern-spinner {
-            display: inline-block;
-            width: 14px;
-            height: 14px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-top-color: #ffffff;
-            border-radius: 50%;
-            animation: spinBtn 0.8s linear infinite;
-            vertical-align: middle;
-            margin-right: 8px;
-        }
-        @keyframes spinBtn {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    `;
-    document.head.appendChild(style);
-}
-
-function updateRealTimeClock() {
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    const timeString = `${hours}:${minutes}:${seconds}`;
-    document.querySelectorAll('.real-time-clock').forEach(el => { el.textContent = timeString; });
-}
-setInterval(updateRealTimeClock, 1000);
-
-function setDynamicGreeting(username) {
-    const greetingEl = document.getElementById('userGreeting');
-    if (!greetingEl) return;
-
-    const hour = new Date().getHours();
-    let waktu = "Malam";
-    let daftarMotivasi = [];
-
-    if (hour >= 4 && hour < 11) {
-        waktu = "Pagi";
-        daftarMotivasi = [
-            "Awali hari dengan semangat baru dan catat inventaris dengan teliti!",
-            "Pagi yang cerah, semoga stok barang hari ini aman terkendali!",
-            "Semangat pagi! Jangan lupa senyum dan pastikan data PO akurat."
-        ];
-    } else if (hour >= 11 && hour < 15) {
-        waktu = "Siang";
-        daftarMotivasi = [
-            "Tetap fokus dan jaga produktivitas kerja di siang hari ini!",
-            "Udara boleh panas, tapi semangat kerja gudang harus tetap membara!",
-            "Jangan lupa minum air putih ya, tetap jaga kesehatan!"
-        ];
-    } else if (hour >= 15 && hour < 19) {
-        waktu = "Sore";
-        daftarMotivasi = [
-            "Sore hari yang pas untuk menyelesaikan sisa PO dengan tuntas!",
-            "Hampir ke penghujung hari, tetap teliti cek setiap kode barang!",
-            "Sedikit lagi beres, pertahankan kualitas kerja terbaikmu!"
-        ];
-    } else {
-        waktu = "Malam";
-        daftarMotivasi = [
-            "Terima kasih atas dedikasinya, jangan lupa istirahat setelah selesai!",
-            "Malam yang tenang, semoga semua rekap data hari ini beres sempurna!",
-            "Lembur boleh saja, tapi kesehatan tetap nomor satu ya!"
-        ];
-    }
-
-    const motivasi = daftarMotivasi[Math.floor(Math.random() * daftarMotivasi.length)];
-    greetingEl.innerHTML = `Halo, <b>${escapeHtml(username)}</b>! Selamat ${waktu} — ${motivasi}`;
-}
-
-function setRobotExpression(state, customMsg = null) {
-    const bubble = document.getElementById('robotBubble');
-    if (bubble) {
-        if (customMsg) {
-            bubble.textContent = customMsg;
-        } else if (state === 'login') {
-            bubble.textContent = isCatThemeActive()
-                ? "Meow! Mochi siap bantu login! 🐾"
-                : isStitchThemeActive()
-                    ? "Aloha! Ohana siap bantu login! 🌺"
-                    : "Masukkan akun internal gudang";
-        } else if (state === 'register') {
-            bubble.textContent = isCatThemeActive()
-                ? "Buat akun baru bareng Mochi! 🐱"
-                : isStitchThemeActive()
-                    ? "Buat akun baru dulu ya! ✨"
-                    : "Daftarkan akun staf baru";
-        } else if (state === 'loading') {
-            bubble.textContent = "Memproses...";
-        } else if (state === 'success') {
-            bubble.textContent = "Berhasil! Masuk ke sistem...";
-        } else if (state === 'error') {
-            bubble.textContent = "Data belum sesuai, cek lagi ya!";
-        }
-    }
-}
-
 function switchAuthMode(mode) {
     currentAuthMode = mode === "register" ? "register" : "login";
 
-    const loginForm = document.getElementById("loginForm");
-    const registerForm = document.getElementById("registerForm");
     const tabLogin = document.getElementById("tabBtnLogin");
     const tabRegister = document.getElementById("tabBtnRegister");
+    const loginForm = document.getElementById("loginForm");
+    const registerForm = document.getElementById("registerForm");
     const heading = document.getElementById("authHeadingTitle");
     const subtitle = document.getElementById("authSubtitle");
-    const loginError = document.getElementById("loginError");
-    const registerError = document.getElementById("registerError");
+    const bubble = document.getElementById("robotBubble");
 
-    if (loginError) loginError.textContent = "";
-    if (registerError) registerError.textContent = "";
+    const loginErr = document.getElementById("loginError");
+    const regErr = document.getElementById("registerError");
+    if (loginErr) loginErr.textContent = "";
+    if (regErr) regErr.textContent = "";
 
     if (currentAuthMode === "register") {
+        tabLogin?.classList.remove("is-active");
+        tabRegister?.classList.add("is-active");
         if (loginForm) {
             loginForm.classList.add("hidden");
             loginForm.style.display = "none";
@@ -1501,12 +1190,18 @@ function switchAuthMode(mode) {
             registerForm.classList.remove("hidden");
             registerForm.style.display = "block";
         }
-        if (tabLogin) tabLogin.classList.remove("is-active");
-        if (tabRegister) tabRegister.classList.add("is-active");
         if (heading) heading.textContent = "Daftar Akun";
-        if (subtitle) subtitle.textContent = "Buat akun baru untuk mengakses Sistem PO Gudang";
-        setRobotExpression("register");
+        if (subtitle) subtitle.textContent = "Buat akun baru langsung di sistem gudang (tanpa spreadsheet)";
+        if (bubble) {
+            bubble.textContent = isCatThemeActive()
+                ? "Meow! Isi data akun barumu ya 🐱"
+                : isStitchThemeActive()
+                    ? "Aloha! Daftar akun baru dulu yuk 🌺"
+                    : "Buat akun internal gudang";
+        }
     } else {
+        tabRegister?.classList.remove("is-active");
+        tabLogin?.classList.add("is-active");
         if (registerForm) {
             registerForm.classList.add("hidden");
             registerForm.style.display = "none";
@@ -1515,36 +1210,21 @@ function switchAuthMode(mode) {
             loginForm.classList.remove("hidden");
             loginForm.style.display = "block";
         }
-        if (tabRegister) tabRegister.classList.remove("is-active");
-        if (tabLogin) tabLogin.classList.add("is-active");
         if (heading) heading.textContent = "Login Gudang";
         if (subtitle) subtitle.textContent = "Silakan masuk menggunakan username/email dan password";
-        setRobotExpression("login");
+        if (bubble) {
+            bubble.textContent = isCatThemeActive()
+                ? "Meow! Mochi siap bantu kerja PO! 🐾✨"
+                : isStitchThemeActive()
+                    ? "Aloha! Ohana siap bantu login! 🌺"
+                    : "Masukkan akun internal gudang";
+        }
     }
 }
 
-function togglePasswordVisibility(inputId, iconId) {
-    const input = document.getElementById(inputId);
-    const icon = document.getElementById(iconId);
-    if (!input || !icon) return;
-
-    if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-        setRobotExpression('login', 'Password terlihat!');
-    } else {
-        input.type = 'password';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-        setRobotExpression('login', 'Password disembunyikan');
-    }
-}
-
-async function sha256Hex(plainText) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(plainText);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+async function hashPassword(password) {
+    const msgBuffer = new TextEncoder().encode(String(password || ""));
+    const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -1560,106 +1240,108 @@ function encodeEmailKey(email) {
     return String(email || "")
         .trim()
         .toLowerCase()
-        .replace(/\./g, "_dot_")
-        .replace(/@/g, "_at_");
+        .replace(/\./g, ",")
+        .replace(/[^a-z0-9,@_-]/g, "_");
 }
 
-async function getFirebaseAuthUsers() {
-    const res = await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/gudang_nuhsantara/auth_users.json?t=${Date.now()}`);
-    if (!res.ok) throw new Error("Gagal membaca database akun");
-    const data = await res.json();
-    return data && typeof data === "object" ? data : {};
-}
-
+// ==========================================
+// 🔑 REGISTER AKUN BARU KE FIREBASE RTDB
+// ==========================================
 async function handleRegister() {
-    const namaInput = document.getElementById("regNama");
-    const usernameInput = document.getElementById("regUsername");
-    const emailInput = document.getElementById("regEmail");
-    const passwordInput = document.getElementById("regPassword");
+    const nama = (document.getElementById("regNama")?.value || "").trim();
+    const username = (document.getElementById("regUsername")?.value || "").trim();
+    const email = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
+    const password = document.getElementById("regPassword")?.value || "";
     const errorEl = document.getElementById("registerError");
     const btnRegister = document.getElementById("btnRegister");
 
-    const nama = (namaInput?.value || "").trim();
-    const usernameRaw = (usernameInput?.value || "").trim();
-    const usernameKey = sanitizeUsernameKey(usernameRaw);
-    const email = (emailInput?.value || "").trim().toLowerCase();
-    const password = passwordInput?.value || "";
-
     if (errorEl) errorEl.textContent = "";
 
-    if (!nama || !usernameKey || !email || password.length < 6) {
-        if (errorEl) errorEl.textContent = "Lengkapi semua data dan password minimal 6 karakter.";
-        setRobotExpression("error");
+    if (!nama || !username || !email || !password) {
+        if (errorEl) errorEl.textContent = "Semua field pendaftaran wajib diisi.";
         return;
     }
+
+    if (/\s/.test(username)) {
+        if (errorEl) errorEl.textContent = "Username tidak boleh mengandung spasi.";
+        return;
+    }
+
+    if (password.length < 6) {
+        if (errorEl) errorEl.textContent = "Password minimal 6 karakter.";
+        return;
+    }
+
+    const userKey = sanitizeUsernameKey(username);
+    const emailKey = encodeEmailKey(email);
 
     if (btnRegister) {
         btnRegister.disabled = true;
         btnRegister.innerHTML = `<span class="modern-spinner"></span>Mendaftarkan...`;
     }
-    setRobotExpression("loading", "Mendaftarkan akun...");
 
     try {
-        const users = await getFirebaseAuthUsers();
-        const emailKey = encodeEmailKey(email);
+        const [existingUserRes, existingEmailRes] = await Promise.all([
+            fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/users/${encodeURIComponent(userKey)}.json`),
+            fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/user_emails/${encodeURIComponent(emailKey)}.json`)
+        ]);
 
-        const existingByUsername = Object.values(users).find(
-            u => sanitizeUsernameKey(u.username) === usernameKey
-        );
-        if (existingByUsername) {
-            throw new Error("Username sudah digunakan. Pilih username lain.");
+        const existingUser = await existingUserRes.json();
+        const existingEmail = await existingEmailRes.json();
+
+        if (existingUser) {
+            if (errorEl) errorEl.textContent = "Username sudah terdaftar. Gunakan username lain.";
+            return;
+        }
+        if (existingEmail) {
+            if (errorEl) errorEl.textContent = "Email sudah terdaftar. Gunakan email lain atau login.";
+            return;
         }
 
-        const existingByEmail = Object.values(users).find(
-            u => String(u.email || "").trim().toLowerCase() === email
-        );
-        if (existingByEmail) {
-            throw new Error("Email sudah terdaftar. Silakan login.");
-        }
+        const passwordHash = await hashPassword(password);
+        const now = Date.now();
+        const roleAwal = normalisasiRolePo("admin", nama);
 
-        const passwordHash = await sha256Hex(`${usernameKey}:${password}`);
-        const newUser = {
+        const userPayload = {
             nama,
-            username: usernameKey,
+            username: userKey,
             email,
-            emailKey,
             passwordHash,
-            role: normalisasiRolePo("staff", nama),
-            createdAt: Date.now()
+            role: roleAwal,
+            createdAt: now,
+            updatedAt: now
         };
 
-        const createRes = await fetch(
-            `${FIREBASE_AUTH_CONFIG.databaseURL}/gudang_nuhsantara/auth_users/${encodeURIComponent(usernameKey)}.json`,
-            {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(newUser)
-            }
-        );
+        const saveRes = await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/users/${encodeURIComponent(userKey)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(userPayload)
+        });
 
-        if (!createRes.ok) {
-            throw new Error("Gagal menyimpan akun ke database.");
+        if (!saveRes.ok) {
+            throw new Error("Gagal menyimpan akun ke Firebase");
         }
 
-        setRobotExpression("success", "Akun berhasil dibuat!");
-
-        if (namaInput) namaInput.value = "";
-        if (usernameInput) usernameInput.value = "";
-        if (emailInput) emailInput.value = "";
-        if (passwordInput) passwordInput.value = "";
-
-        switchAuthMode("login");
-        const loginUserInput = document.getElementById("username");
-        if (loginUserInput) loginUserInput.value = usernameKey;
+        await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/user_emails/${encodeURIComponent(emailKey)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username: userKey, email, createdAt: now })
+        });
 
         await showCustomModal({
             title: "Pendaftaran Berhasil",
-            message: `Akun ${nama} (${usernameKey}) sudah terdaftar. Silakan login menggunakan username atau email Anda.`,
+            message: `Akun <b>${escapeHtml(nama)}</b> (${escapeHtml(userKey)}) berhasil dibuat. Silakan login sekarang.`,
             type: "success"
         });
+
+        document.getElementById("registerForm")?.reset();
+        switchAuthMode("login");
+        const loginUserInput = document.getElementById("username");
+        if (loginUserInput) loginUserInput.value = userKey;
+        document.getElementById("password")?.focus();
     } catch (err) {
-        if (errorEl) errorEl.textContent = err.message || "Gagal mendaftar akun.";
-        setRobotExpression("error");
+        console.error("Register error:", err);
+        if (errorEl) errorEl.textContent = "Gagal mendaftar akun. Periksa koneksi internet Anda.";
     } finally {
         if (btnRegister) {
             btnRegister.disabled = false;
@@ -1668,360 +1350,492 @@ async function handleRegister() {
     }
 }
 
-function handleLogin() {
-    const uInput = document.getElementById('username');
-    const pInput = document.getElementById('password');
-    const u = uInput ? uInput.value.trim() : '';
-    const p = pInput ? pInput.value.trim() : '';
-    const errEl = document.getElementById('loginError');
-    const btnLogin = document.getElementById('btnLogin');
+// ==========================================
+// 🔑 LOGIN MANDIRI FIREBASE RTDB (TANPA SPREADSHEET)
+// ==========================================
+async function handleLogin() {
+    const identifier = (document.getElementById("username")?.value || "").trim();
+    const password = document.getElementById("password")?.value || "";
+    const errorEl = document.getElementById("loginError");
+    const btnLogin = document.getElementById("btnLogin");
 
-    if (!u || !p) {
-        if (errEl) errEl.textContent = "Username/email dan password wajib diisi.";
-        setRobotExpression('error');
+    if (errorEl) errorEl.textContent = "";
+
+    if (!identifier || !password) {
+        if (errorEl) errorEl.textContent = "Username/email dan password wajib diisi.";
         return;
     }
 
-    if (errEl) errEl.textContent = "";
-    setRobotExpression('loading');
     if (btnLogin) {
         btnLogin.disabled = true;
-        btnLogin.innerHTML = `<span class="modern-spinner"></span>Memproses...`;
+        btnLogin.innerHTML = `<span class="modern-spinner"></span>Memeriksa akun...`;
     }
 
-    (async () => {
-        try {
-            const users = await getFirebaseAuthUsers();
-            const identifier = u.toLowerCase();
-            const userKeyCandidate = sanitizeUsernameKey(identifier);
+    try {
+        let userRecord = null;
+        let resolvedUsername = sanitizeUsernameKey(identifier);
 
-            let foundUser = users[userKeyCandidate] || null;
-            if (!foundUser) {
-                foundUser = Object.values(users).find(
-                    item =>
-                        sanitizeUsernameKey(item.username) === userKeyCandidate ||
-                        String(item.email || "").trim().toLowerCase() === identifier
-                ) || null;
-            }
-
-            if (!foundUser || !foundUser.passwordHash) {
-                throw new Error("Akun tidak ditemukan. Silakan daftar akun terlebih dahulu.");
-            }
-
-            const canonicalUsername = sanitizeUsernameKey(foundUser.username || userKeyCandidate);
-            const inputHash = await sha256Hex(`${canonicalUsername}:${p}`);
-
-            if (inputHash !== foundUser.passwordHash) {
-                throw new Error("Password salah. Periksa kembali password Anda.");
-            }
-
-            const displayName = foundUser.nama || canonicalUsername;
-            const resolvedRole = normalisasiRolePo(foundUser.role, `${canonicalUsername} ${displayName}`);
-
-            setRobotExpression('success');
-            localStorage.setItem('po_user', displayName);
-            localStorage.setItem('po_role', resolvedRole);
-            localStorage.setItem('gudang_staff_name', displayName);
-            localStorage.setItem('po_auth_provider', 'firebase_auth');
-
-            if (isLightMascotThemeActive()) window.playStitchSound("success");
-            tampilkanFormPO(displayName);
-        } catch (err) {
-            if (errEl) errEl.textContent = err.message || "Gagal login.";
-            setRobotExpression('error');
-            if (isLightMascotThemeActive()) window.playStitchSound("warn");
-        } finally {
-            if (btnLogin) {
-                btnLogin.disabled = false;
-                btnLogin.innerHTML = "Login";
+        if (identifier.includes("@")) {
+            const emailKey = encodeEmailKey(identifier);
+            const mapRes = await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/user_emails/${encodeURIComponent(emailKey)}.json`);
+            const mapData = await mapRes.json();
+            if (mapData && mapData.username) {
+                resolvedUsername = sanitizeUsernameKey(mapData.username);
             }
         }
-    })();
+
+        const userRes = await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/users/${encodeURIComponent(resolvedUsername)}.json`);
+        userRecord = await userRes.json();
+
+        if (!userRecord && !identifier.includes("@")) {
+            const allRes = await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/users.json`);
+            const allUsers = await allRes.json();
+            if (allUsers && typeof allUsers === "object") {
+                const lowerId = identifier.toLowerCase();
+                for (const key of Object.keys(allUsers)) {
+                    const u = allUsers[key];
+                    if (u && (String(u.email || "").toLowerCase() === lowerId || String(u.username || "").toLowerCase() === lowerId)) {
+                        userRecord = u;
+                        resolvedUsername = key;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!userRecord) {
+            if (errorEl) errorEl.textContent = "Akun tidak ditemukan. Silakan daftar akun terlebih dahulu.";
+            return;
+        }
+
+        const inputHash = await hashPassword(password);
+        const isPasswordValid =
+            (userRecord.passwordHash && userRecord.passwordHash === inputHash) ||
+            (userRecord.password && userRecord.password === password);
+
+        if (!isPasswordValid) {
+            if (errorEl) errorEl.textContent = "Password salah.";
+            return;
+        }
+
+        const displayName = userRecord.nama || userRecord.username || resolvedUsername;
+        const roleFinal = normalisasiRolePo(userRecord.role, displayName);
+
+        localStorage.setItem("po_logged_in", "true");
+        localStorage.setItem("po_user", displayName);
+        localStorage.setItem("po_username", resolvedUsername);
+        localStorage.setItem("po_role", roleFinal);
+        localStorage.setItem("gudang_staff_name", displayName);
+
+        window.applyRolePermissionsUI();
+
+        fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${encodeURIComponent(resolvedUsername)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: displayName,
+                modul: "App PO",
+                role: roleFinal,
+                loginTime: Date.now(),
+                time: Date.now()
+            })
+        }).catch(() => {});
+
+        showPOSection(displayName);
+        await muatWebAppUrlAktif();
+        await cekPopupRotasiPeriodeTanggal26();
+        loadMasterBarang();
+    } catch (err) {
+        console.error("Login error:", err);
+        if (errorEl) errorEl.textContent = "Terjadi kesalahan saat login. Cek koneksi internet.";
+    } finally {
+        if (btnLogin) {
+            btnLogin.disabled = false;
+            btnLogin.innerHTML = "Login";
+        }
+    }
 }
 
 function handleLogout() {
-    let temaAktif = 'dark';
-    try {
-        temaAktif = normalizeThemeValue(
-            document.documentElement.getAttribute('data-theme') ||
-            localStorage.getItem(PO_THEME_STORAGE_KEY) ||
-            'dark'
-        );
-    } catch (e) {}
-
+    localStorage.removeItem('po_logged_in');
     localStorage.removeItem('po_user');
+    localStorage.removeItem('po_username');
     localStorage.removeItem('po_role');
-    localStorage.removeItem('po_auth_provider');
+    localStorage.removeItem('gudang_staff_name');
 
-    clearInterval(waPoPollTimer);
-    waPoPollTimer = null;
-    waPoBatchCache = [];
-    waPoBatchMetaCache = null;
+    if (isScannerActive && html5QrCode) {
+        html5QrCode.stop().catch(() => {});
+        isScannerActive = false;
+        const readerEl = document.getElementById('reader');
+        if (readerEl) readerEl.style.display = 'none';
+    }
 
-    const loginSec = document.getElementById('loginSection');
-    const poSec = document.getElementById('poSection');
-    if (poSec) poSec.classList.add('hidden');
-    if (loginSec) loginSec.classList.remove('hidden');
-
-    switchAuthMode('login');
-    const pInput = document.getElementById('password');
+    document.getElementById('poSection').classList.add('hidden');
+    document.getElementById('loginSection').classList.remove('hidden');
+    switchAuthMode("login");
+    const pwdInput = document.getElementById('password');
+    if (pwdInput) pwdInput.value = '';
     const errEl = document.getElementById('loginError');
-    if (pInput) pInput.value = '';
     if (errEl) errEl.textContent = '';
 
-    applyPoTheme(temaAktif, false);
-    setRobotExpression('login');
-    if (isScannerActive) toggleScanner();
-}
-
-function tampilkanFormPO(username) {
-    const loginSec = document.getElementById('loginSection');
-    const poSec = document.getElementById('poSection');
-    if (loginSec) loginSec.classList.add('hidden');
-    if (poSec) poSec.classList.remove('hidden');
-
-    setDynamicGreeting(username);
-    perbaruiTampilanPeriodeAktif(activePeriodeLabel);
-    perbaruiBannerKunciPeriodeUI();
     window.applyRolePermissionsUI();
-
-    const poTgl = document.getElementById('poTanggal');
-    if (poTgl) poTgl.value = getLocalDateString();
-
-    resetFormPoKeAwal();
-
-    if (isLightMascotThemeActive()) {
-        window.updateStitchSpeech(`Halo ${username}! Siap bantu rekap PO hari ini! ✨`);
-    }
-
-    if (masterBarang.length === 0) {
-        loadMasterBarang();
-    }
-    cekPopupRotasiPeriodeTanggal26();
+    tampilkanModalKeamananLogin();
 }
 
-async function loadMasterBarang() {
-    const btnTrigger = document.getElementById('triggerModal');
-    if (!btnTrigger) return;
-    btnTrigger.innerHTML = `<span class="modern-spinner" style="border-color: rgba(56, 189, 248, 0.3); border-top-color: #38bdf8;"></span>Memuat Master Barang...`;
-    btnTrigger.disabled = true;
+function setDynamicGreeting(userName) {
+    const greetingEl = document.getElementById('userGreeting');
+    if (!greetingEl) return;
 
-    try {
-        const res = await fetch(`${WEB_APP_URL}?action=getMasterBarang&t=${Date.now()}`);
-        const data = await res.json();
-        if (data.status === 'success') {
-            masterBarang = data.data || [];
-            btnTrigger.textContent = '-- Pilih Barang dari Master --';
-            btnTrigger.disabled = false;
-        } else {
-            btnTrigger.textContent = 'Gagal memuat master barang';
-        }
-    } catch (e) {
-        btnTrigger.textContent = 'Error memuat master barang';
+    const hour = new Date().getHours();
+    let timeGreeting = "Selamat pagi";
+    if (hour >= 11 && hour < 15) timeGreeting = "Selamat siang";
+    else if (hour >= 15 && hour < 18) timeGreeting = "Selamat sore";
+    else if (hour >= 18 || hour < 4) timeGreeting = "Selamat malam";
+
+    if (isCatThemeActive()) {
+        greetingEl.textContent = `Meow~ ${timeGreeting}, ${userName}! 🐱`;
+    } else if (isStitchThemeActive()) {
+        greetingEl.textContent = `Aloha! ${timeGreeting}, ${userName}! 🌺`;
+    } else {
+        greetingEl.textContent = `Halo, ${userName}!`;
     }
+}
+
+function showPOSection(userName) {
+    document.getElementById('loginSection').classList.add('hidden');
+    document.getElementById('poSection').classList.remove('hidden');
+    setDynamicGreeting(userName);
+    window.applyRolePermissionsUI();
+    perbaruiTampilanPeriodeAktif();
+    perbaruiBannerKunciPeriodeUI();
+    const today = getLocalDateString();
+    const poTanggalEl = document.getElementById('poTanggal');
+    if (poTanggalEl && !poTanggalEl.value) {
+        poTanggalEl.value = today;
+    }
+    if (isLightMascotThemeActive()) {
+        window.updateStitchSpeech(`Aloha ${userName}! Yuk input PO hari ini 🌺`);
+    }
+}
+
+function escapeHtml(unsafe) {
+    return String(unsafe || '').replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+    });
+}
+
+function getLocalDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function updateClock() {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
+    document.querySelectorAll('.real-time-clock').forEach(el => {
+        el.textContent = timeStr;
+    });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function togglePasswordVisibility(inputId, iconId) {
+    const pwdInput = document.getElementById(inputId);
+    const eyeIcon = document.getElementById(iconId);
+    if (!pwdInput) return;
+
+    if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        if (eyeIcon) {
+            eyeIcon.classList.remove('fa-eye-slash');
+            eyeIcon.classList.add('fa-eye');
+        }
+    } else {
+        pwdInput.type = 'password';
+        if (eyeIcon) {
+            eyeIcon.classList.remove('fa-eye');
+            eyeIcon.classList.add('fa-eye-slash');
+        }
+    }
+}
+
+function showCustomModal({ title = "Notifikasi", message = "", type = "info", showCancel = false, confirmText = "OK", cancelText = "Batal" }) {
+    return new Promise((resolve) => {
+        const modalBox = document.getElementById('customModalBox');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalIconContainer = document.getElementById('modalIconContainer');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const btnConfirm = document.getElementById('modalBtnConfirm');
+        const btnCancel = document.getElementById('modalBtnCancel');
+
+        modalTitle.textContent = title;
+        modalMessage.innerHTML = message;
+
+        modalIcon.className = 'fa-solid';
+        modalIconContainer.style.background = 'rgba(56, 189, 248, 0.1)';
+        modalIconContainer.style.borderColor = 'rgba(56, 189, 248, 0.3)';
+        modalIcon.style.color = '#38bdf8';
+
+        if (type === 'success') {
+            modalIcon.classList.add('fa-circle-check');
+            modalIconContainer.style.background = 'rgba(16, 185, 129, 0.15)';
+            modalIconContainer.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+            modalIcon.style.color = '#10b981';
+        } else if (type === 'error') {
+            modalIcon.classList.add('fa-circle-xmark');
+            modalIconContainer.style.background = 'rgba(239, 68, 68, 0.15)';
+            modalIconContainer.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+            modalIcon.style.color = '#ef4444';
+        } else if (type === 'warning') {
+            modalIcon.classList.add('fa-triangle-exclamation');
+            modalIconContainer.style.background = 'rgba(245, 158, 11, 0.15)';
+            modalIconContainer.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+            modalIcon.style.color = '#f59e0b';
+        } else {
+            modalIcon.classList.add('fa-circle-info');
+        }
+
+        btnConfirm.textContent = confirmText;
+        btnCancel.textContent = cancelText;
+        btnCancel.style.display = showCancel ? 'block' : 'none';
+
+        modalBox.style.display = 'flex';
+        setTimeout(() => modalBox.style.opacity = '1', 10);
+
+        const cleanup = () => {
+            modalBox.style.opacity = '0';
+            setTimeout(() => { modalBox.style.display = 'none'; }, 250);
+            btnConfirm.removeEventListener('click', onConfirm);
+            btnCancel.removeEventListener('click', onCancel);
+        };
+
+        const onConfirm = () => { cleanup(); resolve(true); };
+        const onCancel = () => { cleanup(); resolve(false); };
+
+        btnConfirm.addEventListener('click', onConfirm);
+        btnCancel.addEventListener('click', onCancel);
+    });
+}
+
+function loadMasterBarang() {
+    if (!WEB_APP_URL) return;
+    fetch(`${WEB_APP_URL}?action=getMasterBarang`)
+        .then(res => res.json())
+        .then(data => {
+            if (Array.isArray(data)) {
+                masterBarang = data;
+            }
+        })
+        .catch(err => console.log("Gagal memuat master barang:", err));
 }
 
 function openSearchModal() {
     const popup = document.getElementById('popupSearch');
-    const input = document.getElementById('searchInputPopup');
-    if (popup) popup.style.display = 'flex';
-    if (input) {
-        input.value = '';
-        input.focus();
-    }
-    renderItemList('');
+    const searchInput = document.getElementById('searchInputPopup');
+    popup.style.display = 'flex';
+    searchInput.value = '';
+    renderBarangList('');
+    searchInput.focus();
 }
 
 function closeSearchModal() {
-    const popup = document.getElementById('popupSearch');
-    if (popup) popup.style.display = 'none';
+    document.getElementById('popupSearch').style.display = 'none';
 }
 
-function renderItemList(keyword) {
+function renderBarangList(query) {
     const container = document.getElementById('itemListPopup');
-    if (!container) return;
-    const term = keyword.toLowerCase().trim();
-    const filtered = masterBarang.filter(item =>
-        (item.kode && item.kode.toLowerCase().includes(term)) ||
-        (item.nama && item.nama.toLowerCase().includes(term))
-    );
+    container.innerHTML = '';
+
+    const filtered = masterBarang.filter(item => {
+        const kode = String(item.kode || '').toLowerCase();
+        const nama = String(item.nama || '').toLowerCase();
+        const q = query.toLowerCase();
+        return kode.includes(q) || nama.includes(q);
+    });
 
     if (filtered.length === 0) {
-        container.innerHTML = `<div style="padding: 15px; text-align: center; color: #94a3b8; font-size: 13px;">Barang tidak ditemukan</div>`;
+        container.innerHTML = '<div style="padding:12px;text-align:center;color:#94a3b8;">Barang tidak ditemukan</div>';
         return;
     }
 
-    container.innerHTML = filtered.map(item => `
-        <div class="item-pilihan" onclick="pilihBarang('${escapeJsAttr(item.kode)}', '${escapeJsAttr(item.nama)}', '${escapeJsAttr(item.pic || '')}')">
+    filtered.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'item-pilihan';
+        div.innerHTML = `
             <span class="item-kode">${escapeHtml(item.kode)}</span>
             <span class="item-nama">${escapeHtml(item.nama)}</span>
-        </div>
-    `).join('');
+        `;
+        div.onclick = () => selectBarang(item);
+        container.appendChild(div);
+    });
 }
 
-function pilihBarang(kode, nama, pic) {
-    const elKode = document.getElementById('poKode');
-    const elNama = document.getElementById('poNama');
-    const elPic = document.getElementById('poPic');
-    const btnTrigger = document.getElementById('triggerModal');
-
-    if (elKode) elKode.value = kode;
-    if (elNama) elNama.value = nama;
-    if (elPic) elPic.value = pic;
-    if (btnTrigger) btnTrigger.textContent = `${kode} - ${nama}`;
-
+function selectBarang(item) {
+    document.getElementById('poKode').value = item.kode || '';
+    document.getElementById('poNama').value = item.nama || '';
+    document.getElementById('poPic').value = item.pic || '';
+    document.getElementById('triggerModal').textContent = `${item.kode} - ${item.nama}`;
     closeSearchModal();
     checkFormValidity();
-    if (isLightMascotThemeActive()) {
-        window.playStitchSound("tap");
-        window.updateStitchSpeech(`Sip! ${kode} sudah kepilih. Tinggal isi jumlah PO ya!`);
-    }
 }
 
 function tambahJumlah(val) {
     const input = document.getElementById('poJumlah');
-    if (!input) return;
-    const current = parseInt(input.value) || 0;
+    const current = parseInt(input.value, 10) || 0;
     input.value = current + val;
     checkFormValidity();
-    if (isLightMascotThemeActive()) window.playStitchSound("tap");
 }
 
 function checkFormValidity() {
-    const elKode = document.getElementById('poKode');
-    const elJumlah = document.getElementById('poJumlah');
+    const kode = document.getElementById('poKode').value.trim();
+    const nama = document.getElementById('poNama').value.trim();
+    const jumlah = parseInt(document.getElementById('poJumlah').value, 10);
     const btnSubmit = document.getElementById('btnSubmit');
 
-    if (isPeriodeTerkunciTanggal26 && currentEditRowIndex === null) {
-        if (btnSubmit) {
-            btnSubmit.disabled = true;
-            btnSubmit.style.opacity = '0.5';
-            btnSubmit.innerHTML = '<i class="fa-solid fa-lock" style="margin-right:6px;"></i>Periode Baru Wajib Diaktifkan';
-        }
+    if (isPeriodeTerkunciTanggal26) {
+        btnSubmit.disabled = true;
+        btnSubmit.style.opacity = '0.5';
         return;
     }
 
-    const valid = elKode && elKode.value.trim() !== '' && elJumlah && parseInt(elJumlah.value) > 0;
-    if (btnSubmit) {
-        btnSubmit.disabled = !valid;
-        btnSubmit.style.opacity = valid ? '1' : '0.6';
-        if (currentEditRowIndex !== null) {
-            btnSubmit.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Simpan Perubahan PO';
-        } else {
-            btnSubmit.innerHTML = 'Kirim';
-        }
-    }
+    const isValid = kode && nama && jumlah > 0;
+    btnSubmit.disabled = !isValid;
+    btnSubmit.style.opacity = isValid ? '1' : '0.6';
 }
 
 function toggleScanner() {
-    const readerEl = document.getElementById('reader');
-    const titleEl = document.getElementById('scannerTextTitle');
-    if (!readerEl) return;
+    if (isPeriodeTerkunciTanggal26) {
+        const rekomendasi = getRekomendasiPeriodeBulan(new Date());
+        showCustomModal({
+            title: "Periode Terkunci",
+            message: `Aktifkan dulu <b>${escapeHtml(rekomendasi.label)}</b> sebelum scan atau input PO baru.`,
+            type: "warning"
+        });
+        return;
+    }
 
-    if (isScannerActive) {
-        if (html5QrCode) {
-            html5QrCode.stop().then(() => {
-                readerEl.style.display = 'none';
-                isScannerActive = false;
-                if (titleEl) titleEl.textContent = 'Scan QR';
-            }).catch(() => {});
-        }
-    } else {
-        readerEl.style.display = 'block';
-        if (titleEl) titleEl.textContent = 'Tutup Scanner';
+    const readerDiv = document.getElementById('reader');
+    const titleSpan = document.getElementById('scannerTextTitle');
+
+    if (!isScannerActive) {
+        readerDiv.style.display = 'block';
+        titleSpan.textContent = 'Tutup Scanner';
+
         html5QrCode = new Html5Qrcode("reader");
         html5QrCode.start(
             { facingMode: "environment" },
-            { fps: 10, qrbox: { width: 200, height: 200 } },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
             (decodedText) => {
-                const found = masterBarang.find(item => item.kode && item.kode.toLowerCase() === decodedText.trim().toLowerCase());
-                if (found) {
-                    pilihBarang(found.kode, found.nama, found.pic || '');
-                    toggleScanner();
-                    showCustomModal({ title: "Berhasil Scan", message: `Barang ditemukan: ${found.kode} - ${found.nama}`, type: "success" });
-                } else {
-                    showCustomModal({ title: "Kode Tidak Dikenal", message: `Kode ${decodedText} tidak ada di master barang.`, type: "warning" });
-                }
+                handleScannedCode(decodedText);
+                toggleScanner();
             },
             () => {}
-        ).then(() => {
-            isScannerActive = true;
-        }).catch(err => {
-            showCustomModal({ title: "Kamera Gagal", message: "Tidak dapat mengakses kamera: " + err, type: "error" });
-            readerEl.style.display = 'none';
+        ).catch(() => {
+            showCustomModal({ title: "Kamera Error", message: "Tidak dapat mengakses kamera.", type: "error" });
+            toggleScanner();
         });
+        isScannerActive = true;
+    } else {
+        if (html5QrCode) {
+            html5QrCode.stop().then(() => {
+                readerDiv.style.display = 'none';
+                titleSpan.textContent = 'Scan QR';
+                isScannerActive = false;
+            }).catch(() => {});
+        }
     }
 }
 
-async function submitPO(e) {
-    e.preventDefault();
+function handleScannedCode(code) {
+    const cleanCode = String(code || '').trim();
+    const found = masterBarang.find(item => String(item.kode || '').trim().toLowerCase() === cleanCode.toLowerCase());
+    if (found) {
+        selectBarang(found);
+        showCustomModal({ title: "QR Terdeteksi", message: `Barang: <b>${escapeHtml(found.nama)}</b>`, type: "success" });
+    } else {
+        showCustomModal({ title: "Tidak Ditemukan", message: `Kode QR <b>${escapeHtml(cleanCode)}</b> tidak ada di Master.`, type: "warning" });
+    }
+}
 
-    const isEditMode = currentEditRowIndex !== null;
+async function submitPO(event) {
+    event.preventDefault();
 
-    if (!isEditMode && isPeriodeTerkunciTanggal26) {
+    if (isPeriodeTerkunciTanggal26) {
+        const rekomendasi = getRekomendasiPeriodeBulan(new Date());
         await showCustomModal({
-            title: "Periode Baru Wajib Diaktifkan",
-            message: `Hari ini sudah memasuki siklus buka buku baru (${getRekomendasiPeriodeBulan(new Date()).label}). Aktifkan periode baru terlebih dahulu sebelum mengirim PO.`,
+            title: "Input PO Dikunci",
+            message: `Periode masih <b>${escapeHtml(activePeriodeLabel)}</b>. Silakan aktifkan <b>${escapeHtml(rekomendasi.label)}</b> terlebih dahulu.`,
             type: "warning"
         });
-        bukaPopupGantiPeriodeManual();
+        bukaPopupGantiPeriodeManual(event);
+        return;
+    }
+
+    const tanggal = document.getElementById('poTanggal').value;
+    const kodeBarang = document.getElementById('poKode').value.trim();
+    const namaBarang = document.getElementById('poNama').value.trim();
+    const pic = document.getElementById('poPic').value.trim();
+    const jumlah = parseInt(document.getElementById('poJumlah').value, 10);
+    const operator = localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || 'Admin';
+
+    if (!kodeBarang || !namaBarang || !jumlah || jumlah <= 0) {
+        showCustomModal({ title: "Data Belum Lengkap", message: "Pilih barang dan isi jumlah PO dengan benar.", type: "warning" });
         return;
     }
 
     const btnSubmit = document.getElementById('btnSubmit');
     const msgEl = document.getElementById('poMessage');
-    if (btnSubmit) {
-        btnSubmit.disabled = true;
-        btnSubmit.innerHTML = `<span class="modern-spinner"></span>${isEditMode ? 'Menyimpan Perubahan...' : 'Mengirim...'}`;
-    }
+    btnSubmit.disabled = true;
+    const isEditMode = currentEditRowIndex !== null;
+    btnSubmit.innerHTML = `<span class="modern-spinner"></span>${isEditMode ? 'Menyimpan...' : 'Mengirim...'}`;
+    msgEl.textContent = '';
 
-    const dataPO = {
-        action: isEditMode ? 'updatePO' : 'submitPO',
+    const payload = {
+        action: isEditMode ? 'editPO' : 'submitPO',
         rowIndex: isEditMode ? currentEditRowIndex : undefined,
-        tanggal: document.getElementById('poTanggal').value,
-        kodeBarang: document.getElementById('poKode').value,
-        namaBarang: document.getElementById('poNama').value,
-        pic: document.getElementById('poPic').value,
-        jumlah: parseInt(document.getElementById('poJumlah').value),
-        operator: localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || 'Staf Gudang',
+        tanggal,
+        kodeBarang,
+        namaBarang,
+        pic,
+        jumlah,
+        operator,
         periode: activePeriodeLabel
     };
 
     try {
-        const res = await fetch(WEB_APP_URL, {
+        const response = await fetch(WEB_APP_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(dataPO)
+            body: JSON.stringify(payload)
         });
-        const result = await res.json();
+        const result = await response.json();
 
-        if (result.status === 'success') {
+        if (result.status === 'success' || result.success) {
+            msgEl.textContent = isEditMode ? 'Data PO berhasil diperbarui!' : 'PO berhasil dikirim!';
+            window.playStitchSound("success");
+            window.updateStitchSpeech(isEditMode ? "Sip! Edit PO tersimpan 🐾" : "Mantap! PO sudah masuk sistem 🌺");
+
             if (!isEditMode) {
-                await tambahKeBatchWaPo(dataPO);
-                const pencatat = localStorage.getItem('gudang_staff_name') || dataPO.pic || 'Staf';
-                const notifPayload = {
-                    pesan: `PO Baru oleh ${pencatat}: ${dataPO.jumlah} pcs ${dataPO.namaBarang} (${dataPO.kodeBarang}) - Periode: ${activePeriodeLabel}`,
-                    timestamp: Date.now()
-                };
-                fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/notifications/po_baru.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(notifPayload)
-                }).catch(() => {});
+                await tambahKeBatchWaPo({
+                    tanggal,
+                    periode: activePeriodeLabel,
+                    kodeBarang,
+                    namaBarang,
+                    pic,
+                    jumlah,
+                    operator
+                });
             }
 
-            if (msgEl) {
-                msgEl.textContent = isEditMode ? "Perubahan PO berhasil disimpan!" : "PO berhasil dikirim ke Spreadsheet!";
-            }
-            if (isLightMascotThemeActive()) {
-                window.playStitchSound("success");
-                window.updateStitchSpeech(isEditMode ? "Sip! Perubahan PO sudah tersimpan! ✅" : "Mantap! PO sudah tersimpan ke sheet! 🎉");
-            }
             await showCustomModal({
-                title: isEditMode ? "Perubahan Tersimpan" : "Berhasil",
+                title: isEditMode ? "Berhasil Diperbarui" : "Berhasil Terkirim",
                 message: isEditMode
-                    ? `Data PO baris #${currentEditRowIndex} pada ${activePeriodeLabel} berhasil diperbarui!`
-                    : `PO ${dataPO.kodeBarang} (${dataPO.jumlah}) berhasil dicatat ke ${activePeriodeLabel}!`,
+                    ? `Data PO <b>${escapeHtml(kodeBarang)}</b> (${escapeHtml(activePeriodeLabel)}) berhasil diupdate.`
+                    : `PO <b>${escapeHtml(kodeBarang)}</b> sebanyak <b>${jumlah}</b> (${escapeHtml(activePeriodeLabel)}) berhasil dikirim.`,
                 type: "success"
             });
 
@@ -2032,121 +1846,108 @@ async function submitPO(e) {
                 loadRiwayatPOData();
             }
         } else {
-            throw new Error(result.message || 'Gagal memproses PO');
+            throw new Error(result.message || 'Gagal menyimpan data PO');
         }
     } catch (err) {
-        if (msgEl) msgEl.textContent = "";
-        if (isLightMascotThemeActive()) window.playStitchSound("warn");
-        await showCustomModal({ title: "Gagal", message: err.message || "Terjadi kesalahan saat menyimpan PO.", type: "error" });
+        console.error(err);
+        window.playStitchSound("warn");
+        msgEl.textContent = '';
+        showCustomModal({ title: "Gagal", message: err.message || "Terjadi kesalahan saat mengirim PO.", type: "error" });
     } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = 'Kirim';
         checkFormValidity();
     }
 }
 
 function openRiwayatModal() {
-    const modal = document.getElementById('riwayatModal');
-    if (modal) modal.style.display = 'flex';
-    perbaruiTampilanPeriodeAktif(activePeriodeLabel);
+    perbaruiTampilanPeriodeAktif();
+    document.getElementById('riwayatModal').style.display = 'flex';
     loadRiwayatPOData();
 }
 
 function closeRiwayatModal() {
-    const modal = document.getElementById('riwayatModal');
-    if (modal) modal.style.display = 'none';
+    document.getElementById('riwayatModal').style.display = 'none';
 }
 
-async function loadRiwayatPOData() {
+function loadRiwayatPOData() {
     const tbody = document.getElementById('modalRiwayatTableBody');
-    if (!tbody) return;
+    perbaruiTampilanPeriodeAktif();
+    tbody.innerHTML = '<tr><td colspan="6" class="riwayat-empty-cell">Memuat riwayat PO...</td></tr>';
 
-    perbaruiTampilanPeriodeAktif(activePeriodeLabel);
+    fetch(`${WEB_APP_URL}?action=getRiwayatPO`)
+        .then(res => res.json())
+        .then(data => {
+            if (!Array.isArray(data) || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="riwayat-empty-cell">Belum ada data riwayat PO.</td></tr>';
+                return;
+            }
 
-    tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #94a3b8;"><span class="modern-spinner"></span>Memuat data ${escapeHtml(activePeriodeLabel)}...</td></tr>`;
-
-    try {
-        const res = await fetch(`${WEB_APP_URL}?action=getRiwayatPO&t=${Date.now()}`);
-        const data = await res.json();
-
-        if (data.status === 'success' && Array.isArray(data.data) && data.data.length > 0) {
-            const rows = data.data.slice().reverse();
-            tbody.innerHTML = rows.map(row => {
-                const tglRaw = row.tanggal || row.tgl || '-';
-                const kode = row.kodeBarang || row.kode || '-';
-                const nama = row.namaBarang || row.nama || '-';
-                const pic = row.pic || '-';
-                const jumlah = row.jumlah || 0;
-                const rowIdx = row.rowIndex || row.row || '';
-
-                return `
-                    <tr style="border-bottom: 1px solid rgba(148,163,184,0.12);">
-                        <td style="padding: 8px 10px; white-space: nowrap;">${escapeHtml(tglRaw)}</td>
-                        <td style="padding: 8px 10px; color: #38bdf8; font-weight: 700; white-space: nowrap;">${escapeHtml(kode)}</td>
-                        <td style="padding: 8px 10px;">${escapeHtml(nama)}</td>
-                        <td style="padding: 8px 10px;">${escapeHtml(pic)}</td>
-                        <td style="padding: 8px 10px; text-align: right; font-weight: 700;">${escapeHtml(jumlah)}</td>
-                        <td class="riwayat-aksi-col">
-                            <div class="riwayat-aksi-wrap">
-                                <button type="button" class="btn-aksi-icon edit" title="Edit PO"
-                                    onclick="editRiwayatPO(${Number(rowIdx)}, '${escapeJsAttr(tglRaw)}', '${escapeJsAttr(kode)}', '${escapeJsAttr(nama)}', '${escapeJsAttr(pic)}', ${Number(jumlah) || 0})">
-                                    <i class="fa-solid fa-pen"></i>
-                                </button>
-                                <button type="button" class="btn-aksi-icon hapus" title="Hapus PO"
-                                    onclick="hapusRiwayatPO(${Number(rowIdx)}, '${escapeJsAttr(kode)}', '${escapeJsAttr(nama)}')">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
+            tbody.innerHTML = '';
+            data.forEach((row) => {
+                const tr = document.createElement('tr');
+                tr.style.borderBottom = '1px solid rgba(255,255,255,0.06)';
+                tr.innerHTML = `
+                    <td style="padding: 8px 10px; white-space: nowrap;">${escapeHtml(row.tanggal || '-')}</td>
+                    <td style="padding: 8px 10px; font-weight: 600; color: #38bdf8;">${escapeHtml(row.kodeBarang || '-')}</td>
+                    <td style="padding: 8px 10px;">${escapeHtml(row.namaBarang || '-')}</td>
+                    <td style="padding: 8px 10px;">${escapeHtml(row.pic || '-')}</td>
+                    <td style="padding: 8px 10px; text-align: right; font-weight: 700;">${escapeHtml(row.jumlah || 0)}</td>
+                    <td class="riwayat-aksi-col">
+                        <div class="riwayat-aksi-wrap">
+                            <button type="button" class="btn-aksi-icon edit" title="Edit PO" aria-label="Edit PO">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button" class="btn-aksi-icon hapus" title="Hapus PO" aria-label="Hapus PO">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
                 `;
-            }).join('');
-        } else {
-            tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #94a3b8;">Belum ada data riwayat PO di ${escapeHtml(activePeriodeLabel)}.</td></tr>`;
-        }
-    } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="padding: 20px; text-align: center; color: #ef4444;">Gagal memuat riwayat PO.</td></tr>`;
-    }
+
+                const btnEdit = tr.querySelector('.btn-aksi-icon.edit');
+                const btnHapus = tr.querySelector('.btn-aksi-icon.hapus');
+
+                btnEdit.onclick = () => startEditRiwayatPO(row);
+                btnHapus.onclick = () => confirmDeleteRiwayatPO(row);
+
+                tbody.appendChild(tr);
+            });
+        })
+        .catch(() => {
+            tbody.innerHTML = '<tr><td colspan="6" class="riwayat-empty-cell" style="color:#f87171;">Gagal memuat riwayat PO.</td></tr>';
+        });
 }
 
-function editRiwayatPO(rowIndex, tanggal, kode, nama, pic, jumlah) {
-    if (!rowIndex) return;
-    currentEditRowIndex = rowIndex;
+function startEditRiwayatPO(row) {
+    currentEditRowIndex = row.rowIndex;
+    document.getElementById('poTanggal').value = row.tanggal || getLocalDateString();
+    document.getElementById('poKode').value = row.kodeBarang || '';
+    document.getElementById('poNama').value = row.namaBarang || '';
+    document.getElementById('poPic').value = row.pic || '';
+    document.getElementById('poJumlah').value = row.jumlah || '';
+    document.getElementById('triggerModal').textContent = `${row.kodeBarang} - ${row.namaBarang}`;
 
-    const elTgl = document.getElementById('poTanggal');
-    const elKode = document.getElementById('poKode');
-    const elNama = document.getElementById('poNama');
-    const elPic = document.getElementById('poPic');
-    const elJumlah = document.getElementById('poJumlah');
-    const btnTrigger = document.getElementById('triggerModal');
-
-    if (elTgl && /^\d{4}-\d{2}-\d{2}$/.test(String(tanggal))) {
-        elTgl.value = String(tanggal);
-    }
-    if (elKode) elKode.value = kode;
-    if (elNama) elNama.value = nama;
-    if (elPic) elPic.value = pic;
-    if (elJumlah) elJumlah.value = jumlah;
-    if (btnTrigger) btnTrigger.textContent = `${kode} - ${nama}`;
+    const btnSubmit = document.getElementById('btnSubmit');
+    btnSubmit.innerHTML = '<i class="fa-solid fa-floppy-disk" style="margin-right:6px;"></i>Simpan Perubahan PO';
+    btnSubmit.style.background = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
 
     closeRiwayatModal();
     checkFormValidity();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (isLightMascotThemeActive()) {
-        window.playStitchSound("tap");
-        window.updateStitchSpeech(`Mode edit aktif untuk ${kode} (${activePeriodeLabel})!`);
-    }
 }
 
-async function hapusRiwayatPO(rowIndex, kode, nama) {
-    if (!rowIndex) return;
-    const yakin = await showCustomModal({
+async function confirmDeleteRiwayatPO(row) {
+    const confirmed = await showCustomModal({
         title: "Hapus Data PO",
-        message: `Yakin ingin menghapus PO ${kode} - ${nama} (Baris #${rowIndex}) di ${activePeriodeLabel}?`,
+        message: `Yakin ingin menghapus PO <b>${escapeHtml(row.kodeBarang)}</b> - <b>${escapeHtml(row.namaBarang)}</b> (${escapeHtml(activePeriodeLabel)})?`,
         type: "warning",
         showCancel: true,
         confirmText: "Ya, Hapus",
         cancelText: "Batal"
     });
-    if (!yakin) return;
+
+    if (!confirmed) return;
 
     try {
         const res = await fetch(WEB_APP_URL, {
@@ -2154,86 +1955,45 @@ async function hapusRiwayatPO(rowIndex, kode, nama) {
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
                 action: 'deletePO',
-                rowIndex,
-                periode: activePeriodeLabel,
-                operator: localStorage.getItem('po_user') || localStorage.getItem('gudang_staff_name') || 'Staf Gudang'
+                rowIndex: row.rowIndex,
+                periode: activePeriodeLabel
             })
         });
         const result = await res.json();
-        if (result.status === 'success') {
-            if (currentEditRowIndex === rowIndex) {
-                resetFormPoKeAwal();
-            }
-            await showCustomModal({
-                title: "Terhapus",
-                message: `Data PO ${kode} pada ${activePeriodeLabel} berhasil dihapus.`,
-                type: "success"
-            });
+        if (result.status === 'success' || result.success) {
+            await showCustomModal({ title: "Terhapus", message: "Data PO berhasil dihapus.", type: "success" });
             loadRiwayatPOData();
         } else {
-            throw new Error(result.message || 'Gagal menghapus PO');
+            throw new Error(result.message || 'Gagal menghapus data PO');
         }
     } catch (err) {
-        await showCustomModal({
-            title: "Gagal Hapus",
-            message: err.message || "Terjadi kesalahan saat menghapus PO.",
-            type: "error"
-        });
+        showCustomModal({ title: "Gagal", message: err.message || "Terjadi kesalahan saat menghapus PO.", type: "error" });
     }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    injectModernStyles();
-    updateRealTimeClock();
-    perbaruiTampilanPeriodeAktif(activePeriodeLabel);
-    switchAuthMode('login');
-
-    const splash = document.getElementById('appSplashScreen');
-    if (splash) {
-        setTimeout(() => {
-            splash.classList.add('fade-out');
-            setTimeout(() => { splash.style.display = 'none'; }, 400);
-        }, 1200);
-    }
-
-    cekPembaruanAplikasi();
-    muatWebAppUrlAktif();
-
-    const savedUser = localStorage.getItem('po_user');
-    if (savedUser) {
-        tampilkanFormPO(savedUser);
-    } else {
-        const loginSec = document.getElementById('loginSection');
-        if (loginSec) loginSec.classList.remove('hidden');
-        setRobotExpression('login');
-        initKeamananLoginModal();
-    }
-
+document.addEventListener('DOMContentLoaded', async () => {
+    initPoThemeSystem();
     window.applyRolePermissionsUI();
+    perbaruiTampilanPeriodeAktif();
 
-    const btnTrigger = document.getElementById('triggerModal');
-    const btnCloseModal = document.getElementById('btnCloseModal');
-    const searchInput = document.getElementById('searchInputPopup');
-    const btnToggleScanner = document.getElementById('btnToggleScanner');
-    const poJumlah = document.getElementById('poJumlah');
+    document.getElementById('triggerModal')?.addEventListener('click', openSearchModal);
+    document.getElementById('btnCloseModal')?.addEventListener('click', closeSearchModal);
+    document.getElementById('searchInputPopup')?.addEventListener('input', (e) => renderBarangList(e.target.value));
+    document.getElementById('btnToggleScanner')?.addEventListener('click', toggleScanner);
+    document.getElementById('poJumlah')?.addEventListener('input', checkFormValidity);
 
-    if (btnTrigger) btnTrigger.addEventListener('click', openSearchModal);
-    if (btnCloseModal) btnCloseModal.addEventListener('click', closeSearchModal);
-    if (searchInput) searchInput.addEventListener('input', (e) => renderItemList(e.target.value));
-    if (btnToggleScanner) btnToggleScanner.addEventListener('click', toggleScanner);
-    if (poJumlah) poJumlah.addEventListener('input', checkFormValidity);
+    const isLoggedIn = localStorage.getItem('po_logged_in') === 'true';
+    const savedUser = localStorage.getItem('po_user');
 
-    const popupSearch = document.getElementById('popupSearch');
-    if (popupSearch) {
-        popupSearch.addEventListener('click', (e) => {
-            if (e.target === popupSearch) closeSearchModal();
-        });
-    }
-
-    const riwayatModal = document.getElementById('riwayatModal');
-    if (riwayatModal) {
-        riwayatModal.addEventListener('click', (e) => {
-            if (e.target === riwayatModal) closeRiwayatModal();
-        });
+    if (isLoggedIn && savedUser) {
+        showPOSection(savedUser);
+        await muatWebAppUrlAktif();
+        await cekPopupRotasiPeriodeTanggal26();
+        loadMasterBarang();
+    } else {
+        switchAuthMode("login");
+        document.getElementById('loginSection').classList.remove('hidden');
+        window.applyRolePermissionsUI();
+        initKeamananLoginModal();
     }
 });
