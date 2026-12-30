@@ -347,6 +347,7 @@
                     <div class="header-po-left">
                         <div class="po-header-badge">
                             <span>Nuhsantara Merchandise</span>
+                            <span id="poRoleBadgeLabel" style="margin-left:6px;opacity:0.85;">ADMIN</span>
                         </div>
                         <h2 class="po-main-title">System PO Gudang</h2>
                         <div class="po-periode-bar" id="poActivePeriodeBar">
@@ -354,10 +355,7 @@
                             <span>Periode: <b id="poActivePeriodeLabel">PO DESEMBER</b></span>
                             <button type="button" id="btnGantiPeriodeManual" class="po-periode-change-btn" onclick="bukaPopupGantiPeriodeManual(event)">Ganti</button>
                         </div>
-                        <div class="po-greeting-stack">
-                            <div id="userGreeting" class="user-greeting"></div>
-                            <span id="poRoleBadgeLabel" class="po-role-badge role-admin" data-role="ADMIN">ADMIN</span>
-                        </div>
+                        <div id="userGreeting" class="user-greeting"></div>
                     </div>
                     <div class="po-header-actions">
                         <div class="header-po-top-bar">
@@ -1759,6 +1757,5 @@
             window.addEventListener('focus', cekBroadcastPusat);
         });
     </script>
-
 </body>
 </html>
