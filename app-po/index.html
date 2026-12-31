@@ -767,6 +767,26 @@
             const ULASAN_ONCE_KEY = "gudang_po_ulasan_done_" + TARGET_ULASAN_BESOK;
             let poRatingTerpilih = 5;
 
+            async function htmlFbFetch(url, options = {}, retry = true) {
+                if (typeof window.fbFetch === "function") {
+                    return window.fbFetch(url, options, retry);
+                }
+                let finalUrl = url;
+                if (typeof window.getFirebaseAuthToken === "function" && typeof window.appendFirebaseAuthParam === "function") {
+                    const token = await window.getFirebaseAuthToken(false);
+                    finalUrl = window.appendFirebaseAuthParam(url, token);
+                }
+                let res = await fetch(finalUrl, { cache: "no-store", ...options });
+                if (res.status === 401 && retry && typeof window.getFirebaseAuthToken === "function") {
+                    try { localStorage.removeItem("po_fb_id_token"); } catch (e) {}
+                    const freshToken = await window.getFirebaseAuthToken(true);
+                    finalUrl = window.appendFirebaseAuthParam(url, freshToken);
+                    res = await fetch(finalUrl, { cache: "no-store", ...options });
+                }
+                return res;
+            }
+            window.__htmlFbFetch = htmlFbFetch;
+
             function getLocalIsoDatePo() {
                 const now = new Date();
                 const y = now.getFullYear();
@@ -820,7 +840,7 @@
                 };
 
                 try {
-                    const res = await fetch(PO_REVIEW_ENDPOINT, {
+                    const res = await htmlFbFetch(PO_REVIEW_ENDPOINT, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(payload)
@@ -1023,6 +1043,16 @@
             const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
             const modulName = "App PO";
 
+            function fbRequest(url, options = {}, retry = true) {
+                if (typeof window.__htmlFbFetch === "function") {
+                    return window.__htmlFbFetch(url, options, retry);
+                }
+                if (typeof window.fbFetch === "function") {
+                    return window.fbFetch(url, options, retry);
+                }
+                return fetch(url, { cache: "no-store", ...options });
+            }
+
             function deteksiTipePerangkatPo() {
                 const ua = navigator.userAgent || "";
                 const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
@@ -1221,7 +1251,7 @@
                 const safeKey = namaStaf.replace(/[^a-zA-Z0-9_-]/g, '_');
                 const deviceType = deteksiTipePerangkatPo();
 
-                fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`, {
+                fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1233,7 +1263,7 @@
                     })
                 }).catch(() => {});
 
-                fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/login_history.json`, {
+                fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/login_history.json`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1245,12 +1275,12 @@
                 }).catch(() => {});
             }
 
-            function sendHeartbeat(isOffline = false) {
+            async function sendHeartbeat(isOffline = false) {
                 const currentStaff = localStorage.getItem('gudang_staff_name');
                 if (!currentStaff) return;
 
                 const safeKey = currentStaff.replace(/[^a-zA-Z0-9_-]/g, '_');
-                const endpoint = `${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`;
+                const baseEndpoint = `${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`;
                 const deviceType = deteksiTipePerangkatPo();
 
                 const payload = isOffline ? {
@@ -1267,9 +1297,14 @@
                 };
 
                 if (isOffline && navigator.sendBeacon) {
-                    navigator.sendBeacon(endpoint, JSON.stringify(payload));
+                    let beaconUrl = baseEndpoint;
+                    if (typeof window.getFirebaseAuthToken === "function" && typeof window.appendFirebaseAuthParam === "function") {
+                        const token = localStorage.getItem("po_fb_id_token") || "";
+                        beaconUrl = window.appendFirebaseAuthParam(baseEndpoint, token);
+                    }
+                    navigator.sendBeacon(beaconUrl, JSON.stringify(payload));
                 } else {
-                    fetch(endpoint, {
+                    fbRequest(baseEndpoint, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload),
@@ -1347,11 +1382,11 @@
                 const oldBtn = document.getElementById('floatingChatBtn');
                 if (oldBtn) oldBtn.style.display = 'none';
 
-                await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/staffName.json`, {
+                await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/staffName.json`, {
                     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(name)
                 }).catch(() => {});
 
-                const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`).catch(() => null);
+                const res = await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`).catch(() => null);
                 const msgs = res ? await res.json().catch(() => null) : null;
                 if (!msgs) {
                     const botWelcome = {
@@ -1360,7 +1395,7 @@
                         time: Date.now(),
                         read: true
                     };
-                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                    await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
                     }).catch(() => {});
                 }
@@ -1401,7 +1436,7 @@
                 });
                 if (!yakin) return;
                 try {
-                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages/${messageKey}.json`, {
+                    await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages/${messageKey}.json`, {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ text: "🚫 Pesan ini telah ditarik" })
@@ -1424,7 +1459,7 @@
                 });
                 if (!yakin) return;
                 try {
-                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                    await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                         method: 'DELETE'
                     });
                     const botWelcome = {
@@ -1433,7 +1468,7 @@
                         time: Date.now(),
                         read: true
                     };
-                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                    await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botWelcome)
                     });
                     notifPo("Semua riwayat percakapan berhasil dihapus.", "success", 2200);
@@ -1446,7 +1481,7 @@
             async function muatPesanChatStaf() {
                 if (!safeStaffKey) return;
                 try {
-                    const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}.json?t=` + Date.now());
+                    const res = await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}.json?t=` + Date.now());
                     const data = await res.json();
                     if (!data) return;
 
@@ -1554,7 +1589,7 @@
                     }
 
                     if (chatBoxEl && chatBoxEl.style.display === 'flex' && Object.keys(systemUpdates).length > 0) {
-                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                             method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(systemUpdates)
                         });
                     }
@@ -1566,7 +1601,7 @@
                 const isKeywordKendala = textLower.includes("token") || textLower.includes("expired") || textLower.includes("habis") || textLower.includes("terkunci") || textLower.includes("mati");
 
                 try {
-                    const reqRes = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`);
+                    const reqRes = await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`);
                     const currentReq = await reqRes.json();
 
                     if (isKeywordKendala) {
@@ -1577,11 +1612,11 @@
                                 time: Date.now(),
                                 read: true
                             };
-                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                            await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botReply)
                             });
 
-                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
+                            await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
                                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ status: "waiting_duration", timestamp: Date.now() })
                             });
@@ -1590,7 +1625,7 @@
                     } else if (currentReq && currentReq.status === "waiting_duration") {
                         const durasiDiminta = textPesan;
                         setTimeout(async () => {
-                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
+                            await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/token_request.json`, {
                                 method: 'PUT', headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ status: "pending", requested_duration: durasiDiminta, timestamp: Date.now() })
                             });
@@ -1601,7 +1636,7 @@
                                 time: Date.now(),
                                 read: true
                             };
-                            await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                            await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(botConfirm)
                             });
                             muatPesanChatStaf();
@@ -1618,7 +1653,7 @@
 
                 const newMsg = { sender: 'staff', text: text, time: Date.now(), read: false };
                 try {
-                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                    await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newMsg)
                     });
                     inputEl.value = "";
@@ -1630,12 +1665,12 @@
             window.handleStaffTyping = async function() {
                 if (!safeStaffKey) return;
                 try {
-                    await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
+                    await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
                         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(true)
                     });
                     clearTimeout(staffTypingTimeout);
                     staffTypingTimeout = setTimeout(async () => {
-                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
+                        await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/typingStaff.json`, {
                             method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(false)
                         });
                     }, 1500);
@@ -1735,7 +1770,7 @@
                         read: true
                     };
                     try {
-                        await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
+                        await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/messages.json`, {
                             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(autoMsg)
                         });
                         if (typeof muatPesanChatStaf === 'function') muatPesanChatStaf();
@@ -1745,7 +1780,7 @@
 
             async function cekBroadcastPusat() {
                 try {
-                    const res = await fetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/broadcast.json?t=` + Date.now());
+                    const res = await fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/broadcast.json?t=` + Date.now());
                     const data = await res.json();
                     if (!data || !data.message || !data.timestamp) return;
 
