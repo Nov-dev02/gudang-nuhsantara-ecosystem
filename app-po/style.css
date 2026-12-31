@@ -1829,14 +1829,16 @@ html[data-theme="cat"] .po-login-theme-chip {
 }
 
 /* ==========================================
-   MASKOT FLOATING POJOK BAWAH (STITCH & MOCHI)
+   MASKOT FLOATING POJOK BAWAH (KIRI BAWAH)
    ========================================== */
 .po-stitch-mascot {
     display: none;
     position: fixed;
-    right: 16px;
-    bottom: 34px;
+    left: 16px;
+    right: auto;
+    bottom: 28px;
     z-index: 9998;
+    flex-direction: row;
     align-items: center;
     gap: 10px;
     pointer-events: none;
@@ -1928,7 +1930,7 @@ html[data-theme="cat"] .po-eye-lid {
 .po-speech-bubble {
     max-width: 215px;
     padding: 9px 13px;
-    border-radius: 16px 16px 4px 16px;
+    border-radius: 16px 16px 16px 4px;
     font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', cursive, sans-serif;
     font-size: 12px;
     font-weight: 500;
@@ -1962,7 +1964,7 @@ html[data-theme="cat"] .po-speech-bubble {
 }
 
 /* ==========================================
-   MASKOT BERGERAK DI KOTAK CUACA (STITCH & MOCHI)
+   MASKOT BERGERAK DI TRACK BAWAH KOTAK CUACA
    ========================================== */
 html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchRoamBox,
 html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchRoamBubble {
@@ -1971,23 +1973,28 @@ html:not([data-theme="stitch"]):not([data-theme="cat"]) #poStitchRoamBubble {
 
 html[data-theme="stitch"] #poStitchRoamBox,
 html[data-theme="cat"] #poStitchRoamBox {
-    display: block;
-    position: absolute;
-    left: 12px;
-    top: 12px;
-    width: 105px;
-    height: 116px;
-    z-index: 45;
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: 54px;
+    margin-top: 10px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.35);
+    z-index: 10;
+    overflow: hidden;
     pointer-events: none;
-    transition: left 2.2s cubic-bezier(0.22, 1, 0.36, 1), top 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    align-items: center;
 }
 
 .po-stitch-roam-inner {
     position: relative;
-    width: 100%;
-    height: 100%;
-    transition: transform 0.22s ease;
-    transform-origin: center center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    pointer-events: auto;
+    animation: poRoamSlideLeftRight 10s ease-in-out infinite;
 }
 
 .po-stitch-roam-inner.facing-left {
@@ -1999,19 +2006,18 @@ html[data-theme="cat"] #poStitchRoamBox {
     height: 100%;
     object-fit: contain;
     display: block;
-    pointer-events: auto;
     cursor: pointer;
     -webkit-user-drag: none;
-    animation: poStitchWalkHop 0.65s ease-in-out infinite;
+    animation: poStitchWalkHop 0.7s ease-in-out infinite;
     transform-origin: bottom center;
 }
 
 html[data-theme="stitch"] .po-stitch-roam-img {
-    filter: drop-shadow(0 6px 10px rgba(2, 132, 199, 0.32));
+    filter: drop-shadow(0 4px 8px rgba(2, 132, 199, 0.28));
 }
 
 html[data-theme="cat"] .po-stitch-roam-img {
-    filter: drop-shadow(0 6px 10px rgba(234, 88, 12, 0.32));
+    filter: drop-shadow(0 4px 8px rgba(234, 88, 12, 0.28));
 }
 
 .po-stitch-roam-lid {
@@ -2043,6 +2049,24 @@ html[data-theme="cat"] .po-stitch-roam-lid {
     0%, 100% { transform: translateY(0px) rotate(0deg); }
     25% { transform: translateY(-4px) rotate(-3deg); }
     75% { transform: translateY(-4px) rotate(3deg); }
+}
+
+@keyframes poRoamSlideLeftRight {
+    0% {
+        transform: translateX(calc(100% + 220px)) scaleX(-1);
+    }
+    48% {
+        transform: translateX(4px) scaleX(-1);
+    }
+    50% {
+        transform: translateX(4px) scaleX(1);
+    }
+    98% {
+        transform: translateX(calc(100% + 220px)) scaleX(1);
+    }
+    100% {
+        transform: translateX(calc(100% + 220px)) scaleX(-1);
+    }
 }
 
 .po-stitch-roam-bubble {
@@ -2759,8 +2783,9 @@ body.theme-cat .footer-app {
     }
 
     .po-stitch-mascot {
-        right: 12px;
-        bottom: 28px;
+        left: 12px;
+        right: auto;
+        bottom: 24px;
         gap: 8px;
     }
 
