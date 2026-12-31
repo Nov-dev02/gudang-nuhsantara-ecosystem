@@ -51,6 +51,7 @@ async function getFirebaseAuthToken(forceRefresh = false) {
         }
         return await signInFirebaseServiceAccount();
     } catch (e) {
+        console.warn("Firebase Auth token error:", e);
         return "";
     }
 }
@@ -59,6 +60,25 @@ function appendFirebaseAuthParam(url, token) {
     if (!token) return url;
     const sep = url.includes("?") ? "&" : "?";
     return `${url}${sep}auth=${encodeURIComponent(token)}`;
+}
+
+// Helper universal Firebase RTDB dengan auto-attach token & auto-retry jika 401
+async function fbFetch(url, options = {}, retry = true) {
+    let token = await getFirebaseAuthToken(false);
+    let res = await fetch(appendFirebaseAuthParam(url, token), {
+        cache: "no-store",
+        ...options
+    });
+
+    if (res.status === 401 && retry) {
+        try { localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY); } catch (e) {}
+        token = await getFirebaseAuthToken(true);
+        res = await fetch(appendFirebaseAuthParam(url, token), {
+            cache: "no-store",
+            ...options
+        });
+    }
+    return res;
 }
 
 // ==========================================
@@ -251,11 +271,11 @@ async function sinkronBatchWaPoDariFirebase() {
 
     try {
         const [itemsRes, metaRes] = await Promise.all([
-            fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json?t=${Date.now()}`, { cache: "no-store" }),
-            fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json?t=${Date.now()}`, { cache: "no-store" })
+            fbFetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json?t=${Date.now()}`),
+            fbFetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json?t=${Date.now()}`)
         ]);
 
-        if (!itemsRes.ok) throw new Error("Gagal ambil batch WA Firebase");
+        if (!itemsRes.ok) throw new Error(`Gagal ambil batch WA Firebase (${itemsRes.status})`);
 
         const data = await itemsRes.json();
         const meta = metaRes.ok ? await metaRes.json() : null;
@@ -315,7 +335,7 @@ async function tambahKeBatchWaPo(dataPO) {
     }
 
     try {
-        await fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, {
+        await fbFetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(entry)
@@ -450,7 +470,7 @@ async function kirimPoKeAdminWA() {
     waPoBatchMetaCache = sentPayload;
     sinkronTombolWaPoUI();
 
-    fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, {
+    fbFetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(sentPayload)
@@ -484,8 +504,8 @@ async function resetBatchWaPo() {
 
     try {
         await Promise.all([
-            fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" }),
-            fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" })
+            fbFetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" }),
+            fbFetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" })
         ]);
     } catch (e) {}
 }
@@ -700,10 +720,8 @@ async function muatWebAppUrlAktif() {
     } catch (e) {}
 
     try {
-        const token = await getFirebaseAuthToken(false);
-        const cfgUrl = appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token);
-        const res = await fetch(cfgUrl);
-        const cfg = await res.json();
+        const res = await fbFetch(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`);
+        const cfg = res.ok ? await res.json() : null;
         if (cfg && isValidAppsScriptExecUrl(cfg.url)) {
             WEB_APP_URL = cfg.url.trim();
             activeCycleIdServer = cfg.cycleId || "";
@@ -986,22 +1004,11 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
                 updatedAt: Date.now()
             });
 
-            let token = await getFirebaseAuthToken(false);
-            let putRes = await fetch(appendFirebaseAuthParam(PO_CONFIG_FIREBASE_PATH, token), {
+            const putRes = await fbFetch(PO_CONFIG_FIREBASE_PATH, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: payload
             });
-
-            if (putRes.status === 401) {
-                try { localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY); } catch (e) {}
-                token = await getFirebaseAuthToken(true);
-                putRes = await fetch(appendFirebaseAuthParam(PO_CONFIG_FIREBASE_PATH, token), {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: payload
-                });
-            }
 
             if (!putRes.ok) {
                 const errText = await putRes.text().catch(() => "");
@@ -1720,8 +1727,11 @@ function encodeEmailKey(email) {
 }
 
 async function getFirebaseAuthUsers() {
-    const res = await fetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/gudang_nuhsantara/auth_users.json?t=${Date.now()}`);
-    if (!res.ok) throw new Error("Gagal membaca database akun");
+    const res = await fbFetch(`${FIREBASE_AUTH_CONFIG.databaseURL}/gudang_nuhsantara/auth_users.json?t=${Date.now()}`);
+    if (!res.ok) {
+        const errBody = await res.text().catch(() => "");
+        throw new Error(`Gagal membaca database akun (${res.status}${errBody ? `: ${errBody.slice(0, 80)}` : ""})`);
+    }
     const data = await res.json();
     return data && typeof data === "object" ? data : {};
 }
@@ -1783,7 +1793,7 @@ async function handleRegister() {
             createdAt: Date.now()
         };
 
-        const createRes = await fetch(
+        const createRes = await fbFetch(
             `${FIREBASE_AUTH_CONFIG.databaseURL}/gudang_nuhsantara/auth_users/${encodeURIComponent(usernameKey)}.json`,
             {
                 method: "PUT",
@@ -1793,7 +1803,7 @@ async function handleRegister() {
         );
 
         if (!createRes.ok) {
-            throw new Error("Gagal menyimpan akun ke database.");
+            throw new Error(`Gagal menyimpan akun ke database (${createRes.status}).`);
         }
 
         setRobotExpression("success", "Akun berhasil dibuat!");
@@ -2160,7 +2170,7 @@ async function submitPO(e) {
                     pesan: `PO Baru oleh ${pencatat}: ${dataPO.jumlah} pcs ${dataPO.namaBarang} (${dataPO.kodeBarang}) - Periode: ${activePeriodeLabel}`,
                     timestamp: Date.now()
                 };
-                fetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/notifications/po_baru.json`, {
+                fbFetch(`${FIREBASE_RTDB_URL}/gudang_nuhsantara/notifications/po_baru.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(notifPayload)
