@@ -798,6 +798,200 @@ let activePeriodeLabel = "PO DESEMBER";
 let activeCycleIdServer = "";
 let isPeriodeTerkunciTanggal26 = false;
 
+/* =========================================================
+   WIDGET CUACA & JAM LINGKARAN REAL-TIME
+   ========================================================= */
+const PO_WX_DEFAULT_LOC = {
+    name: "Surabaya",
+    lat: -7.2575,
+    lon: 112.7521
+};
+const PO_WX_STORAGE_KEY = "gudang_po_weather_loc_v1";
+let poWxTimerInterval = null;
+let poWxFetchInterval = null;
+
+function poWxMapCode(code) {
+    const c = Number(code);
+    if (c === 0) return { label: "Cerah", icon: "sun" };
+    if (c === 1 || c === 2) return { label: "Cerah Berawan", icon: "partly" };
+    if (c === 3) return { label: "Berawan", icon: "cloud" };
+    if (c === 45 || c === 48) return { label: "Berkabut", icon: "cloud" };
+    if ([51, 53, 55, 56, 57].includes(c)) return { label: "Gerimis", icon: "rain" };
+    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(c)) return { label: "Hujan", icon: "rain" };
+    if ([95, 96, 99].includes(c)) return { label: "Hujan Petir", icon: "storm" };
+    return { label: "Berawan", icon: "cloud" };
+}
+
+function poWxSvgIcon(type, size = 46) {
+    if (type === "sun") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <g class="po-wx-anim-sun">
+                <circle cx="32" cy="32" r="13" fill="#facc15"/>
+                <path d="M32 6v8M32 50v8M6 32h8M50 32h8M13.6 13.6l5.7 5.7M44.7 44.7l5.7 5.7M50.4 13.6l-5.7 5.7M19.3 44.7l-5.7 5.7" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+            </g>
+        </svg>`;
+    }
+    if (type === "storm") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <g class="po-wx-anim-cloud">
+                <path d="M20 40h25a10 10 0 0 0 1-20 14 14 0 0 0-27-4A9 9 0 0 0 20 40Z" fill="#94a3b8"/>
+            </g>
+            <polygon class="po-wx-anim-bolt" points="34,34 25,49 33,49 30,60 43,43 35,43" fill="#facc15"/>
+        </svg>`;
+    }
+    if (type === "rain") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <g class="po-wx-anim-cloud">
+                <path d="M19 37h26a9.5 9.5 0 0 0 1-19 13.5 13.5 0 0 0-26-3.8A8.5 8.5 0 0 0 19 37Z" fill="#7dd3fc"/>
+            </g>
+            <g class="po-wx-anim-rain" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round">
+                <line x1="24" y1="43" x2="21" y2="53"/>
+                <line x1="34" y1="43" x2="31" y2="53"/>
+                <line x1="44" y1="43" x2="41" y2="53"/>
+            </g>
+        </svg>`;
+    }
+    if (type === "partly") {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+            <circle cx="22" cy="24" r="10" fill="#facc15"/>
+            <g class="po-wx-anim-cloud">
+                <path d="M23 46h23a8.5 8.5 0 0 0 .8-17 12 12 0 0 0-23.2-3.2A7.8 7.8 0 0 0 23 46Z" fill="#e2e8f0"/>
+            </g>
+        </svg>`;
+    }
+    return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none">
+        <g class="po-wx-anim-cloud">
+            <path d="M18 44h28a9.5 9.5 0 0 0 1-19 13.5 13.5 0 0 0-26-3.8A8.5 8.5 0 0 0 18 44Z" fill="#cbd5e1"/>
+        </g>
+    </svg>`;
+}
+
+function updatePoWeatherClock() {
+    const now = new Date();
+    const hariPendek = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
+    const hariPanjang = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const bulanNama = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    const dayEl = document.getElementById("poWxDayShort");
+    const mainEl = document.getElementById("poWxTimeMain");
+    const secEl = document.getElementById("poWxTimeSec");
+    const dateEl = document.getElementById("poWxDateFull");
+
+    if (dayEl) dayEl.textContent = hariPendek[now.getDay()];
+    if (mainEl) mainEl.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    if (secEl) secEl.textContent = `:${String(now.getSeconds()).padStart(2, "0")}`;
+    if (dateEl) dateEl.textContent = `${hariPanjang[now.getDay()]}, ${now.getDate()} ${bulanNama[now.getMonth()]} ${now.getFullYear()}`;
+}
+
+function getSavedPoWeatherLoc() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(PO_WX_STORAGE_KEY) || "null");
+        if (raw && typeof raw.lat === "number" && typeof raw.lon === "number") {
+            return { name: raw.name || PO_WX_DEFAULT_LOC.name, lat: raw.lat, lon: raw.lon };
+        }
+    } catch (e) {}
+    return { ...PO_WX_DEFAULT_LOC };
+}
+
+async function fetchPoWeather(loc = getSavedPoWeatherLoc()) {
+    const locEl = document.getElementById("poWxLocationText");
+    if (locEl) locEl.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(loc.name || "Surabaya")}`;
+
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(loc.lat)}&longitude=${encodeURIComponent(loc.lon)}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FJakarta&forecast_days=4`;
+
+    try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const curr = data.current || {};
+        const daily = data.daily || {};
+        const info = poWxMapCode(curr.weather_code);
+
+        const tempEl = document.getElementById("poWxTempNow");
+        const condEl = document.getElementById("poWxConditionLabel");
+        const humEl = document.getElementById("poWxHumidityWind");
+        const minMaxEl = document.getElementById("poWxMinMaxToday");
+        const iconBox = document.getElementById("poWxAnimatedIconBox");
+
+        if (tempEl) tempEl.textContent = `${Math.round(curr.temperature_2m ?? 0)}°`;
+        if (condEl) condEl.textContent = info.label;
+        if (humEl) humEl.textContent = `Kelembapan ${Math.round(curr.relative_humidity_2m ?? 0)}% • Angin ${Math.round(curr.wind_speed_10m ?? 0)} km/j`;
+        if (iconBox) iconBox.innerHTML = poWxSvgIcon(info.icon, 48);
+
+        const tMin = daily.temperature_2m_min || [];
+        const tMax = daily.temperature_2m_max || [];
+        const dCodes = daily.weather_code || [];
+
+        if (minMaxEl && tMin.length && tMax.length) {
+            minMaxEl.textContent = `Min ${Math.round(tMin[0])}° / Maks ${Math.round(tMax[0])}°`;
+        }
+
+        const stripEl = document.getElementById("poWxForecastStrip");
+        if (stripEl) {
+            const labels = ["Besok", "Lusa", "Hari +3"];
+            stripEl.innerHTML = labels.map((lbl, i) => {
+                const idx = i + 1;
+                const dInfo = poWxMapCode(dCodes[idx]);
+                const lo = tMin[idx] != null ? `${Math.round(tMin[idx])}°` : "--°";
+                const hi = tMax[idx] != null ? `${Math.round(tMax[idx])}°` : "--°";
+                return `
+                    <div class="po-wx-pill">
+                        <div class="po-wx-pill-label">${lbl}</div>
+                        <div class="po-wx-pill-icon">${poWxSvgIcon(dInfo.icon, 22)}</div>
+                        <div class="po-wx-pill-val">${lo} / ${hi}</div>
+                    </div>
+                `;
+            }).join("");
+        }
+    } catch (e) {
+        const condEl = document.getElementById("poWxConditionLabel");
+        if (condEl) condEl.textContent = "Cuaca gagal dimuat";
+    }
+}
+
+window.deteksiLokasiCuacaPoGps = function() {
+    if (!navigator.geolocation) {
+        fetchPoWeather(PO_WX_DEFAULT_LOC);
+        return;
+    }
+    const locEl = document.getElementById("poWxLocationText");
+    if (locEl) locEl.innerHTML = `<i class="fa-solid fa-location-dot"></i> Mendeteksi...`;
+
+    navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            let name = "Lokasi GPS";
+            try {
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&count=1&language=id`);
+                if (geoRes.ok) {
+                    const geoData = await geoRes.json();
+                    const first = geoData?.results?.[0];
+                    if (first) name = first.city || first.name || first.admin2 || name;
+                }
+            } catch (e) {}
+
+            const loc = { name, lat, lon };
+            try { localStorage.setItem(PO_WX_STORAGE_KEY, JSON.stringify(loc)); } catch (e) {}
+            fetchPoWeather(loc);
+        },
+        () => {
+            fetchPoWeather(getSavedPoWeatherLoc());
+        },
+        { enableHighAccuracy: false, timeout: 8000 }
+    );
+};
+
+function initWeatherPoWidget() {
+    updatePoWeatherClock();
+    fetchPoWeather(getSavedPoWeatherLoc());
+    clearInterval(poWxTimerInterval);
+    clearInterval(poWxFetchInterval);
+    poWxTimerInterval = setInterval(updatePoWeatherClock, 1000);
+    poWxFetchInterval = setInterval(() => fetchPoWeather(getSavedPoWeatherLoc()), 15 * 60 * 1000);
+}
+
 function tutupSplashDariScript() {
     const splash = document.getElementById("appSplashScreen");
     if (splash) {
@@ -1487,6 +1681,7 @@ function tampilkanFormPO(username) {
     perbaruiTampilanPeriodeAktif(activePeriodeLabel);
     perbaruiBannerKunciPeriodeUI();
     window.applyRolePermissionsUI();
+    initWeatherPoWidget();
     resetFormPoKeAwal();
     if (!masterBarang.length) loadMasterBarang().catch(() => {});
     cekPopupRotasiPeriodeTanggal26().catch(() => {});
@@ -1662,6 +1857,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     try {
         injectModernStyles();
         updateRealTimeClock();
+        initWeatherPoWidget();
         perbaruiTampilanPeriodeAktif(activePeriodeLabel);
         switchAuthMode('login');
         await muatWebAppUrlAktif();
