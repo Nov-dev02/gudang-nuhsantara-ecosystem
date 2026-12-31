@@ -1977,9 +1977,9 @@ html[data-theme="cat"] #poStitchRoamBox {
     left: auto;
     top: auto;
     width: 100%;
-    height: 54px;
+    height: 84px;
     margin-top: 10px;
-    padding-top: 6px;
+    padding-top: 8px;
     border-top: 1px dashed rgba(148, 163, 184, 0.35);
     z-index: 10;
     overflow: hidden;
@@ -1990,8 +1990,8 @@ html[data-theme="cat"] #poStitchRoamBox {
 
 .po-stitch-roam-inner {
     position: relative;
-    width: 48px;
-    height: 48px;
+    width: 72px;
+    height: 72px;
     flex-shrink: 0;
     pointer-events: auto;
     animation: poRoamSlideLeftRight 10s ease-in-out infinite;
@@ -2009,14 +2009,18 @@ html[data-theme="cat"] #poStitchRoamBox {
     cursor: pointer;
     -webkit-user-drag: none;
     animation: poStitchWalkHop 0.7s ease-in-out infinite;
-    transform-origin: bottom center;
+    transform-origin: center center;
 }
 
 html[data-theme="stitch"] .po-stitch-roam-img {
+    --roam-scale: 1.72;
+    transform: scale(var(--roam-scale));
     filter: drop-shadow(0 4px 8px rgba(2, 132, 199, 0.28));
 }
 
 html[data-theme="cat"] .po-stitch-roam-img {
+    --roam-scale: 1.25;
+    transform: scale(var(--roam-scale));
     filter: drop-shadow(0 4px 8px rgba(234, 88, 12, 0.28));
 }
 
@@ -2046,9 +2050,9 @@ html[data-theme="cat"] .po-stitch-roam-lid {
 .po-stitch-roam-lid.right { left: 53%; }
 
 @keyframes poStitchWalkHop {
-    0%, 100% { transform: translateY(0px) rotate(0deg); }
-    25% { transform: translateY(-4px) rotate(-3deg); }
-    75% { transform: translateY(-4px) rotate(3deg); }
+    0%, 100% { transform: translateY(0px) rotate(0deg) scale(var(--roam-scale, 1)); }
+    25% { transform: translateY(-5px) rotate(-3deg) scale(var(--roam-scale, 1)); }
+    75% { transform: translateY(-5px) rotate(3deg) scale(var(--roam-scale, 1)); }
 }
 
 @keyframes poRoamSlideLeftRight {
