@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="../nx-guard.js"></script>
-    <link rel="stylesheet" href="style.css?v=20261231">
+    <link rel="stylesheet" href="style.css?v=20261230">
     <link rel="icon" type="image/png" href="Favicon/Logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="manifest" href="manifest.json">
@@ -374,7 +374,7 @@
                     </div>
                 </div>
 
-                <!-- Widget Cuaca & Jam -->
+                <!-- Widget Cuaca & Jam Lingkaran Real-Time -->
                 <section class="po-weather-card" id="poWeatherWidget">
                     <div class="po-wx-top">
                         <div class="po-wx-clock-row">
@@ -482,43 +482,17 @@
                     </button>
                     <div id="poMessage" class="success-msg"></div>
                 </form>
-            </div>
-        </div>
-    </div>
 
-    <!-- Tombol WA Admin Gudang Besar (Mandiri / Floating Kiri Bawah) -->
-    <div id="waAdminFabWrap" class="wa-fab-wrap hidden" data-role-wa-po="true">
-        <button type="button" id="btnKirimWaAdmin" class="wa-fab-btn" data-role-wa-po="true" onclick="openWaPoAdminModal()">
-            <i class="fa-brands fa-whatsapp"></i>
-            <span id="btnKirimWaAdminText">WA Admin PO</span>
-            <span id="waPoBatchBadge" class="wa-fab-badge">0</span>
-        </button>
-    </div>
-
-    <!-- Modal Preview & Kirim Batch WA Admin -->
-    <div id="modalWaPoAdmin" class="modal-overlay" style="display: none; z-index: 2147483645;">
-        <div class="modal-content wa-modal-card">
-            <div class="modal-header-row">
-                <div>
-                    <h3 class="modal-title-sm"><i class="fa-brands fa-whatsapp" style="color:#22c55e; margin-right:6px;"></i>Batch WA Admin Gudang</h3>
-                    <div id="waModalSubInfo" class="riwayat-periode-sub">Periode aktif • 0 item</div>
+                <!-- Tombol WhatsApp Admin Gudang Besar (Berdiri Sendiri di Luar Form PO) -->
+                <div id="waPoActionBox" class="wa-po-action-box hidden" data-role-wa-po="true">
+                    <button type="button" id="btnKirimWaAdmin" class="btn-wa-po" data-role-wa-po="true" onclick="openModalKirimWaPo()">
+                        <i class="fa-brands fa-whatsapp"></i>
+                        <span id="btnKirimWaAdminText">Kirim PO ke WA Admin Gudang Besar</span>
+                    </button>
+                    <button type="button" id="btnResetWaBatch" class="btn-wa-po-reset" data-role-wa-po="true" onclick="resetBatchWaPo()" title="Bersihkan daftar WA hari ini">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
                 </div>
-                <button type="button" class="btn-close-modal" onclick="closeWaPoAdminModal()">&times;</button>
-            </div>
-
-            <div id="waModalStatusBanner" class="wa-modal-status hidden"></div>
-
-            <div id="waModalItemList" class="wa-modal-list">
-                <div class="wa-modal-empty">Belum ada antrean PO.</div>
-            </div>
-
-            <div class="wa-modal-actions">
-                <button type="button" id="btnResetWaBatch" class="btn-wa-po-reset" data-role-wa-po="true" onclick="resetBatchWaPo()">
-                    <i class="fa-solid fa-rotate-left"></i> Reset
-                </button>
-                <button type="button" id="btnEksekusiKirimWaAdmin" class="btn-wa-po" data-role-wa-po="true" onclick="kirimPoKeAdminWA()">
-                    <i class="fa-brands fa-whatsapp"></i> Kirim ke WA Admin
-                </button>
             </div>
         </div>
     </div>
@@ -532,6 +506,42 @@
         </button>
         <div id="poStitchBubble" class="po-speech-bubble" role="status" aria-live="polite">
             Aloha! Ohana siap bantu input PO hari ini! 🌺
+        </div>
+    </div>
+
+    <!-- MODAL ULASAN APLIKASI -->
+    <div id="modalUlasanPo" class="ulasan-modal-overlay">
+        <div class="ulasan-modal-card">
+            <div class="ulasan-modal-header">
+                <span class="ulasan-modal-title"><i class="fa-solid fa-star"></i> ULASAN APP PO GUDANG</span>
+                <button type="button" class="ulasan-modal-close" onclick="tutupUlasanPoSekali()">&times;</button>
+            </div>
+            <p class="ulasan-modal-desc">
+                Halo tim gudang! Ulasan singkat ini cuma muncul sekali saja untuk bantu evaluasi aplikasi ke dashboard.
+            </p>
+
+            <div class="ulasan-rating-label">Rating Bintang (1 - 5):</div>
+            <div id="poStarRatingGroup" class="ulasan-star-group">
+                <span data-star="1" onclick="pilihBintangPo(1)">☆</span>
+                <span data-star="2" onclick="pilihBintangPo(2)">☆</span>
+                <span data-star="3" onclick="pilihBintangPo(3)">☆</span>
+                <span data-star="4" onclick="pilihBintangPo(4)">☆</span>
+                <span data-star="5" onclick="pilihBintangPo(5)">☆</span>
+            </div>
+
+            <label class="ulasan-field-label ulasan-label-plus" for="poUlasanKelebihan">Kelebihan Aplikasi:</label>
+            <input type="text" id="poUlasanKelebihan" class="ulasan-input" placeholder="Contoh: Cepat, mudah input PO, QR lancar...">
+
+            <label class="ulasan-field-label ulasan-label-minus" for="poUlasanKekurangan">Kekurangan / Kendala:</label>
+            <input type="text" id="poUlasanKekurangan" class="ulasan-input" placeholder="Contoh: Ada bagian yang perlu diperbaiki...">
+
+            <label class="ulasan-field-label ulasan-label-note" for="poUlasanKomentar">Komentar / Masukan Lain:</label>
+            <textarea id="poUlasanKomentar" rows="3" class="ulasan-textarea" placeholder="Tulis komentar tambahan untuk pengembangan aplikasi..."></textarea>
+
+            <div class="ulasan-actions">
+                <button type="button" class="ulasan-btn-skip" onclick="tutupUlasanPoSekali()">Lewati</button>
+                <button type="button" class="ulasan-btn-submit" onclick="kirimUlasanPoSekali()">Kirim Ulasan</button>
+            </div>
         </div>
     </div>
 
@@ -580,6 +590,58 @@
         </div>
     </div>
 
+    <!-- Modal Input & Kirim Daftar PO ke WA Admin -->
+    <div id="modalKirimWaPo" class="modal-overlay" style="display: none;">
+        <div class="modal-content riwayat-modal-content" style="max-width: 680px;">
+            <div class="modal-header-row">
+                <div>
+                    <h3 class="modal-title-sm"><i class="fa-brands fa-whatsapp" style="color:#25d366; margin-right:6px;"></i>Daftar PO Kirim WA Admin</h3>
+                    <div id="waModalPeriodeSubLabel" class="riwayat-periode-sub">Periode: PO DESEMBER</div>
+                </div>
+                <button type="button" class="btn-close-modal" onclick="closeModalKirimWaPo()">&times;</button>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1.6fr 0.7fr auto; gap:8px; margin-bottom:12px; align-items:center;">
+                <select id="waSelectBarang" style="padding:10px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:#0f172a; color:#f8fafc; font-size:12.5px;">
+                    <option value="">-- Pilih Barang dari Master --</option>
+                </select>
+                <input type="number" id="waInputQty" min="1" placeholder="Qty" style="padding:10px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:#0f172a; color:#f8fafc; font-size:12.5px;">
+                <button type="button" onclick="tambahItemManualKeBatchWa()" style="padding:10px 14px; border-radius:8px; border:none; background:#10b981; color:#fff; font-weight:700; cursor:pointer; font-size:12.5px;">
+                    <i class="fa-solid fa-plus"></i> Tambah
+                </button>
+            </div>
+
+            <div class="riwayat-table-wrap" style="max-height:280px; overflow:auto;">
+                <table class="riwayat-table">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Nama Barang</th>
+                            <th>Input Oleh</th>
+                            <th style="text-align:right;">Qty</th>
+                            <th class="riwayat-aksi-col">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="waModalTableBody">
+                        <tr><td colspan="5" class="riwayat-empty-cell">Belum ada daftar PO.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:12px;">
+                <label style="display:block; font-size:11.5px; color:#94a3b8; margin-bottom:6px;">Preview Pesan WA:</label>
+                <textarea id="waPreviewText" rows="6" readonly style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid rgba(148,163,184,0.25); background:#020617; color:#e2e8f0; font-size:11.5px; font-family:monospace;"></textarea>
+            </div>
+
+            <div class="riwayat-footer-actions" style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+                <button type="button" class="btn-riwayat-close" onclick="closeModalKirimWaPo()">Tutup</button>
+                <button type="button" onclick="kirimPoKeAdminWA()" style="padding:10px 16px; border-radius:8px; border:none; background:linear-gradient(135deg,#25d366,#16a34a); color:#fff; font-weight:700; cursor:pointer;">
+                    <i class="fa-brands fa-whatsapp"></i> Kirim Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Pemberitahuan Keamanan Sistem Login -->
     <div id="modalKeamananLogin" class="modal-overlay" style="display: none; z-index: 2147483640; padding: 18px; box-sizing: border-box;">
         <div id="modalKeamananLoginCard" class="modal-content keamanan-modal-card">
@@ -624,6 +686,10 @@
         </div>
     </div>
 
+    <div id="floatingChatBtn" style="display: none !important;">
+        <span id="chatUnreadBadgePo" style="display: none !important;">0</span>
+    </div>
+
     <div class="footer-app">&copy; 2026 All Right Reserved By : Novan Arifki</div>
 
     <script src="script.js"></script>
@@ -643,6 +709,28 @@
             }
             if (typeof window.applyRolePermissionsUI === "function") {
                 window.applyRolePermissionsUI();
+            }
+
+            if (typeof window.handleLogout === "function" && !window.handleLogout._stitchWrapped) {
+                const originalLogout = window.handleLogout;
+                window.handleLogout = function(...args) {
+                    let temaAktif = "dark";
+                    try {
+                        const attr = (document.documentElement.getAttribute("data-theme") || localStorage.getItem(PO_THEME_KEY) || "dark").toLowerCase();
+                        temaAktif = (attr === "kucing" || attr === "mochi") ? "cat" : attr;
+                    } catch (e) {}
+
+                    const hasil = originalLogout.apply(this, args);
+                    if ((temaAktif === "stitch" || temaAktif === "cat") && typeof window.terapkanTemaGlobalPo === "function") {
+                        setTimeout(() => window.terapkanTemaGlobalPo(temaAktif), 0);
+                        setTimeout(() => window.terapkanTemaGlobalPo(temaAktif), 120);
+                    }
+                    if (typeof window.applyRolePermissionsUI === "function") {
+                        setTimeout(() => window.applyRolePermissionsUI(), 0);
+                    }
+                    return hasil;
+                };
+                window.handleLogout._stitchWrapped = true;
             }
         });
     </script>
@@ -689,7 +777,9 @@
             if (cekStatusSplash()) return;
 
             const observer = new MutationObserver(() => {
-                if (cekStatusSplash()) observer.disconnect();
+                if (cekStatusSplash()) {
+                    observer.disconnect();
+                }
             });
             observer.observe(splash, { attributes: true, attributeFilter: ['class', 'style'] });
 
@@ -710,127 +800,6 @@
         window.addEventListener('DOMContentLoaded', function() {
             localStorage.removeItem('gudang_welcome_ecosystem_shown');
             pantauSplashScreen();
-        });
-    </script>
-
-    <!-- Weather & Presence -->
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
-            const modulName = "App PO";
-
-            function fbRequest(url, options = {}, retry = true) {
-                if (typeof window.fbFetch === "function") {
-                    return window.fbFetch(url, options, retry);
-                }
-                return fetch(url, { cache: "no-store", ...options });
-            }
-
-            function deteksiTipePerangkatPo() {
-                const ua = navigator.userAgent || "";
-                const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-                const isSmallScreen = typeof window !== "undefined" && window.innerWidth <= 768;
-                return (isMobileUa || isSmallScreen) ? "Mobile" : "Desktop";
-            }
-
-            const PO_WX_STORAGE_KEY = "gudang_weather_coords";
-            let poWxCoords = { lat: -7.2575, lon: 112.7521, label: "Surabaya" };
-
-            try {
-                const savedWx = localStorage.getItem(PO_WX_STORAGE_KEY);
-                if (savedWx) {
-                    const parsedWx = JSON.parse(savedWx);
-                    if (typeof parsedWx.lat === "number" && typeof parsedWx.lon === "number") {
-                        poWxCoords = parsedWx;
-                    }
-                }
-            } catch (e) {}
-
-            function poRenderWeatherSvg(code, size = 50) {
-                if (code === 0) {
-                    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><circle cx="32" cy="32" r="13" fill="#fbbf24"/></svg>`;
-                }
-                return `<svg viewBox="0 0 64 64" width="${size}" height="${size}"><path fill="#cbd5e1" d="M18 44h27a9.5 9.5 0 0 0 1.2-18.9A13.5 13.5 0 0 0 20 21 10.5 10.5 0 0 0 18 44z"/></svg>`;
-            }
-
-            function poMapWeatherDesc(code) {
-                if (code === 0) return "Cerah";
-                if (code <= 2) return "Cerah Berawan";
-                if (code === 3) return "Mendung";
-                if (code >= 51) return "Hujan";
-                return "Berawan";
-            }
-
-            function updatePoWeatherClock() {
-                const now = new Date();
-                const elDay = document.getElementById("poWxDayShort");
-                const elTime = document.getElementById("poWxTimeMain");
-                const elSec = document.getElementById("poWxTimeSec");
-                const elDate = document.getElementById("poWxDateFull");
-                if (elDay) elDay.textContent = now.toLocaleDateString("id-ID", { weekday: "short" });
-                if (elTime) elTime.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-                if (elSec) elSec.textContent = `:${String(now.getSeconds()).padStart(2, "0")}`;
-                if (elDate) elDate.textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
-            }
-
-            async function fetchPoLiveWeather() {
-                try {
-                    const url = `https://api.open-meteo.com/v1/forecast?latitude=${poWxCoords.lat}&longitude=${poWxCoords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`;
-                    const res = await fetch(url);
-                    const data = await res.json();
-                    if (!data || !data.current) return;
-
-                    const elTemp = document.getElementById("poWxTempNow");
-                    const elCond = document.getElementById("poWxConditionLabel");
-                    const elLoc = document.getElementById("poWxLocationText");
-                    const elHumWind = document.getElementById("poWxHumidityWind");
-                    const elIcon = document.getElementById("poWxAnimatedIconBox");
-
-                    if (elTemp) elTemp.textContent = `${Math.round(data.current.temperature_2m)}°`;
-                    if (elCond) elCond.textContent = poMapWeatherDesc(data.current.weather_code);
-                    if (elLoc) elLoc.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${poWxCoords.label}`;
-                    if (elHumWind) elHumWind.textContent = `Kelembapan ${data.current.relative_humidity_2m ?? "--"}% • Angin ${Math.round(data.current.wind_speed_10m ?? 0)} km/j`;
-                    if (elIcon) elIcon.innerHTML = poRenderWeatherSvg(data.current.weather_code, 50);
-                } catch (e) {}
-            }
-
-            window.deteksiLokasiCuacaPoGps = function() {
-                if (!navigator.geolocation) return;
-                navigator.geolocation.getCurrentPosition(async (pos) => {
-                    poWxCoords = {
-                        lat: Number(pos.coords.latitude.toFixed(4)),
-                        lon: Number(pos.coords.longitude.toFixed(4)),
-                        label: "Lokasi GPS"
-                    };
-                    localStorage.setItem(PO_WX_STORAGE_KEY, JSON.stringify(poWxCoords));
-                    fetchPoLiveWeather();
-                });
-            };
-
-            updatePoWeatherClock();
-            fetchPoLiveWeather();
-            setInterval(updatePoWeatherClock, 1000);
-
-            const staffName = localStorage.getItem('gudang_staff_name');
-            if (staffName && staffName.trim()) {
-                const safeKey = staffName.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-                const sendBeat = () => {
-                    const currentUser = localStorage.getItem('po_user');
-                    if (!currentUser) return;
-                    fbRequest(`${FIREBASE_DB_URL}/gudang_nuhsantara/presence/${safeKey}.json`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            name: staffName.trim(),
-                            modul: modulName,
-                            device: deteksiTipePerangkatPo(),
-                            time: Date.now()
-                        })
-                    }).catch(() => {});
-                };
-                sendBeat();
-                setInterval(sendBeat, 15000);
-            }
         });
     </script>
 </body>
