@@ -738,16 +738,26 @@
         let poSkeletonTimer = null;
         let poSkeletonStarted = false;
 
+        function sembunyikanSplashScreenPo() {
+            const splash = document.getElementById('appSplashScreen');
+            if (!splash) return;
+            splash.classList.add('hidden', 'fade-out');
+            splash.style.opacity = '0';
+            splash.style.pointerEvents = 'none';
+            splash.style.display = 'none';
+        }
+
         function mulaiSkeletonSetelahSplash() {
             if (poSkeletonStarted) return;
             poSkeletonStarted = true;
             document.body.classList.add('po-skeleton-active');
             clearTimeout(poSkeletonTimer);
-            poSkeletonTimer = setTimeout(selesaiSkeletonAppPo, 900);
+            poSkeletonTimer = setTimeout(selesaiSkeletonAppPo, 600);
         }
 
         function selesaiSkeletonAppPo() {
             clearTimeout(poSkeletonTimer);
+            sembunyikanSplashScreenPo();
             document.body.classList.remove('po-skeleton-active');
         }
 
@@ -777,29 +787,36 @@
             if (cekStatusSplash()) return;
 
             const observer = new MutationObserver(() => {
-                if (cekStatusSplash()) {
-                    observer.disconnect();
-                }
+                if (cekStatusSplash()) observer.disconnect();
             });
             observer.observe(splash, { attributes: true, attributeFilter: ['class', 'style'] });
 
             const poll = setInterval(() => {
-                if (cekStatusSplash()) {
-                    clearInterval(poll);
-                    observer.disconnect();
-                }
+                if (cekStatusSplash()) clearInterval(poll);
             }, 120);
 
             setTimeout(() => {
                 clearInterval(poll);
                 observer.disconnect();
                 selesaiSkeletonAppPo();
-            }, 1500);
+            }, 2500);
         }
 
         window.addEventListener('DOMContentLoaded', function() {
             localStorage.removeItem('gudang_welcome_ecosystem_shown');
             pantauSplashScreen();
+        });
+
+        window.addEventListener('load', function() {
+            setTimeout(selesaiSkeletonAppPo, 400);
+        });
+
+        window.addEventListener('error', function() {
+            selesaiSkeletonAppPo();
+        });
+
+        window.addEventListener('unhandledrejection', function() {
+            selesaiSkeletonAppPo();
         });
     </script>
 </body>
