@@ -2,7 +2,6 @@
 // 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.1)
 // =========================================================================
 
-// 🌐 URL FIREBASE REALTIME DATABASE MILIKMU
 const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
 const CLOUD_LICENSE_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/license.json`;
 const CLOUD_SERVER_CONN_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/server_connection.json`;
@@ -12,7 +11,6 @@ let universalChatPollInterval = null;
 let staffTypingTimeout = null;
 let guardToastTimeout = null;
 
-// --- HELPER TOKEN FIREBASE AUTH (UNTUK RULES auth != null) ---
 function getNxFirebaseAuthToken() {
   if (typeof window.getFirebaseIdToken === "function") {
     try {
@@ -43,7 +41,6 @@ async function nxFirebaseFetch(url, options = {}) {
   return fetch(finalUrl, options);
 }
 
-// --- HELPER ESCAPE HTML AMAN ---
 function escapeGuardHtml(text) {
   return String(text ?? "")
     .replace(/&/g, "&amp;")
@@ -53,7 +50,6 @@ function escapeGuardHtml(text) {
     .replace(/'/g, "&#39;");
 }
 
-// --- HELPER STYLE KALI LINUX ROOT / SUDO (LOCK SCREEN + LIVE CHAT CS) ---
 function injectKaliGuardStyle() {
   if (document.getElementById("nx-kali-guard-style")) {
     document.getElementById("nx-kali-guard-style").remove();
@@ -62,122 +58,47 @@ function injectKaliGuardStyle() {
   const style = document.createElement("style");
   style.id = "nx-kali-guard-style";
   style.textContent = `
-    @keyframes nxKaliCursorBlink {
-      0%, 49% { opacity: 1; }
-      50%, 100% { opacity: 0; }
-    }
-    @keyframes nxKaliWrenchWork {
-      0% { transform: rotate(0deg) scale(1); }
-      14% { transform: rotate(-20deg) scale(1.06); }
-      28% { transform: rotate(16deg) scale(1.06); }
-      42% { transform: rotate(-12deg) scale(1.03); }
-      56%, 100% { transform: rotate(0deg) scale(1); }
-    }
-    @keyframes nxKaliPulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.85); }
-    }
-    .nx-kali-overlay {
-      position: fixed; inset: 0; width: 100vw; height: 100vh;
-      background:
-        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06) 0%, transparent 42%),
-        radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.06) 0%, transparent 45%),
-        linear-gradient(180deg, #040811 0%, #020409 100%);
-      backdrop-filter: blur(18px); z-index: 2147483640;
-      display: flex; justify-content: center; align-items: center; padding: 18px;
-      font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', Consolas, monospace;
-      color: #cbd5e1; box-sizing: border-box;
-    }
-    .nx-kali-window {
-      width: 100%; max-width: 470px; background: #060b14; border-radius: 8px;
-      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94); overflow: hidden; box-sizing: border-box;
-    }
+    @keyframes nxKaliCursorBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes nxKaliWrenchWork { 0% { transform: rotate(0deg) scale(1); } 14% { transform: rotate(-20deg) scale(1.06); } 28% { transform: rotate(16deg) scale(1.06); } 42% { transform: rotate(-12deg) scale(1.03); } 56%, 100% { transform: rotate(0deg) scale(1); } }
+    @keyframes nxKaliPulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+    .nx-kali-overlay { position: fixed; inset: 0; width: 100vw; height: 100vh; background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06) 0%, transparent 42%), radial-gradient(circle at 85% 85%, rgba(244, 63, 94, 0.06) 0%, transparent 45%), linear-gradient(180deg, #040811 0%, #020409 100%); backdrop-filter: blur(18px); z-index: 2147483640; display: flex; justify-content: center; align-items: center; padding: 18px; font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', Consolas, monospace; color: #cbd5e1; box-sizing: border-box; }
+    .nx-kali-window { width: 100%; max-width: 470px; background: #060b14; border-radius: 8px; box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94); overflow: hidden; box-sizing: border-box; }
     .nx-kali-win--temp { border: 1px solid rgba(56, 189, 248, 0.42); }
     .nx-kali-win--mnt { border: 1px solid rgba(251, 191, 36, 0.45); }
     .nx-kali-win--perm { border: 1px solid rgba(244, 63, 94, 0.5); }
-    .nx-kali-titlebar {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 9px 13px; background: #091221; border-bottom: 1px solid rgba(148, 163, 184, 0.18); font-size: 11px;
-    }
-    .nx-kali-title-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .nx-kali-leds { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .nx-kali-led { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+    .nx-kali-titlebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 13px; background: #091221; border-bottom: 1px solid rgba(148, 163, 184, 0.18); font-size: 11px; }
     .nx-kali-win-title { color: #e2e8f0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .nx-kali-badge { padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; flex-shrink: 0; }
     .nx-kali-badge--temp { color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); }
     .nx-kali-badge--mnt { color: #fbbf24; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.38); }
     .nx-kali-badge--perm { color: #f43f5e; background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.42); }
     .nx-kali-body { padding: 15px 16px 16px 16px; text-align: left; box-sizing: border-box; }
-    .nx-kali-prompt-line { font-size: 11px; margin-bottom: 8px; word-break: break-word; }
     .nx-kali-root { color: #f43f5e; font-weight: 700; }
-    .nx-kali-path { color: #4ade80; font-weight: 700; }
-    .nx-kali-cmd { color: #38bdf8; font-weight: 600; }
-    .nx-kali-logbox {
-      background: #03060c; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 6px;
-      padding: 11px 12px; margin-bottom: 13px; font-size: 11px; line-height: 1.58; color: #cbd5e1; box-sizing: border-box;
-    }
+    .nx-kali-logbox { background: #03060c; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 6px; padding: 11px 12px; margin-bottom: 13px; font-size: 11px; line-height: 1.58; color: #cbd5e1; box-sizing: border-box; }
     .nx-kali-log-row { margin-bottom: 4px; word-break: break-word; }
-    .nx-kali-log-row:last-child { margin-bottom: 0; }
-    .nx-kali-input-row {
-      display: flex; align-items: center; gap: 7px; background: #02050a;
-      border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 6px; padding: 9px 11px; margin-bottom: 10px; box-sizing: border-box;
-    }
-    .nx-kali-token-input {
-      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-      color: #38bdf8; font-family: inherit; font-size: 11.5px; font-weight: 600;
-    }
-    .nx-kali-cursor {
-      display: inline-block; width: 7px; height: 12px; background: #38bdf8;
-      vertical-align: middle; animation: nxKaliCursorBlink 0.85s steps(1, end) infinite; flex-shrink: 0;
-    }
-    .nx-kali-btn {
-      width: 100%; padding: 10px 14px; border-radius: 6px; font-family: inherit;
-      font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: left; transition: all 0.2s ease; box-sizing: border-box;
-    }
+    .nx-kali-input-row { display: flex; align-items: center; gap: 7px; background: #02050a; border: 1px solid rgba(56, 189, 248, 0.38); border-radius: 6px; padding: 9px 11px; margin-bottom: 10px; box-sizing: border-box; }
+    .nx-kali-token-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #38bdf8; font-family: inherit; font-size: 11.5px; font-weight: 600; }
+    .nx-kali-btn { width: 100%; padding: 10px 14px; border-radius: 6px; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: left; transition: all 0.2s ease; box-sizing: border-box; }
     .nx-kali-btn--sky { background: #071829; border: 1px solid rgba(56, 189, 248, 0.55); color: #e2e8f0; }
     .nx-kali-btn--amber { background: #1a1305; border: 1px solid rgba(251, 191, 36, 0.52); color: #fde68a; }
-    .nx-kali-footer {
-      margin-top: 12px; padding-top: 9px; border-top: 1px dashed rgba(148, 163, 184, 0.16);
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10px; color: #64748b;
-    }
-    .nx-kali-live-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; animation: nxKaliPulseDot 1.5s ease-in-out infinite; }
-    .nx-kali-wrench { display: inline-block; animation: nxKaliWrenchWork 2.4s ease-in-out infinite; }
     .nx-kali-chat-wrap { position: fixed; bottom: 20px; right: 20px; z-index: 2147483642; font-family: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', Consolas, monospace; }
-    .nx-kali-chat-drawer {
-      display: none; width: 344px; max-width: calc(100vw - 32px); height: 446px; background: #060b14;
-      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; flex-direction: column; overflow: hidden; margin-bottom: 10px; color: #cbd5e1;
-    }
-    .nx-kali-chat-header {
-      background: #091221; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.22); font-size: 10.5px;
-    }
-    .nx-kali-chat-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .nx-kali-chat-drawer { display: none; width: 344px; max-width: calc(100vw - 32px); height: 446px; background: #060b14; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; flex-direction: column; overflow: hidden; margin-bottom: 10px; color: #cbd5e1; }
+    .nx-kali-chat-header { background: #091221; padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid rgba(56, 189, 248, 0.22); font-size: 10.5px; }
     .nx-kali-chat-title { color: #e2e8f0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .nx-kali-chat-subbar {
-      background: #040811; padding: 5px 12px; display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px dashed rgba(148, 163, 184, 0.16); font-size: 9.5px; color: #64748b;
-    }
-    .nx-kali-chat-btn-token {
-      background: #071829; border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc;
-      padding: 3px 7px; border-radius: 4px; font-family: inherit; font-size: 9.5px; font-weight: 700; cursor: pointer;
-    }
+    .nx-kali-chat-btn-token { background: #071829; border: 1px solid rgba(56, 189, 248, 0.45); color: #7dd3fc; padding: 3px 7px; border-radius: 4px; font-family: inherit; font-size: 9.5px; font-weight: 700; cursor: pointer; }
     .nx-kali-chat-messages { flex: 1; padding: 11px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 10.8px; background: #03060c; }
-    .nx-kali-msg-staff { background: #091d33; border: 1px solid rgba(56, 189, 248, 0.42); color: #e0f2fe; padding: 8px 10px; border-radius: 6px; align-self: flex-end; max-width: 86%; position: relative; padding-right: 24px; word-break: break-word; }
+    .nx-kali-msg-staff { background: #091d33; border: 1px solid rgba(56, 189, 248, 0.42); color: #e0f2fe; padding: 8px 10px; border-radius: 6px; align-self: flex-end; max-width: 86%; word-break: break-word; }
     .nx-kali-msg-bot { background: #061322; border: 1px solid rgba(74, 222, 128, 0.34); color: #cbd5e1; padding: 8px 10px; border-radius: 6px; align-self: flex-start; max-width: 90%; word-break: break-word; }
     .nx-kali-msg-system { background: #09101d; border: 1px solid rgba(148, 163, 184, 0.25); color: #e2e8f0; padding: 8px 10px; border-radius: 6px; align-self: flex-start; max-width: 88%; word-break: break-word; }
     .nx-kali-chat-footer { padding: 8px 10px; background: #091221; border-top: 1px solid rgba(56, 189, 248, 0.2); display: flex; align-items: center; gap: 6px; }
     .nx-kali-chat-input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; background: #02050a; border: 1px solid rgba(56, 189, 248, 0.34); border-radius: 5px; padding: 6px 8px; }
     .nx-kali-chat-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #f8fafc; font-family: inherit; font-size: 10.8px; }
     .nx-kali-chat-send { background: #071829; border: 1px solid rgba(74, 222, 128, 0.55); color: #4ade80; padding: 7px 10px; border-radius: 5px; font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer; }
-    .nx-kali-fab-btn {
-      background: #071829; color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.6); padding: 10px 15px; border-radius: 6px;
-      font-weight: 700; font-family: inherit; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-    }
+    .nx-kali-fab-btn { background: #071829; color: #e2e8f0; border: 1px solid rgba(56, 189, 248, 0.6); padding: 10px 15px; border-radius: 6px; font-weight: 700; font-family: inherit; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
   `;
   (document.head || document.documentElement).appendChild(style);
 }
 
-// --- TOAST & CONFIRM ---
 function tampilkanGuardToast(pesan, type = "success", duration = 2600) {
   const existing = document.getElementById("nx-guard-custom-toast");
   if (existing) existing.remove();
@@ -192,27 +113,11 @@ function tampilkanGuardToast(pesan, type = "success", duration = 2600) {
 
   const toast = document.createElement("div");
   toast.id = "nx-guard-custom-toast";
-  toast.style.cssText = `
-    position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-14px);
-    width: min(92vw, 410px); background: rgba(15, 23, 42, 0.97); border: 1.5px solid ${theme.border};
-    border-radius: 14px; padding: 12px 14px; z-index: 2147483647; font-family: monospace;
-    color: #f8fafc; display: flex; align-items: flex-start; gap: 10px; opacity: 0; transition: all 0.22s ease;
-  `;
-  toast.innerHTML = `
-    <div style="width:28px;height:28px;border-radius:8px;background:${theme.iconBg};color:${theme.iconColor};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-      <i class="fa-solid ${theme.icon}"></i>
-    </div>
-    <div style="flex:1;min-width:0;font-size:11.5px;line-height:1.45;word-break:break-word;">${pesan}</div>
-  `;
+  toast.style.cssText = `position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-14px); width: min(92vw, 410px); background: rgba(15, 23, 42, 0.97); border: 1.5px solid ${theme.border}; border-radius: 14px; padding: 12px 14px; z-index: 2147483647; font-family: monospace; color: #f8fafc; display: flex; align-items: flex-start; gap: 10px; opacity: 0; transition: all 0.22s ease;`;
+  toast.innerHTML = `<div style="width:28px;height:28px;border-radius:8px;background:${theme.iconBg};color:${theme.iconColor};display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fa-solid ${theme.icon}"></i></div><div style="flex:1;min-width:0;font-size:11.5px;line-height:1.45;word-break:break-word;">${pesan}</div>`;
   (document.body || document.documentElement).appendChild(toast);
-  requestAnimationFrame(() => {
-    toast.style.opacity = "1";
-    toast.style.transform = "translateX(-50%) translateY(0)";
-  });
-  guardToastTimeout = setTimeout(() => {
-    toast.style.opacity = "0";
-    setTimeout(() => toast.remove(), 220);
-  }, duration);
+  requestAnimationFrame(() => { toast.style.opacity = "1"; toast.style.transform = "translateX(-50%) translateY(0)"; });
+  guardToastTimeout = setTimeout(() => { toast.style.opacity = "0"; setTimeout(() => toast.remove(), 220); }, duration);
 }
 
 function tampilkanGuardConfirm(options = {}) {
@@ -239,7 +144,6 @@ function tampilkanGuardConfirm(options = {}) {
   });
 }
 
-// --- TOKEN & LOCK HELPERS ---
 function formatChatTextHtml(text) {
   return escapeGuardHtml(String(text || "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 }
@@ -271,10 +175,7 @@ function hapusOverlayKunciTanpaReload() {
 
 async function cekStatusKoneksiServerRealtime(isBlockedByLicenseOrMaint) {
   const existing = document.getElementById("nx-server-disconnected-overlay");
-  if (isBlockedByLicenseOrMaint) {
-    existing?.remove();
-    return;
-  }
+  if (isBlockedByLicenseOrMaint) { existing?.remove(); return; }
   try {
     const res = await nxFirebaseFetch(`${CLOUD_SERVER_CONN_ENDPOINT}?t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return;
@@ -298,14 +199,7 @@ function tampilkanPopupServerTerputus(reasonText) {
   overlay.id = "nx-server-disconnected-overlay";
   overlay.className = "nx-kali-overlay";
   overlay.style.zIndex = "2147483641";
-  overlay.innerHTML = `
-    <div class="nx-kali-window nx-kali-win--perm">
-      <div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_NET // SERVER_DISCONNECTED</span><span class="nx-kali-badge nx-kali-badge--perm">NET // DOWN</span></div>
-      <div class="nx-kali-body">
-        <div class="nx-kali-logbox"><div class="nx-kali-log-row">${escapeGuardHtml(reasonText)}</div></div>
-      </div>
-    </div>
-  `;
+  overlay.innerHTML = `<div class="nx-kali-window nx-kali-win--perm"><div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_NET // SERVER_DISCONNECTED</span><span class="nx-kali-badge nx-kali-badge--perm">NET // DOWN</span></div><div class="nx-kali-body"><div class="nx-kali-logbox"><div class="nx-kali-log-row">${escapeGuardHtml(reasonText)}</div></div></div></div>`;
   (document.body || document.documentElement).appendChild(overlay);
 }
 
@@ -340,9 +234,6 @@ async function cekStatusCloud() {
   } catch (err) {}
 }
 
-// =========================================================================
-// 💬 PRO LIVE CHAT WIDGET
-// =========================================================================
 function getSafeStaffKeyForChat() {
   const name = localStorage.getItem("gudang_staff_name") || "Staf_General";
   return name.replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -389,9 +280,11 @@ function renderProLiveChatWidget() {
     </div>
   `;
   (document.body || document.documentElement).appendChild(wrapper);
-  inisialisasiUniversalChatData().then(sinkronisasiChatStaffRealtime);
+  inisialisasiUniversalChatData().then(sinkronisasiChatStaffRealtime).catch(() => {});
   clearInterval(universalChatPollInterval);
-  universalChatPollInterval = setInterval(sinkronisasiChatStaffRealtime, 5000);
+  universalChatPollInterval = setInterval(() => {
+    if (document.visibilityState === "visible") sinkronisasiChatStaffRealtime().catch(() => {});
+  }, 5000);
 }
 
 function toggleProChatDrawer() {
@@ -399,7 +292,7 @@ function toggleProChatDrawer() {
   if (!drawer) return;
   const open = drawer.style.display === "flex";
   drawer.style.display = open ? "none" : "flex";
-  if (!open) sinkronisasiChatStaffRealtime();
+  if (!open) sinkronisasiChatStaffRealtime().catch(() => {});
 }
 
 async function handleStaffTypingIndicator() {
@@ -425,8 +318,8 @@ async function kirimPesanStaffPro() {
   await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sender: "staff", senderName: staffName, text, time: Date.now(), read: false })
-  });
-  sinkronisasiChatStaffRealtime();
+  }).catch(() => {});
+  sinkronisasiChatStaffRealtime().catch(() => {});
 }
 
 async function mintaPerpanjanganTokenStaff() {
@@ -436,24 +329,15 @@ async function mintaPerpanjanganTokenStaff() {
   await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/token_request.json`, {
     method: "PUT", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "pending", requested_by: staffName, requested_at: Date.now() })
-  });
+  }).catch(() => {});
   tampilkanGuardToast("Permintaan token dikirim.", "info");
-}
-
-async function tarikPesanStaff(msgKey) {
-  const key = getSafeStaffKeyForChat();
-  if (!await tampilkanGuardConfirm({ title: "TARIK PESAN", message: "Hapus pesan ini?" })) return;
-  await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages/${msgKey}.json`, {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "🚫 Pesan ini telah ditarik" })
-  });
-  sinkronisasiChatStaffRealtime();
 }
 
 async function hapusRiwayatChatStaff() {
   const key = getSafeStaffKeyForChat();
   if (!await tampilkanGuardConfirm({ title: "HAPUS CHAT", message: "Hapus riwayat chat?" })) return;
-  await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, { method: "DELETE" });
-  sinkronisasiChatStaffRealtime();
+  await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, { method: "DELETE" }).catch(() => {});
+  sinkronisasiChatStaffRealtime().catch(() => {});
 }
 
 async function sinkronisasiChatStaffRealtime() {
@@ -479,7 +363,6 @@ async function sinkronisasiChatStaffRealtime() {
   } catch (e) {}
 }
 
-// --- LOCK SCREENS ---
 function tampilkanLayarKunciMandiri() {
   injectKaliGuardStyle();
   if (document.getElementById("nx-global-lock-screen")?.dataset.lockMode === "TEMP") return;
@@ -488,16 +371,7 @@ function tampilkanLayarKunciMandiri() {
   el.id = "nx-global-lock-screen";
   el.dataset.lockMode = "TEMP";
   el.className = "nx-kali-overlay";
-  el.innerHTML = `
-    <div class="nx-kali-window nx-kali-win--temp">
-      <div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_GUARD // LICENSE_EXPIRED</span><span class="nx-kali-badge nx-kali-badge--temp">TEMP</span></div>
-      <div class="nx-kali-body">
-        <div class="nx-kali-input-row"><input type="text" id="nxNewTokenInput" class="nx-kali-token-input" placeholder="Tempel Token NX Baru..." /></div>
-        <div id="nxLockErrorMsg" style="color:#f87171;font-size:11px;margin-bottom:8px;display:none;"></div>
-        <button type="button" id="btnActivateNxToken" class="nx-kali-btn nx-kali-btn--sky" onclick="prosesAktivasiTokenMandiri()">Aktifkan Token</button>
-      </div>
-    </div>
-  `;
+  el.innerHTML = `<div class="nx-kali-window nx-kali-win--temp"><div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_GUARD // LICENSE_EXPIRED</span><span class="nx-kali-badge nx-kali-badge--temp">TEMP</span></div><div class="nx-kali-body"><div class="nx-kali-input-row"><input type="text" id="nxNewTokenInput" class="nx-kali-token-input" placeholder="Tempel Token NX Baru..." /></div><div id="nxLockErrorMsg" style="color:#f87171;font-size:11px;margin-bottom:8px;display:none;"></div><button type="button" id="btnActivateNxToken" class="nx-kali-btn nx-kali-btn--sky" onclick="prosesAktivasiTokenMandiri()">Aktifkan Token</button></div></div>`;
   (document.body || document.documentElement).appendChild(el);
   renderProLiveChatWidget();
 }
@@ -514,7 +388,7 @@ async function prosesAktivasiTokenMandiri() {
   await nxFirebaseFetch(CLOUD_LICENSE_ENDPOINT, {
     method: "PATCH", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, locked: false, permanent: false, maintenance: false, status: "ACTIVE", expiry: decoded.toISOString(), activated_at: Date.now() })
-  });
+  }).catch(() => {});
   hapusOverlayKunciTanpaReload();
   tampilkanGuardToast("Lisensi aktif!", "success");
 }
@@ -531,18 +405,7 @@ function tampilkanSystemMaintenance(keterangan = "", kodeError = "ERR_SYSTEM_MAI
   el.id = "nx-global-lock-screen";
   el.dataset.lockMode = "MAINTENANCE";
   el.className = "nx-kali-overlay";
-  el.innerHTML = `
-    <div class="nx-kali-window nx-kali-win--mnt">
-      <div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_SYS // MAINTENANCE_MODE</span><span class="nx-kali-badge nx-kali-badge--mnt">MNT</span></div>
-      <div class="nx-kali-body">
-        <div class="nx-kali-logbox">
-          <div style="color:#fde68a;font-weight:700;">${escapeGuardHtml(kodeError)}</div>
-          <div id="nxMaintenanceReasonText" style="margin-top:4px;">${escapeGuardHtml(keterangan || "Sistem sedang dalam pemeliharaan.")}</div>
-        </div>
-        <button type="button" class="nx-kali-btn nx-kali-btn--amber" onclick="cekStatusCloud()">Cek Ulang Status</button>
-      </div>
-    </div>
-  `;
+  el.innerHTML = `<div class="nx-kali-window nx-kali-win--mnt"><div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_SYS // MAINTENANCE_MODE</span><span class="nx-kali-badge nx-kali-badge--mnt">MNT</span></div><div class="nx-kali-body"><div class="nx-kali-logbox"><div style="color:#fde68a;font-weight:700;">${escapeGuardHtml(kodeError)}</div><div id="nxMaintenanceReasonText" style="margin-top:4px;">${escapeGuardHtml(keterangan || "Sistem sedang dalam pemeliharaan.")}</div></div><button type="button" class="nx-kali-btn nx-kali-btn--amber" onclick="cekStatusCloud()">Cek Ulang Status</button></div></div>`;
   (document.body || document.documentElement).appendChild(el);
 }
 
@@ -554,20 +417,18 @@ function tampilkanLayarKunciPermanen() {
   el.id = "nx-global-lock-screen";
   el.dataset.lockMode = "PERM";
   el.className = "nx-kali-overlay";
-  el.innerHTML = `
-    <div class="nx-kali-window nx-kali-win--perm">
-      <div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_ROOT // ACCESS_REVOKED</span><span class="nx-kali-badge nx-kali-badge--perm">PERM</span></div>
-      <div class="nx-kali-body"><div class="nx-kali-logbox">Lisensi perangkat dikunci permanen.</div></div>
-    </div>
-  `;
+  el.innerHTML = `<div class="nx-kali-window nx-kali-win--perm"><div class="nx-kali-titlebar"><span class="nx-kali-win-title">KALI_ROOT // ACCESS_REVOKED</span><span class="nx-kali-badge nx-kali-badge--perm">PERM</span></div><div class="nx-kali-body"><div class="nx-kali-logbox">Lisensi perangkat dikunci permanen.</div></div></div>`;
   (document.body || document.documentElement).appendChild(el);
 }
 
-// --- INIT ---
 window.addEventListener("DOMContentLoaded", () => {
-  cekStatusCloud();
-  renderProLiveChatWidget();
-  setInterval(cekStatusCloud, 5000);
+  setTimeout(() => {
+    cekStatusCloud().catch(() => {});
+    try { renderProLiveChatWidget(); } catch (e) {}
+  }, 0);
+  setInterval(() => {
+    if (document.visibilityState === "visible") cekStatusCloud().catch(() => {});
+  }, 5000);
 });
-window.addEventListener("focus", cekStatusCloud);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) cekStatusCloud(); });
+window.addEventListener("focus", () => { cekStatusCloud().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cekStatusCloud().catch(() => {}); });
