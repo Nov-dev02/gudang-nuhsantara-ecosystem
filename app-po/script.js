@@ -962,24 +962,49 @@ window.deteksiLokasiCuacaPoGps = function() {
         async (pos) => {
             const lat = pos.coords.latitude;
             const lon = pos.coords.longitude;
-            let name = "Lokasi GPS";
+            let name = "";
+
+            // 1. Coba BigDataCloud (bagus untuk kecamatan/kelurahan di Indonesia)
             try {
-                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&count=1&language=id`);
-                if (geoRes.ok) {
-                    const geoData = await geoRes.json();
-                    const first = geoData?.results?.[0];
-                    if (first) name = first.city || first.name || first.admin2 || name;
+                const bdcRes = await fetch(
+                    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=id`,
+                    { cache: "no-store" }
+                );
+                if (bdcRes.ok) {
+                    const bdc = await bdcRes.json();
+                    const kec = bdc.locality || bdc.city || "";
+                    const kota = (bdc.principalSubdivision || "").replace(/^Provinsi\s+/i, "");
+                    if (kec && kota && kec.toLowerCase() !== kota.toLowerCase()) {
+                        name = `${kec}, ${kota}`;
+                    } else {
+                        name = kec || kota || "";
+                    }
                 }
             } catch (e) {}
 
-            const loc = { name, lat, lon };
+            // 2. Fallback ke Open-Meteo geocoding
+            if (!name) {
+                try {
+                    const geoRes = await fetch(
+                        `https://geocoding-api.open-meteo.com/v1/reverse?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&count=1&language=id`,
+                        { cache: "no-store" }
+                    );
+                    if (geoRes.ok) {
+                        const geoData = await geoRes.json();
+                        const first = geoData?.results?.[0];
+                        if (first) name = first.city || first.name || first.admin2 || "";
+                    }
+                } catch (e) {}
+            }
+
+            const loc = { name: name || "Surabaya", lat, lon };
             try { localStorage.setItem(PO_WX_STORAGE_KEY, JSON.stringify(loc)); } catch (e) {}
             fetchPoWeather(loc);
         },
         () => {
             fetchPoWeather(getSavedPoWeatherLoc());
         },
-        { enableHighAccuracy: false, timeout: 8000 }
+        { enableHighAccuracy: true, timeout: 10000 }
     );
 };
 
