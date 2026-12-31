@@ -602,9 +602,24 @@
             </div>
 
             <div class="wa-modal-add-row">
-                <select id="waSelectBarang" class="wa-modal-select">
-                    <option value="">-- Pilih Barang dari Master --</option>
-                </select>
+                <div class="wa-master-picker" id="waMasterPicker">
+                    <div class="wa-master-input-wrap">
+                        <input
+                            type="text"
+                            id="waSearchBarang"
+                            class="wa-modal-select wa-master-search-input"
+                            placeholder="Ketik kode atau nama barang master..."
+                            autocomplete="off"
+                            onfocus="openWaMasterDropdown()"
+                            oninput="filterWaMasterDropdown(this.value)"
+                        >
+                        <input type="hidden" id="waSelectBarang" value="">
+                        <button type="button" id="waClearBarangBtn" class="wa-master-clear-btn" onclick="clearWaMasterSelection()" title="Bersihkan pilihan" aria-label="Bersihkan pilihan">
+                            &times;
+                        </button>
+                    </div>
+                    <div id="waMasterDropdown" class="wa-master-dropdown" style="display: none;"></div>
+                </div>
                 <input type="number" id="waInputQty" min="1" placeholder="Qty" class="wa-modal-qty-input">
                 <button type="button" onclick="tambahItemManualKeBatchWa()" class="wa-modal-add-btn">
                     <i class="fa-solid fa-plus"></i> Tambah
