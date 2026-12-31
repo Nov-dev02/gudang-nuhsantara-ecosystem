@@ -1,5 +1,5 @@
 // =========================================================================
-// 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.3)
+// 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.4)
 // =========================================================================
 
 const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -313,9 +313,18 @@ async function cekStatusCloud() {
   } catch (err) {}
 }
 
+function normalizeRoomKey(rawName) {
+  const cleaned = String(rawName || "staf_general")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return cleaned || "staf_general";
+}
+
 function getSafeStaffKeyForChat() {
   const name = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
-  return name.replace(/[^a-zA-Z0-9_-]/g, "_");
+  return normalizeRoomKey(name);
 }
 
 function getVirtualAssistantGreeting() {
@@ -325,6 +334,7 @@ function getVirtualAssistantGreeting() {
     "Tim Gudang";
 
   return {
+    id: "greeting_bot",
     sender: "bot",
     senderName: "Asisten Virtual CS",
     text: `Halo **${staffName}**! 👋 Asisten Virtual Gudang Nuhsantara aktif. Silakan ketik kendala PO, cek status lisensi, atau klik **🔑 Minta Token**.`,
@@ -412,11 +422,27 @@ async function handleStaffTypingIndicator() {
   }, 2000);
 }
 
+window.copyNxTokenText = function(token) {
+  if (!token) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(token)
+      .then(() => tampilkanGuardToast("Token berhasil disalin.", "success"))
+      .catch(() => tampilkanGuardToast("Gagal menyalin token.", "error"));
+  }
+};
+
 function renderChatMessagesToDom(serverMessages = []) {
   const box = document.getElementById("nxProChatMessagesContainer");
   if (!box) return;
 
-  const combined = [...serverMessages, ...pendingOptimisticMessages]
+  const dedupMap = new Map();
+  [...serverMessages, ...pendingOptimisticMessages].forEach((m, idx) => {
+    if (!m) return;
+    const key = m.id || `${m.sender || "msg"}_${Number(m.time) || 0}_${String(m.text || "").slice(0, 24)}_${idx}`;
+    if (!dedupMap.has(key)) dedupMap.set(key, m);
+  });
+
+  const combined = Array.from(dedupMap.values())
     .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
 
   if (!combined.length) {
@@ -425,15 +451,27 @@ function renderChatMessagesToDom(serverMessages = []) {
   }
 
   box.innerHTML = combined.map((m) => {
-    const cls = m.sender === "staff" ? "nx-kali-msg-staff" : m.sender === "bot" ? "nx-kali-msg-bot" : "nx-kali-msg-system";
+    const isStaff = m.sender === "staff";
+    const isBot = m.sender === "bot";
+    const cls = isStaff ? "nx-kali-msg-staff" : isBot ? "nx-kali-msg-bot" : "nx-kali-msg-system";
+    const label = isStaff ? (m.senderName || "Staf") : isBot ? (m.senderName || "Asisten Virtual") : (m.senderName || "ROOT");
     const statusText = m._status === "sending"
       ? "mengirim..."
       : m._status === "failed"
         ? `gagal (${escapeGuardHtml(m._err || "auth/network")})`
         : "";
+
+    const rawText = String(m.text || "").replace(/`/g, "");
+    const detectedToken = extractPureToken(rawText);
+    const copyBtnHtml = detectedToken
+      ? `<div style="margin-top:6px;"><button type="button" class="nx-kali-chat-btn-token" onclick="copyNxTokenText('${escapeGuardHtml(detectedToken)}')">Copy Token</button></div>`
+      : "";
+
     return `
       <div class="${cls}">
-        <div>${formatChatTextHtml(m.text).replace(/\n/g, "<br>")}</div>
+        <div style="font-size:9px;opacity:0.75;margin-bottom:2px;">${escapeGuardHtml(label)}</div>
+        <div>${formatChatTextHtml(rawText).replace(/\n/g, "<br>")}</div>
+        ${copyBtnHtml}
         ${statusText ? `<div class="nx-kali-msg-meta">${statusText}</div>` : ""}
       </div>
     `;
@@ -480,15 +518,32 @@ async function mintaPerpanjanganTokenStaff() {
   const staffName = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
   const key = getSafeStaffKeyForChat();
   if (!await tampilkanGuardConfirm({ title: "MINTA TOKEN", message: "Ajukan perpanjangan masa aktif?", danger: false })) return;
-  const res = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/token_request.json`, {
-    method: "PUT", headers: { "Content-Type": "application/json" },
+
+  const reqRes = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/token_request.json`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "pending", requested_by: staffName, requested_at: Date.now() })
   }).catch(() => null);
-  if (res && res.ok) {
-    tampilkanGuardToast("Permintaan token dikirim.", "info");
-  } else {
+
+  if (!reqRes || !reqRes.ok) {
     tampilkanGuardToast("Gagal mengirim permintaan token (cek Firebase Auth).", "error");
+    return;
   }
+
+  await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sender: "bot",
+      senderName: "Asisten Virtual CS",
+      text: "Sedang mengirim permintaan token, mohon tunggu...",
+      time: Date.now(),
+      read: false
+    })
+  }).catch(() => {});
+
+  tampilkanGuardToast("Permintaan token dikirim.", "info");
+  await sinkronisasiChatStaffRealtime();
 }
 
 async function hapusRiwayatChatStaff() {
@@ -510,7 +565,7 @@ async function sinkronisasiChatStaffRealtime() {
     const room = await res.json();
     const rawMessages = room && room.messages && typeof room.messages === "object" ? room.messages : {};
     const serverMessages = Object.keys(rawMessages)
-      .map((msgKey) => rawMessages[msgKey])
+      .map((msgKey) => ({ id: msgKey, ...rawMessages[msgKey] }))
       .filter(Boolean);
     const finalMessages = serverMessages.length
       ? serverMessages
