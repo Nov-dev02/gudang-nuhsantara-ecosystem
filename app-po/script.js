@@ -4,6 +4,7 @@ const PO_CONFIG_FIREBASE_PATH = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/config/p
 const CURRENT_APP_VERSION = "v1.2.5";
 const PO_THEME_STORAGE_KEY = "gudang_po_theme";
 const KEAMANAN_LOGIN_SEEN_KEY = "gudang_po_keamanan_login_v1";
+const PO_LOGIN_DATE_STORAGE_KEY = "po_login_date";
 
 // ==========================================
 // 🔐 FIREBASE AUTH CONFIG (REGISTER & LOGIN MANDIRI)
@@ -1877,6 +1878,7 @@ function handleLogin() {
             localStorage.setItem('po_role', resolvedRole);
             localStorage.setItem('gudang_staff_name', displayName);
             localStorage.setItem('po_auth_provider', 'firebase_auth');
+            localStorage.setItem(PO_LOGIN_DATE_STORAGE_KEY, getLocalDateString());
 
             if (isLightMascotThemeActive()) window.playStitchSound("success");
             tampilkanFormPO(displayName);
@@ -1906,6 +1908,7 @@ function handleLogout() {
     localStorage.removeItem('po_user');
     localStorage.removeItem('po_role');
     localStorage.removeItem('po_auth_provider');
+    localStorage.removeItem(PO_LOGIN_DATE_STORAGE_KEY);
 
     clearInterval(waPoPollTimer);
     waPoPollTimer = null;
@@ -2354,14 +2357,32 @@ window.addEventListener('DOMContentLoaded', () => {
     muatWebAppUrlAktif();
 
     const savedUser = localStorage.getItem('po_user');
-    if (savedUser) {
+    const savedLoginDate = localStorage.getItem(PO_LOGIN_DATE_STORAGE_KEY);
+    const todayStr = getLocalDateString();
+
+    if (savedUser && savedLoginDate === todayStr) {
         tampilkanFormPO(savedUser);
     } else {
+        localStorage.removeItem('po_user');
+        localStorage.removeItem('po_role');
+        localStorage.removeItem('po_auth_provider');
+        localStorage.removeItem(PO_LOGIN_DATE_STORAGE_KEY);
+
         const loginSec = document.getElementById('loginSection');
+        const poSec = document.getElementById('poSection');
+        if (poSec) poSec.classList.add('hidden');
         if (loginSec) loginSec.classList.remove('hidden');
         setRobotExpression('login');
         initKeamananLoginModal();
     }
+
+    setInterval(() => {
+        const activeUser = localStorage.getItem('po_user');
+        const activeDate = localStorage.getItem(PO_LOGIN_DATE_STORAGE_KEY);
+        if (activeUser && activeDate && activeDate !== getLocalDateString()) {
+            handleLogout();
+        }
+    }, 60000);
 
     window.applyRolePermissionsUI();
 
