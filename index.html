@@ -281,7 +281,8 @@
       font-family: monospace; font-size: 10px; font-weight: bold; padding: 3px 9px; border-radius: 999px;
       cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
     }
-    .wx-btn-gps:hover { background: var(--accent-green); color: var(--bg-main); }
+    .wx-btn-gps:hover:not(:disabled) { background: var(--accent-green); color: var(--bg-main); }
+    .wx-btn-gps:disabled { opacity: 0.65; cursor: wait; }
 
     .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 13px; }
     .metric-card {
@@ -1637,13 +1638,102 @@
       });
     }
 
+    // === WEATHER & GPS (OPEN-METEO + REVERSE GEOCODING + CACHE) ===
     const WX_STORAGE_KEY = "gudang_weather_coords";
+    const WX_CACHE_KEY = "gudang_weather_cache_v1";
     let wxCurrentCoords = { lat: -7.2575, lon: 112.7521, label: "Surabaya" };
-    function loadSavedWeatherCoords() { try { const p = JSON.parse(localStorage.getItem(WX_STORAGE_KEY) || "null"); if (p && typeof p.lat === "number") wxCurrentCoords = p; } catch (e) {} }
-    function mapWeatherDesc(code) {
-      if (code === 0) return "Cerah"; if (code <= 2) return "Cerah Berawan"; if (code === 3) return "Mendung";
-      if (code <= 57) return "Gerimis"; if (code <= 67 || (code >= 80 && code <= 82)) return "Hujan"; if (code >= 95) return "Badai Petir"; return "Berawan";
+
+    function loadSavedWeatherCoords() {
+      try {
+        const p = JSON.parse(localStorage.getItem(WX_STORAGE_KEY) || "null");
+        if (p && typeof p.lat === "number" && typeof p.lon === "number") {
+          wxCurrentCoords = {
+            lat: p.lat,
+            lon: p.lon,
+            label: p.label ? String(p.label) : `GPS (${p.lat}, ${p.lon})`
+          };
+        }
+      } catch (e) {}
     }
+
+    function updateWeatherLocationLabel() {
+      const el = document.getElementById("wxLocationText");
+      if (!el) return;
+      el.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(wxCurrentCoords.label || "Surabaya")}`;
+    }
+
+    function mapWeatherDesc(code) {
+      if (code === 0) return "Cerah";
+      if (code <= 2) return "Cerah Berawan";
+      if (code === 3) return "Mendung";
+      if (code <= 57) return "Gerimis";
+      if (code <= 67 || (code >= 80 && code <= 82)) return "Hujan";
+      if (code >= 95) return "Badai Petir";
+      return "Berawan";
+    }
+
+    function renderWeatherIconSvg(code) {
+      if (code === 0) {
+        return `<svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="11" fill="#fbbf24"/></svg>`;
+      }
+      if (code >= 95) {
+        return `<svg viewBox="0 0 48 48" width="44" height="44"><path d="M14 28h22a8 8 0 0 0 0-16 10 10 0 0 0-19.4-2.6A7 7 0 0 0 14 28z" fill="#64748b"/><polygon points="25,27 19,36 24,36 22,44 30,34 25,34" fill="#fbbf24"/></svg>`;
+      }
+      if (code >= 51 && code <= 82) {
+        return `<svg viewBox="0 0 48 48" width="44" height="44"><path d="M14 30h22a8 8 0 0 0 0-16 10 10 0 0 0-19.4-2.6A7 7 0 0 0 14 30z" fill="#38bdf8"/><line x1="18" y1="35" x2="16" y2="42" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/><line x1="26" y1="35" x2="24" y2="42" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/><line x1="34" y1="35" x2="32" y2="42" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+      }
+      return `<svg viewBox="0 0 48 48" width="44" height="44"><path d="M14 33h22a8 8 0 0 0 0-16 10 10 0 0 0-19.4-2.6A7 7 0 0 0 14 33z" fill="#94a3b8"/></svg>`;
+    }
+
+    async function reverseGeocodeArea(lat, lon) {
+      try {
+        const res = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=id`
+        );
+        if (!res.ok) throw new Error("geocode");
+        const geo = await res.json();
+        const area = geo.city || geo.locality || geo.principalSubdivision;
+        return area ? String(area) : `GPS (${lat}, ${lon})`;
+      } catch (e) {
+        return `GPS (${lat}, ${lon})`;
+      }
+    }
+
+    function applyWeatherPayload(data) {
+      if (!data?.current) return;
+      const code = data.current.weather_code;
+      document.getElementById("wxTempNow").textContent = `${Math.round(data.current.temperature_2m)}°`;
+      document.getElementById("wxConditionLabel").textContent = mapWeatherDesc(code);
+      document.getElementById("wxHumidityWind").textContent = `Kelembapan ${data.current.relative_humidity_2m ?? "--"}% • Angin ${Math.round(data.current.wind_speed_10m ?? 0)} km/j`;
+
+      const iconBox = document.getElementById("wxAnimatedIconBox");
+      if (iconBox) iconBox.innerHTML = renderWeatherIconSvg(code);
+
+      const daily = data.daily;
+      if (daily?.temperature_2m_min?.length && daily?.temperature_2m_max?.length) {
+        document.getElementById("wxMinMaxToday").textContent = `Min ${Math.round(daily.temperature_2m_min[0])}° / Maks ${Math.round(daily.temperature_2m_max[0])}°`;
+
+        const labels = ["Besok", "Lusa", "Hari +3"];
+        const strip = document.getElementById("wxForecastStrip");
+        if (strip) {
+          strip.innerHTML = [1, 2, 3].map((idx, i) => {
+            const minT = daily.temperature_2m_min[idx];
+            const maxT = daily.temperature_2m_max[idx];
+            const dCode = daily.weather_code?.[idx];
+            const tempText = (minT != null && maxT != null) ? `${Math.round(minT)}° / ${Math.round(maxT)}°` : "--° / --°";
+            const descText = dCode != null ? mapWeatherDesc(dCode) : "";
+            return `
+              <div class="wx-day-pill">
+                <div style="font-size: 10px; color: #94a3b8;">${labels[i]}</div>
+                <div style="font-size: 11.5px; font-weight: bold; color: #fff; margin-top: 4px;">${tempText}</div>
+                ${descText ? `<div style="font-size: 9.5px; color: var(--accent-green); margin-top: 2px;">${escapeHtml(descText)}</div>` : ""}
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    }
+
     function updateWeatherClockUI() {
       const now = new Date();
       if (document.getElementById("wxDayShort")) document.getElementById("wxDayShort").textContent = now.toLocaleDateString("id-ID", { weekday: "short" });
@@ -1651,24 +1741,78 @@
       if (document.getElementById("wxTimeSec")) document.getElementById("wxTimeSec").textContent = `:${String(now.getSeconds()).padStart(2, "0")}`;
       if (document.getElementById("wxDateFull")) document.getElementById("wxDateFull").textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short", year: "numeric" });
     }
+
     async function fetchLiveWeatherWidget() {
+      updateWeatherLocationLabel();
       try {
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${wxCurrentCoords.lat}&longitude=${wxCurrentCoords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`);
+        const res = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${wxCurrentCoords.lat}&longitude=${wxCurrentCoords.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`
+        );
         const data = await res.json();
-        if (!data?.current) return;
-        document.getElementById("wxTempNow").textContent = `${Math.round(data.current.temperature_2m)}°`;
-        document.getElementById("wxConditionLabel").textContent = mapWeatherDesc(data.current.weather_code);
-        document.getElementById("wxHumidityWind").textContent = `Kelembapan ${data.current.relative_humidity_2m ?? "--"}% • Angin ${Math.round(data.current.wind_speed_10m ?? 0)} km/j`;
-        if (data.daily?.temperature_2m_min?.length) document.getElementById("wxMinMaxToday").textContent = `Min ${Math.round(data.daily.temperature_2m_min[0])}° / Maks ${Math.round(data.daily.temperature_2m_max[0])}°`;
-      } catch (e) {}
+        if (!data?.current) throw new Error("empty");
+        try {
+          localStorage.setItem(WX_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), coords: wxCurrentCoords, data }));
+        } catch (_) {}
+        applyWeatherPayload(data);
+      } catch (e) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(WX_CACHE_KEY) || "null");
+          if (cached?.data) {
+            if (cached.coords?.label) {
+              wxCurrentCoords.label = cached.coords.label;
+              updateWeatherLocationLabel();
+            }
+            applyWeatherPayload(cached.data);
+          }
+        } catch (_) {}
+      }
     }
+
     window.deteksiLokasiCuacaGps = function() {
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition((pos) => {
-        wxCurrentCoords = { lat: Number(pos.coords.latitude.toFixed(4)), lon: Number(pos.coords.longitude.toFixed(4)), label: "Lokasi GPS" };
-        localStorage.setItem(WX_STORAGE_KEY, JSON.stringify(wxCurrentCoords));
-        fetchLiveWeatherWidget();
-      });
+      const btn = document.querySelector(".wx-btn-gps");
+      if (!navigator.geolocation) {
+        showDashboardToast("Browser ini tidak mendukung GPS.", false);
+        return;
+      }
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        showDashboardToast("GPS butuh HTTPS atau localhost.", false);
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> GPS`;
+      }
+      showDashboardToast("Mendeteksi lokasi GPS...", true);
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(4));
+          const lon = Number(pos.coords.longitude.toFixed(4));
+          const areaName = await reverseGeocodeArea(lat, lon);
+          wxCurrentCoords = { lat, lon, label: areaName };
+          try { localStorage.setItem(WX_STORAGE_KEY, JSON.stringify(wxCurrentCoords)); } catch (_) {}
+          await fetchLiveWeatherWidget();
+          showDashboardToast(`Lokasi diperbarui: ${areaName}`, true);
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-crosshairs"></i> GPS`;
+          }
+        },
+        (err) => {
+          const msg =
+            err.code === 1 ? "Izin lokasi ditolak di browser/HP." :
+            err.code === 2 ? "Sinyal GPS tidak tersedia." :
+            err.code === 3 ? "Deteksi GPS timeout. Coba lagi." :
+            "Gagal mengambil lokasi GPS.";
+          showDashboardToast(msg, false);
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-crosshairs"></i> GPS`;
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
     };
 
     function refreshAllLiveData() {
@@ -1685,6 +1829,7 @@
       updateAutoLockHintUI();
       initAutoLockMonitor();
       loadSavedWeatherCoords();
+      updateWeatherLocationLabel();
       updateWeatherClockUI();
       fetchLiveWeatherWidget();
       updateTemplateCounterBadge();
