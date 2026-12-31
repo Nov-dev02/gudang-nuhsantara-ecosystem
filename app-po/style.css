@@ -2931,6 +2931,38 @@ body.theme-cat .footer-app {
     box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
 }
 
+.po-month-chip-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    line-height: 1.1;
+}
+
+.po-month-chip-label {
+    white-space: nowrap;
+}
+
+.po-month-badge-baru {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    line-height: 1.2;
+    background: #ef4444;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.po-month-chip.is-selected .po-month-badge-baru {
+    background: #0f172a;
+    color: #fef08a;
+}
+
 .po-periode-picker-err {
     font-size: 11px;
     color: #ef4444;
@@ -3022,4 +3054,168 @@ html[data-theme="cat"] .po-month-chip.is-selected {
     background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
     border-color: #ea580c;
     color: #ffffff;
+}
+
+/* ==========================================
+   MODAL DAFTAR PO KIRIM WA ADMIN (RESPONSIVE)
+   ========================================== */
+.wa-modal-card {
+    max-width: 740px !important;
+    width: 94% !important;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.wa-modal-add-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) 92px auto;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+}
+
+.wa-modal-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 12.5px;
+    outline: none;
+    text-overflow: ellipsis;
+}
+
+.wa-modal-qty-input {
+    width: 100%;
+    min-height: 42px !important;
+    padding: 9px 10px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    text-align: center;
+}
+
+.wa-modal-add-btn {
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.wa-modal-table-wrap {
+    max-height: 260px;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.wa-modal-table {
+    min-width: 560px;
+    table-layout: fixed;
+}
+
+.wa-modal-table th,
+.wa-modal-table td {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    vertical-align: middle;
+}
+
+.wa-modal-qty-edit {
+    width: 72px !important;
+    min-height: 32px !important;
+    padding: 4px 6px !important;
+    font-size: 12px !important;
+    text-align: right;
+}
+
+.wa-modal-preview-wrap {
+    margin-top: 12px;
+}
+
+.wa-modal-preview-label {
+    display: block;
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+
+.wa-modal-preview {
+    width: 100%;
+    min-height: 140px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: #020617;
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.wa-modal-footer {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.wa-modal-send-btn {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #25d366, #16a34a);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+@media (max-width: 560px) {
+    .wa-modal-add-row {
+        grid-template-columns: 1fr 82px;
+    }
+
+    .wa-modal-add-btn {
+        grid-column: 1 / -1;
+        justify-content: center;
+    }
+
+    .wa-modal-footer .btn-riwayat-close,
+    .wa-modal-footer .wa-modal-send-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}
+
+html[data-theme="stitch"] .wa-modal-select,
+body.theme-stitch .wa-modal-select {
+    background: #f0f9ff !important;
+    border-color: #7dd3fc !important;
+    color: #0f172a !important;
+}
+
+html[data-theme="cat"] .wa-modal-select,
+body.theme-cat .wa-modal-select {
+    background: #fff7ed !important;
+    border-color: #fdba74 !important;
+    color: #431407 !important;
 }
