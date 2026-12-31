@@ -116,6 +116,18 @@ function isWaPoAllowedForCurrentRole() {
     return role === "developer" || role === "superadmin";
 }
 
+// ==========================================
+// 📱 WHATSAPP ADMIN GUDANG BESAR (MODAL INPUT + BATCH FIREBASE)
+// ==========================================
+const WA_ADMIN_GUDANG_BESAR = "6283164760478";
+const WA_PO_BATCH_STORAGE_KEY = "gudang_po_wa_batch_v1";
+const WA_PO_BATCH_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch`;
+const WA_PO_META_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch_meta`;
+
+let waPoBatchCache = [];
+let waPoBatchMetaCache = null;
+let waPoPollTimer = null;
+
 window.applyRolePermissionsUI = function() {
     const role = getCurrentUserRole();
     const bolehWa = role === "developer" || role === "superadmin";
@@ -160,18 +172,6 @@ window.applyRolePermissionsUI = function() {
         sinkronTombolWaPoUI();
     }
 };
-
-// ==========================================
-// 📱 WHATSAPP ADMIN GUDANG BESAR (MODAL INPUT + BATCH FIREBASE)
-// ==========================================
-const WA_ADMIN_GUDANG_BESAR = "6283164760478";
-const WA_PO_BATCH_STORAGE_KEY = "gudang_po_wa_batch_v1";
-const WA_PO_BATCH_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch`;
-const WA_PO_META_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch_meta`;
-
-let waPoBatchCache = [];
-let waPoBatchMetaCache = null;
-let waPoPollTimer = null;
 
 function getWaBatchBucketKey(tanggal = getLocalDateString(), periode = activePeriodeLabel) {
     const tgl = String(tanggal || getLocalDateString()).replace(/[^0-9-]/g, "");
@@ -309,10 +309,10 @@ async function sinkronBatchWaPoDariFirebase() {
 
 function mulaiPollingBatchWaPo() {
     clearInterval(waPoPollTimer);
-    sinkronBatchWaPoDariFirebase();
+    sinkronBatchWaPoDariFirebase().catch(() => {});
     waPoPollTimer = setInterval(() => {
         if (document.visibilityState === "visible") {
-            sinkronBatchWaPoDariFirebase();
+            sinkronBatchWaPoDariFirebase().catch(() => {});
         }
     }, 6000);
 }
@@ -705,6 +705,17 @@ let activePeriodeLabel = "PO DESEMBER";
 let activeCycleIdServer = "";
 let isPeriodeTerkunciTanggal26 = false;
 
+function tutupSplashDariScript() {
+    const splash = document.getElementById("appSplashScreen");
+    if (splash) {
+        splash.classList.add("hidden", "fade-out");
+        splash.style.opacity = "0";
+        splash.style.pointerEvents = "none";
+        splash.style.display = "none";
+    }
+    document.body.classList.remove("po-skeleton-active");
+}
+
 function isValidAppsScriptExecUrl(url) {
     const trimmed = String(url || "").trim();
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(trimmed);
@@ -760,9 +771,7 @@ function perbaruiTampilanPeriodeAktif(labelBaru) {
 }
 
 async function refreshDataPeriodeAktif({ resetForm = true } = {}) {
-    if (resetForm) {
-        resetFormPoKeAwal();
-    }
+    if (resetForm) resetFormPoKeAwal();
 
     masterBarang = [];
     const masterPromise = typeof loadMasterBarang === "function" ? loadMasterBarang() : Promise.resolve();
@@ -877,12 +886,8 @@ async function muatWebAppUrlAktif() {
     try {
         const cachedUrl = localStorage.getItem("gudang_po_active_webapp_url");
         const cachedLabel = localStorage.getItem("gudang_po_active_periode_label");
-        if (isValidAppsScriptExecUrl(cachedUrl)) {
-            WEB_APP_URL = cachedUrl.trim();
-        }
-        if (cachedLabel) {
-            perbaruiTampilanPeriodeAktif(cachedLabel);
-        }
+        if (isValidAppsScriptExecUrl(cachedUrl)) WEB_APP_URL = cachedUrl.trim();
+        if (cachedLabel) perbaruiTampilanPeriodeAktif(cachedLabel);
     } catch (e) {}
 
     try {
@@ -891,12 +896,8 @@ async function muatWebAppUrlAktif() {
         if (cfg && isValidAppsScriptExecUrl(cfg.url)) {
             WEB_APP_URL = cfg.url.trim();
             activeCycleIdServer = cfg.cycleId || "";
-            try {
-                localStorage.setItem("gudang_po_active_webapp_url", WEB_APP_URL);
-            } catch (e) {}
-            if (cfg.label) {
-                perbaruiTampilanPeriodeAktif(cfg.label);
-            }
+            try { localStorage.setItem("gudang_po_active_webapp_url", WEB_APP_URL); } catch (e) {}
+            if (cfg.label) perbaruiTampilanPeriodeAktif(cfg.label);
             evaluasiKunciPeriodeTanggal26(cfg, new Date());
             perbaruiBannerKunciPeriodeUI();
             return cfg;
@@ -912,7 +913,6 @@ async function muatWebAppUrlAktif() {
 
 async function cekPopupRotasiPeriodeTanggal26() {
     const cfg = await muatWebAppUrlAktif();
-
     const now = new Date();
     const tanggalHariIni = now.getDate();
 
@@ -928,9 +928,7 @@ async function cekPopupRotasiPeriodeTanggal26() {
     perbaruiBannerKunciPeriodeUI();
 
     if (!masihTerkunci) {
-        try {
-            localStorage.setItem(kunciLokal, "true");
-        } catch (e) {}
+        try { localStorage.setItem(kunciLokal, "true"); } catch (e) {}
         return;
     }
 
@@ -1400,8 +1398,8 @@ function tampilkanFormPO(username) {
     perbaruiBannerKunciPeriodeUI();
     window.applyRolePermissionsUI();
     resetFormPoKeAwal();
-    if (!masterBarang.length) loadMasterBarang();
-    cekPopupRotasiPeriodeTanggal26();
+    if (!masterBarang.length) loadMasterBarang().catch(() => {});
+    cekPopupRotasiPeriodeTanggal26().catch(() => {});
 }
 
 async function loadMasterBarang() {
@@ -1570,38 +1568,44 @@ async function hapusRiwayatPO(rowIndex, kode, nama) {
     loadRiwayatPOData();
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-    injectModernStyles();
-    updateRealTimeClock();
-    perbaruiTampilanPeriodeAktif(activePeriodeLabel);
-    switchAuthMode('login');
-    muatWebAppUrlAktif();
+window.addEventListener('DOMContentLoaded', async () => {
+    try {
+        injectModernStyles();
+        updateRealTimeClock();
+        perbaruiTampilanPeriodeAktif(activePeriodeLabel);
+        switchAuthMode('login');
+        await muatWebAppUrlAktif();
 
-    const savedUser = localStorage.getItem('po_user');
-    const savedLoginDate = localStorage.getItem(PO_LOGIN_DATE_STORAGE_KEY);
-    if (savedUser && savedLoginDate === getLocalDateString()) {
-        tampilkanFormPO(savedUser);
-    } else {
-        document.getElementById('poSection')?.classList.add('hidden');
-        document.getElementById('loginSection')?.classList.remove('hidden');
-        initKeamananLoginModal();
+        const savedUser = localStorage.getItem('po_user');
+        const savedLoginDate = localStorage.getItem(PO_LOGIN_DATE_STORAGE_KEY);
+        if (savedUser && savedLoginDate === getLocalDateString()) {
+            tampilkanFormPO(savedUser);
+        } else {
+            document.getElementById('poSection')?.classList.add('hidden');
+            document.getElementById('loginSection')?.classList.remove('hidden');
+            initKeamananLoginModal();
+        }
+
+        window.applyRolePermissionsUI();
+
+        document.getElementById('triggerModal')?.addEventListener('click', openSearchModal);
+        document.getElementById('btnCloseModal')?.addEventListener('click', closeSearchModal);
+        document.getElementById('searchInputPopup')?.addEventListener('input', (e) => renderItemList(e.target.value));
+        document.getElementById('btnToggleScanner')?.addEventListener('click', toggleScanner);
+        document.getElementById('poJumlah')?.addEventListener('input', checkFormValidity);
+        document.getElementById('poTanggal')?.addEventListener('change', checkFormValidity);
+
+        const popupSearch = document.getElementById('popupSearch');
+        popupSearch?.addEventListener('click', (e) => { if (e.target === popupSearch) closeSearchModal(); });
+
+        const riwayatModal = document.getElementById('riwayatModal');
+        riwayatModal?.addEventListener('click', (e) => { if (e.target === riwayatModal) closeRiwayatModal(); });
+
+        const modalWa = document.getElementById('modalKirimWaPo');
+        modalWa?.addEventListener('click', (e) => { if (e.target === modalWa) closeModalKirimWaPo(); });
+    } catch (err) {
+        console.error('DOMContentLoaded PO error:', err);
+    } finally {
+        setTimeout(tutupSplashDariScript, 200);
     }
-
-    window.applyRolePermissionsUI();
-
-    document.getElementById('triggerModal')?.addEventListener('click', openSearchModal);
-    document.getElementById('btnCloseModal')?.addEventListener('click', closeSearchModal);
-    document.getElementById('searchInputPopup')?.addEventListener('input', (e) => renderItemList(e.target.value));
-    document.getElementById('btnToggleScanner')?.addEventListener('click', toggleScanner);
-    document.getElementById('poJumlah')?.addEventListener('input', checkFormValidity);
-    document.getElementById('poTanggal')?.addEventListener('change', checkFormValidity);
-
-    const popupSearch = document.getElementById('popupSearch');
-    popupSearch?.addEventListener('click', (e) => { if (e.target === popupSearch) closeSearchModal(); });
-
-    const riwayatModal = document.getElementById('riwayatModal');
-    riwayatModal?.addEventListener('click', (e) => { if (e.target === riwayatModal) closeRiwayatModal(); });
-
-    const modalWa = document.getElementById('modalKirimWaPo');
-    modalWa?.addEventListener('click', (e) => { if (e.target === modalWa) closeModalKirimWaPo(); });
 });
