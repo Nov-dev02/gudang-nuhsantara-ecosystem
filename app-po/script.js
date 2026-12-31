@@ -19,6 +19,7 @@ const FIREBASE_AUTH_CONFIG = {
 const PO_FB_SERVICE_EMAIL = "tkreggaevibe@gmail.com";
 const PO_FB_SERVICE_PASSWORD = "Tkreggae26";
 const PO_FB_TOKEN_STORAGE_KEY = "po_fb_id_token";
+const PO_FB_TOKEN_EXP_STORAGE_KEY = "po_fb_id_token_exp";
 
 async function signInFirebaseServiceAccount() {
     const res = await fetch(
@@ -37,23 +38,24 @@ async function signInFirebaseServiceAccount() {
     if (!res.ok || !data?.idToken) {
         throw new Error(data?.error?.message || "Gagal login Firebase Auth");
     }
+    const expiresInSec = Number(data.expiresIn || 3600);
+    const expiresAt = Date.now() + Math.max(60, expiresInSec - 120) * 1000;
     try {
         localStorage.setItem(PO_FB_TOKEN_STORAGE_KEY, data.idToken);
+        localStorage.setItem(PO_FB_TOKEN_EXP_STORAGE_KEY, String(expiresAt));
     } catch (e) {}
     return data.idToken;
 }
 
 async function getFirebaseAuthToken(forceRefresh = false) {
-    try {
-        if (!forceRefresh) {
+    if (!forceRefresh) {
+        try {
             const cached = localStorage.getItem(PO_FB_TOKEN_STORAGE_KEY) || "";
-            if (cached) return cached;
-        }
-        return await signInFirebaseServiceAccount();
-    } catch (e) {
-        console.warn("Firebase Auth token error:", e);
-        return "";
+            const exp = Number(localStorage.getItem(PO_FB_TOKEN_EXP_STORAGE_KEY) || 0);
+            if (cached && exp > Date.now()) return cached;
+        } catch (e) {}
     }
+    return await signInFirebaseServiceAccount();
 }
 
 function appendFirebaseAuthParam(url, token) {
@@ -64,19 +66,30 @@ function appendFirebaseAuthParam(url, token) {
 
 // Helper universal Firebase RTDB dengan auto-attach token & auto-retry jika 401
 async function fbFetch(url, options = {}, retry = true) {
-    let token = await getFirebaseAuthToken(false);
+    let token = "";
+    try {
+        token = await getFirebaseAuthToken(false);
+    } catch (e) {
+        console.warn("Firebase Auth initial sign-in failed:", e);
+    }
+
     let res = await fetch(appendFirebaseAuthParam(url, token), {
         cache: "no-store",
         ...options
     });
 
     if (res.status === 401 && retry) {
-        try { localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY); } catch (e) {}
-        token = await getFirebaseAuthToken(true);
-        res = await fetch(appendFirebaseAuthParam(url, token), {
-            cache: "no-store",
-            ...options
-        });
+        try {
+            localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY);
+            localStorage.removeItem(PO_FB_TOKEN_EXP_STORAGE_KEY);
+            token = await getFirebaseAuthToken(true);
+            res = await fetch(appendFirebaseAuthParam(url, token), {
+                cache: "no-store",
+                ...options
+            });
+        } catch (e) {
+            console.warn("Firebase Auth retry failed:", e);
+        }
     }
     return res;
 }
