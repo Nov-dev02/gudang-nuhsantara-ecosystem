@@ -1,5 +1,5 @@
 // =========================================================================
-// 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.2)
+// 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.3)
 // =========================================================================
 
 const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -318,6 +318,20 @@ function getSafeStaffKeyForChat() {
   return name.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
+function getVirtualAssistantGreeting() {
+  const staffName =
+    localStorage.getItem("gudang_staff_name") ||
+    localStorage.getItem("po_user") ||
+    "Tim Gudang";
+
+  return {
+    sender: "bot",
+    senderName: "Asisten Virtual CS",
+    text: `Halo **${staffName}**! 👋 Asisten Virtual Gudang Nuhsantara aktif. Silakan ketik kendala PO, cek status lisensi, atau klik **🔑 Minta Token**.`,
+    time: 0
+  };
+}
+
 async function inisialisasiUniversalChatData() {
   const staffName = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
   const safeStaffKey = getSafeStaffKeyForChat();
@@ -359,10 +373,11 @@ function renderProLiveChatWidget() {
     </div>
   `;
   (document.body || document.documentElement).appendChild(wrapper);
+  renderChatMessagesToDom([getVirtualAssistantGreeting()]);
   signInNxFirebaseAuth(false)
     .then(inisialisasiUniversalChatData)
     .then(sinkronisasiChatStaffRealtime)
-    .catch(() => renderChatMessagesToDom([]));
+    .catch(() => renderChatMessagesToDom([getVirtualAssistantGreeting()]));
   clearInterval(universalChatPollInterval);
   universalChatPollInterval = setInterval(() => {
     if (document.visibilityState === "visible") sinkronisasiChatStaffRealtime().catch(() => {});
@@ -375,6 +390,10 @@ function toggleProChatDrawer() {
   const open = drawer.style.display === "flex";
   drawer.style.display = open ? "none" : "flex";
   if (!open) {
+    const box = document.getElementById("nxProChatMessagesContainer");
+    if (box && (!box.innerHTML.trim() || box.textContent.includes("Belum ada pesan."))) {
+      renderChatMessagesToDom([getVirtualAssistantGreeting()]);
+    }
     sinkronisasiChatStaffRealtime().catch(() => {});
     setTimeout(() => document.getElementById("nxInputStaffChat")?.focus(), 40);
   }
@@ -434,7 +453,7 @@ async function kirimPesanStaffPro() {
 
   input.value = "";
   pendingOptimisticMessages.push({ ...payload, _id: tempId, _status: "sending" });
-  renderChatMessagesToDom([]);
+  renderChatMessagesToDom([getVirtualAssistantGreeting()]);
 
   try {
     const res = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, {
@@ -452,7 +471,7 @@ async function kirimPesanStaffPro() {
     pendingOptimisticMessages = pendingOptimisticMessages.map((x) =>
       x._id === tempId ? { ...x, _status: "failed", _err: err?.message || "Gagal kirim" } : x
     );
-    renderChatMessagesToDom([]);
+    renderChatMessagesToDom([getVirtualAssistantGreeting()]);
     tampilkanGuardToast(`Gagal kirim chat: ${escapeGuardHtml(err?.message || "cek koneksi/auth")}`, "error", 3600);
   }
 }
@@ -485,7 +504,7 @@ async function sinkronisasiChatStaffRealtime() {
   try {
     const res = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}.json?t=${Date.now()}`);
     if (!res.ok) {
-      renderChatMessagesToDom([]);
+      renderChatMessagesToDom([getVirtualAssistantGreeting()]);
       return;
     }
     const room = await res.json();
@@ -493,9 +512,12 @@ async function sinkronisasiChatStaffRealtime() {
     const serverMessages = Object.keys(rawMessages)
       .map((msgKey) => rawMessages[msgKey])
       .filter(Boolean);
-    renderChatMessagesToDom(serverMessages);
+    const finalMessages = serverMessages.length
+      ? serverMessages
+      : [getVirtualAssistantGreeting()];
+    renderChatMessagesToDom(finalMessages);
   } catch (e) {
-    renderChatMessagesToDom([]);
+    renderChatMessagesToDom([getVirtualAssistantGreeting()]);
   }
 }
 
