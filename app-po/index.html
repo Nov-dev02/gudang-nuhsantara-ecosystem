@@ -484,23 +484,16 @@
                     </div>
 
                     <button type="submit" id="btnSubmit">Kirim</button>
-                    <button type="button" id="btnInputPoWa" class="btn-wa-po" data-role-wa-po="true" onclick="tambahFormKeAntreanWaManual()" style="margin-top: 10px; width: 100%;">
-                        <i class="fa-brands fa-whatsapp"></i>
-                        <span>+ Input PO ke WA Admin (<b id="waDraftCountBadge">0</b>)</span>
-                    </button>
                     <button type="button" class="btn-riwayat" onclick="openRiwayatModal()">
                         <i class="fa-solid fa-folder-open" style="margin-right: 6px;"></i> Lihat Riwayat PO
                     </button>
                     <div id="poMessage" class="success-msg"></div>
 
-                    <!-- Panel WhatsApp Admin Gudang Besar (Khusus Developer & SuperAdmin) -->
+                    <!-- Tombol WhatsApp Admin Gudang Besar (Berdiri Sendiri, Khusus Developer & SuperAdmin) -->
                     <div id="waPoActionBox" class="wa-po-action-box hidden" data-role-wa-po="true">
-                        <button type="button" id="btnKirimWaAdmin" class="btn-wa-po" data-role-wa-po="true" onclick="kirimPoKeAdminWA()">
+                        <button type="button" id="btnKirimWaAdmin" class="btn-wa-po" data-role-wa-po="true" onclick="openWaPoModal()">
                             <i class="fa-brands fa-whatsapp"></i>
-                            <span id="btnKirimWaAdminText">Kirim PO ke WA Admin Gudang Besar</span>
-                        </button>
-                        <button type="button" id="btnCekAntreanWa" class="btn-wa-po-reset" data-role-wa-po="true" onclick="bukaModalAntreanWa()" title="Lihat atau hapus item antrean WA">
-                            <i class="fa-solid fa-list-check"></i> Cek
+                            <span id="btnKirimWaAdminText">Input &amp; Kirim PO WA Admin</span>
                         </button>
                         <button type="button" id="btnResetWaBatch" class="btn-wa-po-reset" data-role-wa-po="true" onclick="resetBatchWaPo()" title="Bersihkan daftar WA hari ini">
                             <i class="fa-solid fa-rotate-left"></i> Reset
@@ -604,34 +597,61 @@
         </div>
     </div>
 
-    <!-- Modal Antrean PO WA Admin -->
-    <div id="antreanWaModal" class="modal-overlay" style="display: none;">
-        <div class="modal-content riwayat-modal-content">
+    <!-- Modal Input PO Khusus WA Admin -->
+    <div id="waPoModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 520px; width: 95%;">
             <div class="modal-header-row">
                 <div>
-                    <h3 class="modal-title-sm">Antrean PO WA Admin</h3>
-                    <div id="antreanWaSubLabel" class="riwayat-periode-sub">Periode: PO DESEMBER</div>
+                    <h3 class="modal-title-sm"><i class="fa-brands fa-whatsapp" style="color:#25d366; margin-right:6px;"></i>Input PO WA Admin</h3>
+                    <div id="waPoModalSubLabel" class="riwayat-periode-sub">Periode: PO DESEMBER • 0 item</div>
                 </div>
-                <button type="button" class="btn-close-modal" onclick="tutupModalAntreanWa()">&times;</button>
+                <button type="button" class="btn-close-modal" onclick="closeWaPoModal()">&times;</button>
             </div>
-            <div class="riwayat-table-wrap">
-                <table class="riwayat-table">
-                    <thead>
-                        <tr>
-                            <th>Kode</th>
-                            <th>Nama Barang</th>
-                            <th>PIC</th>
-                            <th style="text-align: right;">Jumlah</th>
-                            <th class="riwayat-aksi-col">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="modalAntreanWaBody">
-                        <tr><td colspan="5" class="riwayat-empty-cell">Memuat antrean...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="riwayat-footer-actions">
-                <button type="button" class="btn-riwayat-close" onclick="tutupModalAntreanWa()">Tutup</button>
+
+            <form id="waPoModalForm" onsubmit="tambahItemWaDariModal(event)" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+                <div class="form-group" style="margin:0;">
+                    <label>Pilih Barang (Opsional dari Master)</label>
+                    <button type="button" id="waBtnPilihMaster" class="btn-modal-trigger" onclick="openSearchModal('wa')">-- Pilih Barang dari Master --</button>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <div class="form-group" style="margin:0;">
+                        <label for="waKode">Kode Barang</label>
+                        <input type="text" id="waKode" placeholder="Contoh: FC-01">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="waPic">PIC / Kategori</label>
+                        <input type="text" id="waPic" placeholder="Contoh: FLASHCARD">
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin:0;">
+                    <label for="waNama">Nama Barang</label>
+                    <input type="text" id="waNama" placeholder="Nama barang / varian" required>
+                </div>
+
+                <div class="form-group" style="margin:0;">
+                    <label for="waJumlah">Jumlah (pcs)</label>
+                    <input type="number" id="waJumlah" min="1" placeholder="Masukkan jumlah" required>
+                    <div class="quick-qty-group">
+                        <button type="button" class="btn-quick-qty" onclick="tambahJumlahWa(50)">+50</button>
+                        <button type="button" class="btn-quick-qty" onclick="tambahJumlahWa(100)">+100</button>
+                        <button type="button" class="btn-quick-qty" onclick="tambahJumlahWa(200)">+200</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-riwayat" style="background: rgba(37, 211, 102, 0.16); border: 1px solid #25d366; color: #86efac;">
+                    <i class="fa-solid fa-plus" style="margin-right:6px;"></i>Tambah ke Daftar WA
+                </button>
+            </form>
+
+            <div id="waPoDraftList" style="margin-top:12px; max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+
+            <div style="display:flex; gap:8px; margin-top:14px;">
+                <button type="button" class="btn-riwayat-close" style="flex:1;" onclick="closeWaPoModal()">Tutup</button>
+                <button type="button" id="btnEksekusiKirimWaModal" onclick="kirimPoKeAdminWA()" style="flex:2; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); color:#fff; border:none; border-radius:8px; padding:10px 14px; font-weight:700; cursor:pointer;">
+                    <i class="fa-brands fa-whatsapp" style="margin-right:6px;"></i>Kirim ke WA Admin
+                </button>
             </div>
         </div>
     </div>
