@@ -964,7 +964,6 @@ window.deteksiLokasiCuacaPoGps = function() {
             const lon = pos.coords.longitude;
             let name = "";
 
-            // 1. Coba BigDataCloud (bagus untuk kecamatan/kelurahan di Indonesia)
             try {
                 const bdcRes = await fetch(
                     `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=id`,
@@ -982,7 +981,6 @@ window.deteksiLokasiCuacaPoGps = function() {
                 }
             } catch (e) {}
 
-            // 2. Fallback ke Open-Meteo geocoding
             if (!name) {
                 try {
                     const geoRes = await fetch(
@@ -1498,6 +1496,25 @@ window.updateStitchSpeech = function(customText = null) {
     if (bubble) bubble.textContent = customText || (isCatThemeActive() ? "Meow! Mochi siap bantu input PO! 🐾" : "Aloha! Ohana siap bantu input PO! 🌺");
 };
 
+function lockRoamBoxTrack() {
+    const roamBox = document.getElementById("poStitchRoamBox");
+    if (!roamBox) return;
+    roamBox.style.left = "auto";
+    roamBox.style.top = "auto";
+}
+
+window.klikStitchRoam = function(event) {
+    if (event) event.stopPropagation();
+    const bubble = document.getElementById("poStitchRoamBubble");
+    if (!bubble) return;
+    bubble.textContent = isCatThemeActive()
+        ? "Meow! Mochi jalan di jalur bawah ya 🐾"
+        : "Aloha! Aman, nggak nutupin jam 🌺";
+    bubble.classList.add("show");
+    clearTimeout(window._poRoamBubbleTimer);
+    window._poRoamBubbleTimer = setTimeout(() => bubble.classList.remove("show"), 2200);
+};
+
 function normalizeThemeValue(themeName) {
     const val = String(themeName || 'dark').toLowerCase();
     if (val === 'cat' || val === 'kucing') return 'cat';
@@ -1508,6 +1525,7 @@ function normalizeThemeValue(themeName) {
 function applyPoTheme(themeName, playSound = false) {
     const resolved = normalizeThemeValue(themeName);
     if (typeof window.terapkanTemaGlobalPo === 'function') window.terapkanTemaGlobalPo(resolved);
+    lockRoamBoxTrack();
     if (playSound && resolved !== 'dark') window.playStitchSound("tap");
 }
 
@@ -1573,7 +1591,7 @@ function injectModernStyles() {
 
 function updateRealTimeClock() {
     const now = new Date();
-    const s = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+    const s = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
     document.querySelectorAll('.real-time-clock').forEach(el => { el.textContent = s; });
 }
 setInterval(updateRealTimeClock, 1000);
@@ -1707,6 +1725,7 @@ function tampilkanFormPO(username) {
     perbaruiBannerKunciPeriodeUI();
     window.applyRolePermissionsUI();
     initWeatherPoWidget();
+    lockRoamBoxTrack();
     resetFormPoKeAwal();
     if (!masterBarang.length) loadMasterBarang().catch(() => {});
     cekPopupRotasiPeriodeTanggal26().catch(() => {});
@@ -1883,6 +1902,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         injectModernStyles();
         updateRealTimeClock();
         initWeatherPoWidget();
+        lockRoamBoxTrack();
         perbaruiTampilanPeriodeAktif(activePeriodeLabel);
         switchAuthMode('login');
         await muatWebAppUrlAktif();
