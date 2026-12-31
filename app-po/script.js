@@ -131,12 +131,13 @@ window.applyRolePermissionsUI = function() {
         waPoPollTimer = null;
         waPoBatchCache = [];
         waPoBatchMetaCache = null;
+        closeWaPoModal();
         sinkronTombolWaPoUI();
     }
 };
 
 // ==========================================
-// 📱 WHATSAPP ADMIN GUDANG BESAR (SHARED BATCH FIREBASE + STATUS TERKIRIM)
+// 📱 WHATSAPP ADMIN GUDANG BESAR (MODAL INPUT TERPISAH + SHARED BATCH FIREBASE)
 // ==========================================
 const WA_ADMIN_GUDANG_BESAR = "6283164760478";
 const WA_PO_BATCH_STORAGE_KEY = "gudang_po_wa_batch_v1";
@@ -146,6 +147,7 @@ const WA_PO_META_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_b
 let waPoBatchCache = [];
 let waPoBatchMetaCache = null;
 let waPoPollTimer = null;
+let searchModalTarget = "po";
 
 function getWaBatchBucketKey(tanggal = getLocalDateString(), periode = activePeriodeLabel) {
     const tgl = String(tanggal || getLocalDateString()).replace(/[^0-9-]/g, "");
@@ -201,37 +203,23 @@ function bacaBatchWaPo() {
 function sinkronTombolWaPoUI() {
     const box = document.getElementById("waPoActionBox");
     const textEl = document.getElementById("btnKirimWaAdminText");
-    const badgeEl = document.getElementById("waDraftCountBadge");
-    const btnInputWa = document.getElementById("btnInputPoWa");
+    if (!box) return;
 
     if (!isWaPoAllowedForCurrentRole()) {
-        if (box) {
-            box.classList.add("hidden");
-            box.style.display = "none";
-        }
-        if (btnInputWa) {
-            btnInputWa.classList.add("hidden");
-            btnInputWa.style.display = "none";
-        }
+        box.classList.add("hidden");
+        box.style.display = "none";
         return;
     }
+
+    // Tombol WA berdiri sendiri selalu tampil untuk Developer & SuperAdmin
+    box.classList.remove("hidden");
+    box.style.display = "";
 
     const today = getLocalDateString();
     const list = bacaBatchWaPo().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
 
-    if (badgeEl) badgeEl.textContent = String(list.length);
-    if (btnInputWa) {
-        btnInputWa.classList.remove("hidden");
-        btnInputWa.style.display = "";
-    }
-
-    if (!box) return;
-
-    if (list.length > 0) {
-        box.classList.remove("hidden");
-        box.style.display = "";
-
-        if (textEl) {
+    if (textEl) {
+        if (list.length > 0) {
             const ops = [...new Set(list.map(x => x.operator).filter(Boolean))];
             const opInfo = ops.length > 1 ? ` • ${ops.length} staf` : "";
             const meta = waPoBatchMetaCache;
@@ -241,15 +229,20 @@ function sinkronTombolWaPoUI() {
 
             if (sudahTerkirim && !adaItemBaruSetelahKirim) {
                 const jam = formatJamPendek(meta.sentAt);
-                textEl.textContent = `Terkirim oleh ${meta.sentBy}${jam ? ` (${jam})` : ""} — ${list.length} item`;
+                textEl.textContent = `WA Admin (${list.length} item • Terkirim ${jam})`;
             } else if (adaItemBaruSetelahKirim) {
-                textEl.textContent = `Kirim PO Baru (${list.length} item${opInfo})`;
+                textEl.textContent = `WA Admin (${list.length} item Baru${opInfo})`;
             } else {
-                textEl.textContent = `Kirim PO ke WA Admin (${list.length} item${opInfo})`;
+                textEl.textContent = `WA Admin (${list.length} item${opInfo})`;
             }
+        } else {
+            textEl.textContent = "Input & Kirim PO WA Admin";
         }
-    } else {
-        box.classList.add("hidden");
+    }
+
+    const waModal = document.getElementById("waPoModal");
+    if (waModal && window.getComputedStyle(waModal).display !== "none") {
+        renderWaPoModalList();
     }
 }
 
@@ -285,11 +278,6 @@ async function sinkronBatchWaPoDariFirebase() {
         waPoBatchMetaCache = meta && typeof meta === "object" ? meta : null;
         simpanBatchWaPoLocal(list);
         sinkronTombolWaPoUI();
-
-        const modalWa = document.getElementById("antreanWaModal");
-        if (modalWa && window.getComputedStyle(modalWa).display !== "none") {
-            renderModalAntreanWa();
-        }
         return list;
     } catch (e) {
         const fallback = bacaBatchWaPoLocal().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
@@ -348,146 +336,112 @@ async function tambahKeBatchWaPo(dataPO) {
     }
 }
 
-async function tambahFormKeAntreanWaManual() {
+function openWaPoModal() {
     if (!isWaPoAllowedForCurrentRole()) {
-        await showCustomModal({
+        showCustomModal({
             title: "Akses Dibatasi",
-            message: "Fitur antrean WA Admin Gudang Besar hanya untuk role Developer & SuperAdmin.",
+            message: "Fitur WA Admin Gudang Besar hanya untuk role Developer & SuperAdmin.",
             type: "warning"
         });
         return;
     }
-
-    if (isPeriodeTerkunciTanggal26) {
-        await showCustomModal({
-            title: "Periode Baru Wajib Diaktifkan",
-            message: `Aktifkan ${getRekomendasiPeriodeBulan(new Date()).label} dulu sebelum menambah PO ke antrean WA.`,
-            type: "warning"
-        });
-        bukaPopupGantiPeriodeManual();
-        return;
-    }
-
-    const tanggal = document.getElementById("poTanggal")?.value || getLocalDateString();
-    const kodeBarang = (document.getElementById("poKode")?.value || "").trim();
-    const namaBarang = (document.getElementById("poNama")?.value || "").trim();
-    const pic = (document.getElementById("poPic")?.value || "").trim();
-    const jumlah = parseInt(document.getElementById("poJumlah")?.value || "0", 10);
-
-    if (!kodeBarang || !jumlah || jumlah <= 0) {
-        await showCustomModal({
-            title: "Data Belum Lengkap",
-            message: "Pilih barang dari master dan isi jumlah PO (> 0) dulu sebelum masuk antrean WA.",
-            type: "warning"
-        });
-        return;
-    }
-
-    const operator = localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Staf Gudang";
-
-    await tambahKeBatchWaPo({
-        tanggal,
-        kodeBarang,
-        namaBarang: namaBarang || kodeBarang,
-        pic: pic || "LAINNYA",
-        jumlah,
-        operator,
-        periode: activePeriodeLabel
-    });
-
-    const jumlahEl = document.getElementById("poJumlah");
-    if (jumlahEl) jumlahEl.value = "";
-    checkFormValidity();
-
-    const modalWa = document.getElementById("antreanWaModal");
-    if (modalWa && window.getComputedStyle(modalWa).display !== "none") {
-        renderModalAntreanWa();
-    }
-
-    await showCustomModal({
-        title: "Masuk Antrean WA",
-        message: `${kodeBarang} (${jumlah} pcs) ditambahkan ke antrean WA Admin (${activePeriodeLabel}).`,
-        type: "success"
-    });
+    const modal = document.getElementById("waPoModal");
+    if (modal) modal.style.display = "flex";
+    renderWaPoModalList();
+    sinkronBatchWaPoDariFirebase().then(renderWaPoModalList);
 }
 
-function bukaModalAntreanWa() {
-    if (!isWaPoAllowedForCurrentRole()) return;
-    const modal = document.getElementById("antreanWaModal");
-    if (!modal) return;
-    const sub = document.getElementById("antreanWaSubLabel");
-    if (sub) sub.textContent = `Periode: ${activePeriodeLabel} • ${getLocalDateString()}`;
-    renderModalAntreanWa();
-    modal.style.display = "flex";
-}
-
-function tutupModalAntreanWa() {
-    const modal = document.getElementById("antreanWaModal");
+function closeWaPoModal() {
+    const modal = document.getElementById("waPoModal");
     if (modal) modal.style.display = "none";
 }
 
-function renderModalAntreanWa() {
-    const tbody = document.getElementById("modalAntreanWaBody");
-    if (!tbody) return;
+function tambahJumlahWa(val) {
+    const input = document.getElementById("waJumlah");
+    if (!input) return;
+    input.value = (parseInt(input.value, 10) || 0) + val;
+}
 
+function renderWaPoModalList() {
+    const listEl = document.getElementById("waPoDraftList");
+    const subEl = document.getElementById("waPoModalSubLabel");
     const today = getLocalDateString();
     const list = bacaBatchWaPo().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
 
+    if (subEl) {
+        const totalPcs = list.reduce((sum, it) => sum + (Number(it.jumlah) || 0), 0);
+        subEl.textContent = `Periode: ${activePeriodeLabel} • ${list.length} item • ${formatRibuanWaPo(totalPcs)} pcs`;
+    }
+
+    if (!listEl) return;
     if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="riwayat-empty-cell">Belum ada item di antrean WA hari ini.</td></tr>`;
+        listEl.innerHTML = `<div style="padding:14px; text-align:center; color:#94a3b8; font-size:12px; border:1px dashed rgba(148,163,184,0.25); border-radius:10px;">Belum ada item di daftar WA. Tambahkan lewat form di atas.</div>`;
         return;
     }
 
-    tbody.innerHTML = list.map(item => `
-        <tr style="border-bottom: 1px solid rgba(148,163,184,0.12);">
-            <td style="padding: 8px 10px; color: #38bdf8; font-weight: 700; white-space: nowrap;">${escapeHtml(item.kode || "-")}</td>
-            <td style="padding: 8px 10px;">${escapeHtml(item.nama || "-")}</td>
-            <td style="padding: 8px 10px;">${escapeHtml(item.pic || "-")}</td>
-            <td style="padding: 8px 10px; text-align: right; font-weight: 700;">${escapeHtml(formatRibuanWaPo(item.jumlah))}</td>
-            <td class="riwayat-aksi-col">
-                <button type="button" class="btn-aksi-icon hapus" title="Hapus dari antrean WA"
-                    onclick="hapusItemBatchWaPo('${escapeJsAttr(item._fbKey || "")}')">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
-            </td>
-        </tr>
+    listEl.innerHTML = list.map((item, idx) => `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); font-size:12px;">
+            <div style="min-width:0;">
+                <div style="font-weight:700; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    ${escapeHtml(item.kode || "-")} — ${escapeHtml(item.nama || "-")}
+                </div>
+                <div style="color:#94a3b8; font-size:11px;">
+                    PIC: ${escapeHtml(item.pic || "-")} • <b>${formatRibuanWaPo(item.jumlah)} pcs</b>
+                </div>
+            </div>
+            <button type="button" onclick="hapusItemWaBatch(${idx}, '${escapeJsAttr(item._fbKey || "")}')" title="Hapus item" style="background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; border-radius:7px; padding:6px 9px; cursor:pointer;">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
     `).join("");
 }
 
-async function hapusItemBatchWaPo(fbKey) {
+async function tambahItemWaDariModal(e) {
+    e.preventDefault();
+    if (!isWaPoAllowedForCurrentRole()) return;
+
+    const kode = (document.getElementById("waKode")?.value || "").trim();
+    const nama = (document.getElementById("waNama")?.value || "").trim();
+    const pic = (document.getElementById("waPic")?.value || "").trim();
+    const jumlah = parseInt(document.getElementById("waJumlah")?.value || "0", 10);
+
+    if (!nama || jumlah <= 0) return;
+
+    await tambahKeBatchWaPo({
+        tanggal: getLocalDateString(),
+        periode: activePeriodeLabel,
+        kodeBarang: kode || nama,
+        namaBarang: nama,
+        pic: pic || "LAINNYA",
+        jumlah,
+        operator: localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Staf Gudang"
+    });
+
+    const f = document.getElementById("waPoModalForm");
+    if (f) f.reset();
+    const btnMaster = document.getElementById("waBtnPilihMaster");
+    if (btnMaster) btnMaster.textContent = "-- Pilih Barang dari Master --";
+    renderWaPoModalList();
+    if (isLightMascotThemeActive()) window.playStitchSound("tap");
+}
+
+async function hapusItemWaBatch(index, fbKey = "") {
     if (!isWaPoAllowedForCurrentRole()) return;
     const today = getLocalDateString();
     const bucketKey = getWaBatchBucketKey(today, activePeriodeLabel);
+    const current = bacaBatchWaPo().filter(x => x.tanggal === today && x.periode === activePeriodeLabel);
+    const target = current[index];
+    const next = current.filter((_, i) => i !== index);
 
-    const yakin = await showCustomModal({
-        title: "Hapus Item Antrean WA",
-        message: "Hapus item ini dari antrean WA Admin?",
-        type: "warning",
-        showCancel: true,
-        confirmText: "Ya, Hapus",
-        cancelText: "Batal"
-    });
-    if (!yakin) return;
-
-    waPoBatchCache = waPoBatchCache.filter(it => it._fbKey !== fbKey);
-    simpanBatchWaPoLocal(waPoBatchCache);
-    if (waPoBatchCache.length === 0) {
-        waPoBatchMetaCache = null;
-    }
+    waPoBatchCache = next;
+    simpanBatchWaPoLocal(next);
     sinkronTombolWaPoUI();
-    renderModalAntreanWa();
 
-    if (fbKey) {
-        try {
-            await fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}/${encodeURIComponent(fbKey)}.json`, {
-                method: "DELETE"
-            });
-            if (waPoBatchCache.length === 0) {
-                await fetch(`${WA_PO_META_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}.json`, { method: "DELETE" });
-            }
-            await sinkronBatchWaPoDariFirebase();
-            renderModalAntreanWa();
-        } catch (e) {}
+    const keyToDelete = fbKey || target?._fbKey;
+    if (keyToDelete) {
+        fetch(`${WA_PO_BATCH_FIREBASE_ROOT}/${encodeURIComponent(bucketKey)}/${encodeURIComponent(keyToDelete)}.json`, {
+            method: "DELETE"
+        }).catch(() => {});
     }
 }
 
@@ -644,7 +598,6 @@ async function resetBatchWaPo() {
     waPoBatchCache = [];
     waPoBatchMetaCache = null;
     sinkronTombolWaPoUI();
-    renderModalAntreanWa();
 
     try {
         await Promise.all([
@@ -2078,6 +2031,7 @@ function handleLogout() {
     waPoPollTimer = null;
     waPoBatchCache = [];
     waPoBatchMetaCache = null;
+    closeWaPoModal();
 
     const loginSec = document.getElementById('loginSection');
     const poSec = document.getElementById('poSection');
@@ -2142,7 +2096,8 @@ async function loadMasterBarang() {
     }
 }
 
-function openSearchModal() {
+function openSearchModal(target = "po") {
+    searchModalTarget = target === "wa" ? "wa" : "po";
     const popup = document.getElementById('popupSearch');
     const input = document.getElementById('searchInputPopup');
     if (popup) popup.style.display = 'flex';
@@ -2181,6 +2136,20 @@ function renderItemList(keyword) {
 }
 
 function pilihBarang(kode, nama, pic) {
+    if (searchModalTarget === "wa") {
+        const waKode = document.getElementById('waKode');
+        const waNama = document.getElementById('waNama');
+        const waPic = document.getElementById('waPic');
+        const waBtn = document.getElementById('waBtnPilihMaster');
+        if (waKode) waKode.value = kode;
+        if (waNama) waNama.value = nama;
+        if (waPic) waPic.value = pic;
+        if (waBtn) waBtn.textContent = `${kode} - ${nama}`;
+        closeSearchModal();
+        if (isLightMascotThemeActive()) window.playStitchSound("tap");
+        return;
+    }
+
     const elKode = document.getElementById('poKode');
     const elNama = document.getElementById('poNama');
     const elPic = document.getElementById('poPic');
@@ -2556,7 +2525,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const poJumlah = document.getElementById('poJumlah');
     const poTanggal = document.getElementById('poTanggal');
 
-    if (btnTrigger) btnTrigger.addEventListener('click', openSearchModal);
+    if (btnTrigger) btnTrigger.addEventListener('click', () => openSearchModal("po"));
     if (btnCloseModal) btnCloseModal.addEventListener('click', closeSearchModal);
     if (searchInput) searchInput.addEventListener('input', (e) => renderItemList(e.target.value));
     if (btnToggleScanner) btnToggleScanner.addEventListener('click', toggleScanner);
@@ -2577,10 +2546,10 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const antreanWaModal = document.getElementById('antreanWaModal');
-    if (antreanWaModal) {
-        antreanWaModal.addEventListener('click', (e) => {
-            if (e.target === antreanWaModal) tutupModalAntreanWa();
+    const waPoModal = document.getElementById('waPoModal');
+    if (waPoModal) {
+        waPoModal.addEventListener('click', (e) => {
+            if (e.target === waPoModal) closeWaPoModal();
         });
     }
 });
