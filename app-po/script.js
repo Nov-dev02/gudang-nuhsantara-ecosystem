@@ -165,6 +165,19 @@ function formatJamPendek(ts) {
     return `${hh}:${mm}`;
 }
 
+function formatRibuanWaPo(num) {
+    const n = Number(num) || 0;
+    return n.toLocaleString("id-ID");
+}
+
+function formatJamWibWaPo(ts) {
+    const d = ts ? new Date(Number(ts)) : new Date();
+    if (Number.isNaN(d.getTime())) return "--:-- WIB";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm} WIB`;
+}
+
 function bacaBatchWaPoLocal() {
     try {
         const raw = JSON.parse(localStorage.getItem(WA_PO_BATCH_STORAGE_KEY) || "[]");
@@ -390,6 +403,7 @@ async function kirimPoKeAdminWA() {
     const operators = [...new Set(list.map(x => x.operator).filter(Boolean))];
     const tglParts = String(first.tanggal || "").split("-");
     const tglFormat = tglParts.length === 3 ? `${tglParts[2]}/${tglParts[1]}/${tglParts[0]}` : first.tanggal;
+    const jamInput = formatJamWibWaPo(lastItemTs || Date.now());
 
     const grouped = new Map();
     list.forEach(item => {
@@ -399,18 +413,33 @@ async function kirimPoKeAdminWA() {
     });
 
     const lines = [
-        `tgl ${tglFormat}`,
-        `(${first.periode} • input: ${operators.join(", ") || "-"})`,
+        "Halo Tim Gudang, mohon diproses pengajuan PO berikut ya.",
+        "",
+        `Tanggal : ${tglFormat}`,
+        `Jam     : ${jamInput}`,
+        `Input   : ${operators.join(", ") || "-"}`,
         ""
     ];
 
+    let grandTotal = 0;
+
     grouped.forEach((items, groupKey) => {
+        let subtotal = 0;
         lines.push(`- *${groupKey}:*`);
         items.forEach(item => {
-            lines.push(`${ringkasNamaVarianWaPo(item)}:${item.jumlah}`);
+            const qty = Number(item.jumlah) || 0;
+            subtotal += qty;
+            lines.push(`${ringkasNamaVarianWaPo(item)} : ${formatRibuanWaPo(qty)} pcs`);
         });
+        grandTotal += subtotal;
+        lines.push(`_Subtotal : ${formatRibuanWaPo(subtotal)} pcs_`);
         lines.push("");
     });
+
+    lines.push(`*Total : ${formatRibuanWaPo(grandTotal)} pcs*`);
+    lines.push("Terima kasih.");
+    lines.push("");
+    lines.push(`_Dikirim otomatis via Sistem PO Gudang Nuhsantara • ${activePeriodeLabel}_`);
 
     const sentPayload = {
         sentBy: pengirim,
@@ -658,37 +687,27 @@ function perbaruiBannerKunciPeriodeUI() {
 }
 
 async function muatWebAppUrlAktif() {
-    let cachedCycle = "";
     try {
         const cachedUrl = localStorage.getItem("gudang_po_active_webapp_url");
         const cachedLabel = localStorage.getItem("gudang_po_active_periode_label");
-        cachedCycle = localStorage.getItem("gudang_po_active_cycle_id") || "";
         if (isValidAppsScriptExecUrl(cachedUrl)) {
             WEB_APP_URL = cachedUrl.trim();
         }
         if (cachedLabel) {
             perbaruiTampilanPeriodeAktif(cachedLabel);
         }
-        if (cachedCycle) {
-            activeCycleIdServer = cachedCycle;
-        }
     } catch (e) {}
 
     try {
-        let token = await getFirebaseAuthToken(false);
-        let res = await fetch(appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token), { cache: "no-store" });
-        if (res.status === 401) {
-            try { localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY); } catch (e) {}
-            token = await getFirebaseAuthToken(true);
-            res = await fetch(appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token), { cache: "no-store" });
-        }
+        const token = await getFirebaseAuthToken(false);
+        const cfgUrl = appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token);
+        const res = await fetch(cfgUrl);
         const cfg = await res.json();
         if (cfg && isValidAppsScriptExecUrl(cfg.url)) {
             WEB_APP_URL = cfg.url.trim();
             activeCycleIdServer = cfg.cycleId || "";
             try {
                 localStorage.setItem("gudang_po_active_webapp_url", WEB_APP_URL);
-                localStorage.setItem("gudang_po_active_cycle_id", activeCycleIdServer);
             } catch (e) {}
             if (cfg.label) {
                 perbaruiTampilanPeriodeAktif(cfg.label);
@@ -701,11 +720,7 @@ async function muatWebAppUrlAktif() {
         console.log("Gagal memuat konfigurasi WEB_APP_URL dari Firebase:", err);
     }
 
-    evaluasiKunciPeriodeTanggal26({
-        cycleId: activeCycleIdServer,
-        label: activePeriodeLabel,
-        url: WEB_APP_URL
-    }, new Date());
+    evaluasiKunciPeriodeTanggal26(null, new Date());
     perbaruiBannerKunciPeriodeUI();
     return null;
 }
@@ -1000,10 +1015,6 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             }
 
             activeCycleIdServer = siklusAktif;
-            try {
-                localStorage.setItem("gudang_po_active_cycle_id", siklusAktif);
-            } catch (errStorageCycle) {}
-
             perbaruiTampilanPeriodeAktif(dipilih.label);
             isPeriodeTerkunciTanggal26 = false;
             perbaruiBannerKunciPeriodeUI();
