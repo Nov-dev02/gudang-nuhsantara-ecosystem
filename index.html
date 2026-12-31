@@ -389,7 +389,7 @@
 
     .chat-layout { display: grid; grid-template-columns: 280px 1fr; gap: 15px; height: 550px; }
     .chat-rooms-list { background: rgba(2, 6, 10, 0.75); border: 1px solid var(--card-border); border-radius: 12px; overflow-y: auto; display: flex; flex-direction: column; }
-    .chat-room-item { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; font-family: monospace; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; }
+    .chat-room-item { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer; font-family: monospace; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .chat-room-item:hover, .chat-room-item.active { background: var(--accent-soft-strong); color: #fff; }
 
     .chat-box-area { background: rgba(2, 6, 10, 0.75); border: 1px solid var(--card-border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
@@ -1098,16 +1098,12 @@
       return fetch(target, options);
     }
 
-    // ==========================================
-    // 🔐 WEBAUTHN / PASSKEY BIOMETRIK PERANGKAT
-    // ==========================================
     function bytesToBase64Url(buf) {
       const arr = new Uint8Array(buf);
       let s = "";
       for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
       return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
-
     function base64UrlToBytes(b64url) {
       const b64 = String(b64url || "").replace(/-/g, "+").replace(/_/g, "/");
       const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
@@ -1116,16 +1112,8 @@
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
-
-    function randomChallengeBytes(len = 32) {
-      const arr = new Uint8Array(len);
-      crypto.getRandomValues(arr);
-      return arr;
-    }
-
-    function getSavedPasskeyId() {
-      try { return (localStorage.getItem(WEBAUTHN_CRED_STORAGE_KEY) || "").trim(); } catch (e) { return ""; }
-    }
+    function randomChallengeBytes(len = 32) { const arr = new Uint8Array(len); crypto.getRandomValues(arr); return arr; }
+    function getSavedPasskeyId() { try { return (localStorage.getItem(WEBAUTHN_CRED_STORAGE_KEY) || "").trim(); } catch (e) { return ""; } }
 
     function syncBiometricButtonsUI() {
       const hasCred = Boolean(getSavedPasskeyId());
@@ -1133,32 +1121,20 @@
       const adminBtn = document.getElementById("btnAdminBio");
       const splashReset = document.getElementById("btnResetSplashBio");
       const adminReset = document.getElementById("btnResetAdminBio");
-
-      if (splashBtn) {
-        splashBtn.innerHTML = hasCred
-          ? `<i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari System`
-          : `<i class="fa-solid fa-fingerprint"></i> Daftar &amp; Aktifkan Sidik Jari`;
-      }
-      if (adminBtn) {
-        adminBtn.innerHTML = hasCred
-          ? `<i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari / Wajah`
-          : `<i class="fa-solid fa-fingerprint"></i> Daftar &amp; Scan Biometrik`;
-      }
+      if (splashBtn) splashBtn.innerHTML = hasCred ? `<i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari System` : `<i class="fa-solid fa-fingerprint"></i> Daftar &amp; Aktifkan Sidik Jari`;
+      if (adminBtn) adminBtn.innerHTML = hasCred ? `<i class="fa-solid fa-fingerprint"></i> Scan Sidik Jari / Wajah` : `<i class="fa-solid fa-fingerprint"></i> Daftar &amp; Scan Biometrik`;
       if (splashReset) splashReset.style.display = hasCred ? "inline-block" : "none";
       if (adminReset) adminReset.style.display = hasCred ? "inline-block" : "none";
     }
 
     async function isPlatformBiometricSupported() {
-      if (!window.PublicKeyCredential || !navigator.credentials) return false;
-      if (!window.isSecureContext) return false;
+      if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) return false;
       try {
         if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
           return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
         }
         return true;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     async function registerDevicePasskey() {
@@ -1167,25 +1143,13 @@
         publicKey: {
           challenge: randomChallengeBytes(32),
           rp: { name: "Gudang Nuhsantara", id: rpId },
-          user: {
-            id: randomChallengeBytes(16),
-            name: "root@gudang-nuhsantara",
-            displayName: "ROOT Gudang Nuhsantara"
-          },
-          pubKeyCredParams: [
-            { type: "public-key", alg: -7 },   // ES256
-            { type: "public-key", alg: -257 }  // RS256
-          ],
-          authenticatorSelection: {
-            authenticatorAttachment: "platform",
-            userVerification: "required",
-            residentKey: "preferred"
-          },
+          user: { id: randomChallengeBytes(16), name: "root@gudang-nuhsantara", displayName: "ROOT Gudang Nuhsantara" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
           timeout: 60000,
           attestation: "none"
         }
       });
-
       if (!cred || !cred.rawId) throw new Error("Pendaftaran passkey dibatalkan.");
       const credIdB64 = bytesToBase64Url(cred.rawId);
       localStorage.setItem(WEBAUTHN_CRED_STORAGE_KEY, credIdB64);
@@ -1199,13 +1163,7 @@
         publicKey: {
           challenge: randomChallengeBytes(32),
           rpId,
-          allowCredentials: [
-            {
-              type: "public-key",
-              id: base64UrlToBytes(credIdB64),
-              transports: ["internal"]
-            }
-          ],
+          allowCredentials: [{ type: "public-key", id: base64UrlToBytes(credIdB64), transports: ["internal"] }],
           userVerification: "required",
           timeout: 60000
         }
@@ -1214,46 +1172,24 @@
       return true;
     }
 
-    async function authenticateWithBiometric(contextLabel = "gate") {
-      const supported = await isPlatformBiometricSupported();
-      if (!supported) {
-        showDashboardToast(
-          window.isSecureContext
-            ? "Biometrik perangkat belum aktif/didukung di browser ini, gunakan PIN."
-            : "WebAuthn biometrik wajib HTTPS (atau localhost).",
-          false
-        );
+    async function authenticateWithBiometric() {
+      if (!await isPlatformBiometricSupported()) {
+        showDashboardToast("Biometrik tidak didukung di browser ini, gunakan PIN.", false);
         return false;
       }
-
       try {
         let credId = getSavedPasskeyId();
-        if (!credId) {
-          showDashboardToast("Mendaftarkan sidik jari/wajah perangkat...", true);
-          await registerDevicePasskey();
-          showDashboardToast("Biometrik terdaftar! Lanjut verifikasi...", true);
-          credId = getSavedPasskeyId();
-        }
+        if (!credId) credId = await registerDevicePasskey();
         await verifyDevicePasskey(credId);
         return true;
       } catch (err) {
-        const msg = err?.name === "NotAllowedError"
-          ? "Scan biometrik dibatalkan atau ditolak."
-          : (err?.message || "Gagal verifikasi biometrik, gunakan PIN.");
-        showDashboardToast(msg, false);
+        showDashboardToast(err?.message || "Gagal verifikasi biometrik.", false);
         return false;
       }
     }
 
     window.resetPasskeyBiometrik = async function(source = "splash") {
-      const ok = await tampilkanDashboardConfirm({
-        title: "RESET PASSKEY",
-        message: "Hapus passkey biometrik di perangkat ini? Anda bisa mendaftarkan ulang saat scan berikutnya.",
-        confirmText: "Reset",
-        cancelText: "Batal",
-        danger: true
-      });
-      if (!ok) return;
+      if (!await tampilkanDashboardConfirm({ title: "RESET PASSKEY", message: "Hapus passkey biometrik di perangkat ini?", confirmText: "Reset", danger: true })) return;
       localStorage.removeItem(WEBAUTHN_CRED_STORAGE_KEY);
       syncBiometricButtonsUI();
       showDashboardToast(`Passkey (${source}) direset.`, true);
@@ -1262,29 +1198,21 @@
     async function initFirebaseAuthBridge() {
       const line = document.getElementById("fbAuthStatusLine");
       try {
-        if (!window.firebase || !NX_FIREBASE_AUTH_CONFIG.apiKey) {
-          if (line) line.innerText = "Firebase Auth: SDK/API Key belum siap.";
-          return;
-        }
+        if (!window.firebase || !NX_FIREBASE_AUTH_CONFIG.apiKey) return;
         if (!firebase.apps.length) firebase.initializeApp(NX_FIREBASE_AUTH_CONFIG);
         nxAuthInstance = firebase.auth();
         nxAuthInstance.onIdTokenChanged(async (user) => {
           if (user) {
             currentIdToken = await user.getIdToken();
-            try {
-              localStorage.setItem("nx_fb_id_token", currentIdToken);
-              localStorage.setItem("po_fb_id_token", currentIdToken);
-            } catch (e) {}
+            try { localStorage.setItem("nx_fb_id_token", currentIdToken); localStorage.setItem("po_fb_id_token", currentIdToken); } catch (e) {}
             if (line) line.innerText = `Firebase Auth: Aktif (${user.email || user.uid.slice(0, 10)})`;
             refreshAllLiveData();
           } else {
             currentIdToken = "";
-            if (line) line.innerText = "Firebase Auth: Belum login (klik Auth Login untuk RTDB rules auth != null).";
+            if (line) line.innerText = "Firebase Auth: Belum login (klik Auth Login bila RTDB butuh auth).";
           }
         });
-      } catch (e) {
-        if (line) line.innerText = "Firebase Auth: Gagal inisialisasi.";
-      }
+      } catch (e) {}
     }
 
     window.bukaFirebaseAuthLoginModal = function() { document.getElementById("fbAuthModal").style.display = "flex"; };
@@ -1296,9 +1224,7 @@
         await nxAuthInstance.signInWithEmailAndPassword(email, pass);
         document.getElementById("fbAuthModal").style.display = "none";
         showDashboardToast("Login Firebase Auth berhasil!", true);
-      } catch (e) {
-        showDashboardToast("Login Auth gagal: " + (e.message || e), false);
-      }
+      } catch (e) { showDashboardToast("Login Auth gagal: " + (e.message || e), false); }
     };
     window.logoutFirebaseAuth = async function() {
       if (!nxAuthInstance) return;
@@ -1313,10 +1239,8 @@
     let lastBootCommandAt = 0;
     let isBootCommandInFlight = false;
     const BOOT_COMMAND_COOLDOWN_MS = 1500;
-
     const MAX_PIN_ATTEMPTS = 3;
     const PIN_COOLDOWN_MS = 30000;
-
     let cachedCloudPinHash = null;
     let pinFailedAttempts = 0;
     let pinLockUntil = 0;
@@ -1330,6 +1254,16 @@
     let pendingMaintenanceTargetState = null;
     let globalServerOnline = true;
     let pendingServerConnTargetState = null;
+    let targetAksiAdmin = "";
+    let globalExpiryDate = null;
+    let globalLicenseLockedTemp = false;
+    let pendingTokenToSave = "";
+    let activeStaffRoom = null;
+    let activeStaffName = "";
+    let cachedLoginHistory = [];
+    let cachedAuditLogs = [];
+    let cachedReviews = [];
+    let droneBubbleTimer = null;
 
     function escapeHtml(value) {
       return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1353,17 +1287,6 @@
       { title: "Panggilan Koordinasi Admin", text: "Mohon perhatian rekan admin untuk koordinasi cepat terkait update data operasional hari ini." }
     ];
 
-    let targetAksiAdmin = "";
-    let globalExpiryDate = null;
-    let globalLicenseLockedTemp = false;
-    let pendingTokenToSave = "";
-    let activeStaffRoom = null;
-    let activeStaffName = "";
-    let cachedLoginHistory = [];
-    let cachedAuditLogs = [];
-    let cachedReviews = [];
-    let droneBubbleTimer = null;
-
     function countNodeRecords(rawData) {
       if (!rawData) return 0;
       if (Array.isArray(rawData)) return rawData.filter(x => x !== null && x !== undefined).length;
@@ -1384,7 +1307,6 @@
         const chatsCount = countNodeRecords(chatsRes);
         const revCount = countNodeRecords(revRes);
         const totalAll = logsCount + histCount + chatsCount + revCount;
-
         if (document.getElementById("dbCountLogs")) document.getElementById("dbCountLogs").innerText = `${logsCount}`;
         if (document.getElementById("dbCountHistory")) document.getElementById("dbCountHistory").innerText = `${histCount}`;
         if (document.getElementById("dbCountChats")) document.getElementById("dbCountChats").innerText = `${chatsCount}`;
@@ -1408,10 +1330,7 @@
       if (chk) chk.checked = globalMaintenanceActive;
       if (controlEl) { controlEl.classList.toggle("is-active", globalMaintenanceActive); controlEl.setAttribute("aria-checked", String(globalMaintenanceActive)); }
       if (card) card.classList.toggle("is-active", globalMaintenanceActive);
-      if (badge) {
-        badge.innerText = globalMaintenanceActive ? "ON • TERKUNCI" : "OFF • NORMAL";
-        badge.style.color = globalMaintenanceActive ? "#fbbf24" : "#4ade80";
-      }
+      if (badge) { badge.innerText = globalMaintenanceActive ? "ON • TERKUNCI" : "OFF • NORMAL"; badge.style.color = globalMaintenanceActive ? "#fbbf24" : "#4ade80"; }
       if (label) { label.innerText = globalMaintenanceActive ? "ON" : "OFF"; label.style.color = globalMaintenanceActive ? "#fbbf24" : "#94a3b8"; }
     }
 
@@ -1451,10 +1370,7 @@
       if (chk) chk.checked = globalServerOnline;
       if (controlEl) { controlEl.classList.toggle("is-active", globalServerOnline); controlEl.setAttribute("aria-checked", String(globalServerOnline)); }
       if (card) card.classList.toggle("is-offline", !globalServerOnline);
-      if (badge) {
-        badge.innerText = globalServerOnline ? "ON • TERHUBUNG" : "OFF • TERPUTUS";
-        badge.style.color = globalServerOnline ? "#4ade80" : "#f87171";
-      }
+      if (badge) { badge.innerText = globalServerOnline ? "ON • TERHUBUNG" : "OFF • TERPUTUS"; badge.style.color = globalServerOnline ? "#4ade80" : "#f87171"; }
       if (label) { label.innerText = globalServerOnline ? "ON" : "OFF"; label.style.color = globalServerOnline ? "#4ade80" : "#f87171"; }
     }
 
@@ -1598,38 +1514,27 @@
       } catch (e) {}
       return cachedCloudPinHash || DEFAULT_PIN_SHA256;
     }
-
     async function validasiPinTerproteksi(inputPin) {
       const clean = String(inputPin || "").trim();
       if (!clean) return false;
       return (await sha256Hex(clean)) === (await ambilHashPinAktif());
     }
-
     function resetPinCooldownUI(errorElementId = "splashPinError") {
-      pinFailedAttempts = 0;
-      pinLockUntil = 0;
+      pinFailedAttempts = 0; pinLockUntil = 0;
       if (pinCooldownTimer) { clearInterval(pinCooldownTimer); pinCooldownTimer = null; }
       const btn = document.getElementById("btnSplashSubmit");
       const errEl = document.getElementById(errorElementId);
       if (btn) { btn.disabled = false; btn.style.opacity = "1"; }
       if (errEl) { errEl.style.display = "none"; errEl.innerText = ""; }
     }
-
     function updateUiPinCooldown() {
       const rem = Math.ceil((pinLockUntil - Date.now()) / 1000);
       const errEl = document.getElementById("splashPinError");
       const btn = document.getElementById("btnSplashSubmit");
-      if (rem <= 0) {
-        resetPinCooldownUI("splashPinError");
-        return;
-      }
+      if (rem <= 0) { resetPinCooldownUI("splashPinError"); return; }
       if (btn) { btn.disabled = true; btn.style.opacity = "0.6"; }
-      if (errEl) {
-        errEl.innerText = `Terlalu banyak percobaan. Coba lagi dalam ${rem}d`;
-        errEl.style.display = "block";
-      }
+      if (errEl) { errEl.innerText = `Terlalu banyak percobaan. Coba lagi dalam ${rem}d`; errEl.style.display = "block"; }
     }
-
     function catatKegagalanPin(errorElementId, defaultMsg) {
       pinFailedAttempts++;
       const errEl = document.getElementById(errorElementId);
@@ -1637,12 +1542,8 @@
         pinLockUntil = Date.now() + PIN_COOLDOWN_MS;
         updateUiPinCooldown();
         if (!pinCooldownTimer) pinCooldownTimer = setInterval(updateUiPinCooldown, 1000);
-      } else if (errEl) {
-        errEl.innerText = `${defaultMsg} (Sisa: ${MAX_PIN_ATTEMPTS - pinFailedAttempts}x)`;
-        errEl.style.display = "block";
-      }
+      } else if (errEl) { errEl.innerText = `${defaultMsg} (Sisa: ${MAX_PIN_ATTEMPTS - pinFailedAttempts}x)`; errEl.style.display = "block"; }
     }
-
     async function prosesUbahPinAdminBaru() {
       const pinBaru = await tampilkanDashboardPrompt({ title: "UBAH PIN ADMIN BARU", message: "Masukkan PIN baru (4-8 karakter):", placeholder: "PIN baru...", confirmText: "Simpan PIN" });
       if (!pinBaru || pinBaru.length < 4 || pinBaru.length > 8) return;
@@ -1754,12 +1655,7 @@
       const inp = document.getElementById("splashPinInput");
       if (inp && !inp.dataset.boundEnter) {
         inp.dataset.boundEnter = "1";
-        inp.addEventListener("keydown", (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            verifikasiSplashPin();
-          }
-        });
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); verifikasiSplashPin(); } });
       }
       setTimeout(() => {
         document.getElementById("splashLoadingState").style.display = "none";
@@ -1782,46 +1678,22 @@
     window.loginSplashBiometrik = async function() {
       const btn = document.getElementById("btnSplashBio");
       if (btn) btn.disabled = true;
-      try {
-        const ok = await authenticateWithBiometric("splash");
-        if (ok) {
-          showDashboardToast("Biometrik terverifikasi! Masuk...", true);
-          bukaDashboardDariSplash();
-        }
-      } finally {
-        if (btn) btn.disabled = false;
-      }
+      try { if (await authenticateWithBiometric()) { showDashboardToast("Biometrik terverifikasi!", true); bukaDashboardDariSplash(); } }
+      finally { if (btn) btn.disabled = false; }
     };
 
     window.verifikasiSplashPin = async function() {
       const inp = document.getElementById("splashPinInput");
       const errEl = document.getElementById("splashPinError");
       const btn = document.getElementById("btnSplashSubmit");
-
-      if (Date.now() < pinLockUntil) {
-        updateUiPinCooldown();
-        return;
-      }
-
+      if (Date.now() < pinLockUntil) { updateUiPinCooldown(); return; }
       const pin = (inp?.value || "").trim();
-      if (!pin) {
-        if (errEl) { errEl.innerText = "Masukkan PIN dulu."; errEl.style.display = "block"; }
-        return;
-      }
-
+      if (!pin) { if (errEl) { errEl.innerText = "Masukkan PIN dulu."; errEl.style.display = "block"; } return; }
       if (btn) { btn.disabled = true; btn.style.opacity = "0.7"; }
       try {
-        const ok = await validasiPinTerproteksi(pin);
-        if (ok) {
-          bukaDashboardDariSplash();
-        } else {
-          catatKegagalanPin("splashPinError", "PIN Akses Salah!");
-        }
-      } catch (e) {
-        if (errEl) { errEl.innerText = "Error validasi PIN."; errEl.style.display = "block"; }
-      } finally {
-        if (btn && Date.now() >= pinLockUntil) { btn.disabled = false; btn.style.opacity = "1"; }
-      }
+        if (await validasiPinTerproteksi(pin)) bukaDashboardDariSplash();
+        else catatKegagalanPin("splashPinError", "PIN Akses Salah!");
+      } finally { if (btn && Date.now() >= pinLockUntil) { btn.disabled = false; btn.style.opacity = "1"; } }
     };
 
     window.kunciLayarDashboard = function() {
@@ -1963,23 +1835,162 @@
     };
     async function bersihkanSemuaUlasan() { if (!await tampilkanDashboardConfirm({ title: "HAPUS ULASAN", message: "Hapus semua ulasan staf?" })) return; await authFetch(CLOUD_REVIEWS_ENDPOINT, { method: "DELETE" }); muatUlasanStaf(); muatDatabaseInspector(); }
 
-    window.setFilterChatRoom = function(mode) { chatRoomFilter = mode; muatDaftarChatStaf(); };
-    window.hapusSemuaRoomChat = async function() { if (!await tampilkanDashboardConfirm({ title: "HAPUS SEMUA ROOM", message: "Hapus seluruh room chat CS?" })) return; await authFetch(CLOUD_CHATS_ENDPOINT, { method: "DELETE" }); activeStaffRoom = null; muatDaftarChatStaf(); muatDatabaseInspector(); };
-    window.kirimQuickReply = async function(t) { if (!activeStaffRoom) return; await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender: "owner", text: t, time: Date.now(), read: false }) }); muatDaftarChatStaf(); };
+    // ==========================================
+    // 💬 LIVE CHAT CS (FILTER, BADGE, SORT, READ)
+    // ==========================================
+    function normalizeChatMessages(rawMsgs) {
+      if (!rawMsgs || typeof rawMsgs !== "object") return [];
+      return Object.keys(rawMsgs)
+        .map((k) => ({ id: k, ...rawMsgs[k] }))
+        .filter(Boolean)
+        .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
+    }
+
+    function countUnreadStaffMessages(msgs) {
+      return msgs.filter((m) => m.sender === "staff" && m.read !== true).length;
+    }
+
+    window.setFilterChatRoom = function(mode) {
+      chatRoomFilter = mode;
+      ["ALL", "UNREAD", "TOKEN"].forEach((m) => {
+        const btn = document.getElementById(`btnFilterChat${m}`);
+        if (!btn) return;
+        btn.className = (m === mode) ? "btn-accent-bio" : "btn-shortcut";
+      });
+      muatDaftarChatStaf();
+    };
+
+    window.hapusSemuaRoomChat = async function() {
+      if (!await tampilkanDashboardConfirm({ title: "HAPUS SEMUA ROOM", message: "Hapus seluruh room chat CS?" })) return;
+      await authFetch(CLOUD_CHATS_ENDPOINT, { method: "DELETE" });
+      activeStaffRoom = null;
+      activeStaffName = "";
+      document.getElementById("activeChatTitle").innerText = "Pilih ruang chat staf di sebelah kiri";
+      document.getElementById("chatMessagesContainer").innerHTML = `<div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada ruang chat yang dipilih.</div>`;
+      muatDaftarChatStaf();
+      muatDatabaseInspector();
+    };
+
+    window.kirimQuickReply = async function(t) {
+      if (!activeStaffRoom) return;
+      await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sender: "owner", senderName: "ROOT", text: t, time: Date.now(), read: false })
+      });
+      await muatDaftarChatStaf();
+    };
+
     async function muatDaftarChatStaf() {
-      const data = await authFetch(`${CLOUD_CHATS_ENDPOINT}?t=${Date.now()}`).then(r => r.json()).catch(() => ({})) || {};
-      const keys = Object.keys(data);
-      if (document.getElementById("txtActiveRoomsCount")) document.getElementById("txtActiveRoomsCount").innerText = `${keys.length} Room`;
-      document.getElementById("chatRoomsList").innerHTML = keys.length ? keys.map(k => `<div class="chat-room-item ${activeStaffRoom === k ? "active" : ""}" onclick="pilihRuangChat('${escapeHtml(k)}','${escapeHtml(data[k]?.staffName || k)}')"><b>${escapeHtml(data[k]?.staffName || k)}</b></div>`).join("") : `<div style="padding:15px;text-align:center;">Belum ada chat.</div>`;
-      if (activeStaffRoom && data[activeStaffRoom]) muatIsiPesanChat(activeStaffRoom, data[activeStaffRoom].messages || {});
+      const res = await authFetch(`${CLOUD_CHATS_ENDPOINT}?t=${Date.now()}`);
+      const data = res.ok ? ((await res.json()) || {}) : {};
+      const allKeys = Object.keys(data);
+
+      let totalUnread = 0;
+      const roomMeta = allKeys.map((k) => {
+        const room = data[k] || {};
+        const msgs = normalizeChatMessages(room.messages);
+        const unread = countUnreadStaffMessages(msgs);
+        const hasPendingToken = room?.token_request?.status === "pending";
+        const lastTime = msgs.length ? (Number(msgs[msgs.length - 1].time) || 0) : (Number(room?.token_request?.requested_at) || 0);
+        totalUnread += unread;
+        return { key: k, staffName: room.staffName || k, msgs, unread, hasPendingToken, lastTime };
+      }).sort((a, b) => b.lastTime - a.lastTime);
+
+      if (document.getElementById("txtActiveRoomsCount")) document.getElementById("txtActiveRoomsCount").innerText = `${allKeys.length} Room`;
+      if (document.getElementById("txtChatUnreadSub")) document.getElementById("txtChatUnreadSub").innerText = `${totalUnread} pesan belum dibaca`;
+      ["sidebarChatBadge", "mobileChatBadge"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerText = String(totalUnread);
+        el.style.display = totalUnread > 0 ? "inline-block" : "none";
+      });
+
+      const filtered = roomMeta.filter((r) => {
+        if (chatRoomFilter === "UNREAD") return r.unread > 0;
+        if (chatRoomFilter === "TOKEN") return r.hasPendingToken;
+        return true;
+      });
+
+      const listEl = document.getElementById("chatRoomsList");
+      if (!listEl) return;
+
+      listEl.innerHTML = filtered.length
+        ? filtered.map((r) => `
+            <div class="chat-room-item ${activeStaffRoom === r.key ? "active" : ""}" onclick="pilihRuangChat('${escapeHtml(r.key)}','${escapeHtml(r.staffName)}')">
+              <div style="min-width:0;">
+                <div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.staffName)}</div>
+                <div style="font-size:9.5px;color:var(--text-desc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  ${r.hasPendingToken ? "🔑 Req Token • " : ""}${escapeHtml(r.msgs[r.msgs.length - 1]?.text || "Belum ada pesan")}
+                </div>
+              </div>
+              ${r.unread > 0 ? `<span class="chat-badge" style="display:inline-block;">${r.unread}</span>` : ""}
+            </div>
+          `).join("")
+        : `<div style="padding:15px;text-align:center;color:var(--text-desc);font-size:11px;">Tidak ada room untuk filter ini.</div>`;
+
+      if (activeStaffRoom && data[activeStaffRoom]) {
+        await muatIsiPesanChat(activeStaffRoom, data[activeStaffRoom].messages || {});
+      }
     }
-    window.pilihRuangChat = function(id, name) { activeStaffRoom = id; activeStaffName = name; document.getElementById("activeChatTitle").innerText = `Chat: ${name}`; muatDaftarChatStaf(); };
-    async function muatIsiPesanChat(id, msgs) {
-      document.getElementById("chatMessagesContainer").innerHTML = Object.keys(msgs).map(k => `<div class="chat-bubble ${msgs[k].sender === "owner" ? "owner" : "staff"}">${escapeHtml(msgs[k].text || "")}</div>`).join("");
+
+    window.pilihRuangChat = async function(id, name) {
+      activeStaffRoom = id;
+      activeStaffName = name;
+      document.getElementById("activeChatTitle").innerText = `Chat: ${name}`;
+      await muatDaftarChatStaf();
+    };
+
+    async function muatIsiPesanChat(id, rawMsgs) {
+      const msgs = normalizeChatMessages(rawMsgs);
+      const box = document.getElementById("chatMessagesContainer");
+      if (!box) return;
+
+      box.innerHTML = msgs.length
+        ? msgs.map((m) => {
+            const cls = m.sender === "owner" ? "owner" : "staff";
+            const label = m.sender === "bot" ? "Asisten Virtual" : (m.senderName || m.sender || "Staf");
+            return `
+              <div class="chat-bubble ${cls}">
+                <div style="font-size:9.5px;opacity:0.75;margin-bottom:2px;">${escapeHtml(label)}</div>
+                <div>${escapeHtml(m.text || "").replace(/\n/g, "<br>")}</div>
+              </div>
+            `;
+          }).join("")
+        : `<div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada pesan di room ini.</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      const unreadUpdates = {};
+      msgs.forEach((m) => {
+        if (m.sender === "staff" && m.read !== true && m.id) unreadUpdates[`${m.id}/read`] = true;
+      });
+      if (Object.keys(unreadUpdates).length) {
+        await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(id)}/messages.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(unreadUpdates)
+        }).catch(() => {});
+      }
     }
-    async function kirimBalasanOwner() { const inp = document.getElementById("inputOwnerChat"); const text = inp.value.trim(); if (!activeStaffRoom || !text) return; inp.value = ""; await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender: "owner", text, time: Date.now(), read: false }) }); muatDaftarChatStaf(); }
+
+    async function kirimBalasanOwner() {
+      const inp = document.getElementById("inputOwnerChat");
+      const text = inp.value.trim();
+      if (!activeStaffRoom || !text) return;
+      inp.value = "";
+      await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sender: "owner", senderName: "ROOT", text, time: Date.now(), read: false })
+      });
+      await muatDaftarChatStaf();
+    }
     function handleOwnerTyping() {}
-    async function hapusSemuaChatOwner() { if (!activeStaffRoom) return; await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, { method: "DELETE" }); muatDaftarChatStaf(); }
+    async function hapusSemuaChatOwner() {
+      if (!activeStaffRoom) return;
+      await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, { method: "DELETE" });
+      await muatDaftarChatStaf();
+    }
 
     function mulaiAutoPilotTokenListener() {
       setInterval(async () => {
@@ -1988,11 +1999,20 @@
         try {
           const data = await authFetch(`${CLOUD_CHATS_ENDPOINT}?t=${Date.now()}`).then(r => r.json()).catch(() => ({})) || {};
           for (const k of Object.keys(data)) {
-            if (data[k]?.token_request?.status === "pending" && !processingTokenRooms.has(k)) {
+            const reqAt = Number(data[k]?.token_request?.requested_at || 0);
+            if (data[k]?.token_request?.status === "pending" && reqAt && (Date.now() - reqAt > 25000) && !processingTokenRooms.has(k)) {
               processingTokenRooms.add(k);
               const tok = generateAutomaticOneWeekToken();
-              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/messages.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender: "bot", text: `Token 1 Minggu: \`${tok}\``, time: Date.now(), read: false }) });
-              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/token_request.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "approved", approved_at: Date.now() }) });
+              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/messages.json`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sender: "bot", senderName: "Asisten Virtual", text: `Token 1 Minggu: \`${tok}\``, time: Date.now(), read: false })
+              });
+              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/token_request.json`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "approved", approved_at: Date.now() })
+              });
               processingTokenRooms.delete(k);
             }
           }
@@ -2030,39 +2050,18 @@
       else if (aksi === "toggle_server_conn") prosesToggleServerConnectionCloud(s);
     }
 
-    function bukaModalAdmin(aksi) {
-      targetAksiAdmin = aksi;
-      document.getElementById("adminPinInput").value = "";
-      syncBiometricButtonsUI();
-      document.getElementById("adminModal").style.display = "flex";
-    }
-    function tutupModalAdmin() {
-      document.getElementById("adminModal").style.display = "none";
-      targetAksiAdmin = "";
-      pendingMaintenanceTargetState = null;
-      pendingServerConnTargetState = null;
-    }
+    function bukaModalAdmin(aksi) { targetAksiAdmin = aksi; document.getElementById("adminPinInput").value = ""; syncBiometricButtonsUI(); document.getElementById("adminModal").style.display = "flex"; }
+    function tutupModalAdmin() { document.getElementById("adminModal").style.display = "none"; targetAksiAdmin = ""; pendingMaintenanceTargetState = null; pendingServerConnTargetState = null; }
     async function verifikasiPinAdmin() {
       const pin = document.getElementById("adminPinInput").value.trim();
-      if (await validasiPinTerproteksi(pin)) {
-        const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState;
-        tutupModalAdmin();
-        jalankanAksiAdminTerverifikasi(aksi, m, s);
-      } else { catatKegagalanPin("pinError", "PIN Salah!"); }
+      if (await validasiPinTerproteksi(pin)) { const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState; tutupModalAdmin(); jalankanAksiAdminTerverifikasi(aksi, m, s); }
+      else catatKegagalanPin("pinError", "PIN Salah!");
     }
     async function loginDenganBiometrikAsli() {
       const btn = document.getElementById("btnAdminBio");
       if (btn) btn.disabled = true;
-      try {
-        const ok = await authenticateWithBiometric("admin");
-        if (ok) {
-          const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState;
-          tutupModalAdmin();
-          jalankanAksiAdminTerverifikasi(aksi, m, s);
-        }
-      } finally {
-        if (btn) btn.disabled = false;
-      }
+      try { if (await authenticateWithBiometric()) { const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState; tutupModalAdmin(); jalankanAksiAdminTerverifikasi(aksi, m, s); } }
+      finally { if (btn) btn.disabled = false; }
     }
 
     function triggerSimpanToken() { pendingTokenToSave = document.getElementById("inputPanelNxToken").value.trim(); if (pendingTokenToSave) bukaModalAdmin("save_token"); }
