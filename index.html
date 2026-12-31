@@ -1836,8 +1836,20 @@
     async function bersihkanSemuaUlasan() { if (!await tampilkanDashboardConfirm({ title: "HAPUS ULASAN", message: "Hapus semua ulasan staf?" })) return; await authFetch(CLOUD_REVIEWS_ENDPOINT, { method: "DELETE" }); muatUlasanStaf(); muatDatabaseInspector(); }
 
     // ==========================================
-    // 💬 LIVE CHAT CS (FILTER, BADGE, SORT, READ)
+    // 💬 LIVE CHAT CS (DEDUPE, UNREAD, AUTO-PILOT)
     // ==========================================
+    function normalizeRoomKey(raw) {
+      return String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+    }
+
+    function getOwnerSeenKey(roomKey) {
+      return `nx_owner_seen_${normalizeRoomKey(roomKey)}`;
+    }
+
     function normalizeChatMessages(rawMsgs) {
       if (!rawMsgs || typeof rawMsgs !== "object") return [];
       return Object.keys(rawMsgs)
@@ -1886,18 +1898,48 @@
       const data = res.ok ? ((await res.json()) || {}) : {};
       const allKeys = Object.keys(data);
 
-      let totalUnread = 0;
-      const roomMeta = allKeys.map((k) => {
+      const mergedRooms = new Map();
+      for (const k of allKeys) {
         const room = data[k] || {};
-        const msgs = normalizeChatMessages(room.messages);
-        const unread = countUnreadStaffMessages(msgs);
-        const hasPendingToken = room?.token_request?.status === "pending";
-        const lastTime = msgs.length ? (Number(msgs[msgs.length - 1].time) || 0) : (Number(room?.token_request?.requested_at) || 0);
+        const displayName = (room.staffName || k).trim();
+        const canonicalKey = normalizeRoomKey(displayName || k) || k;
+
+        if (!mergedRooms.has(canonicalKey)) {
+          mergedRooms.set(canonicalKey, {
+            key: k,
+            canonicalKey,
+            staffName: displayName || k,
+            msgs: [],
+            hasPendingToken: false,
+            approvedAt: 0,
+            requestedAt: 0
+          });
+        }
+
+        const target = mergedRooms.get(canonicalKey);
+        const roomMsgs = normalizeChatMessages(room.messages).map((m) => ({ ...m, _roomKey: k }));
+        target.msgs.push(...roomMsgs);
+
+        if (room?.token_request?.status === "pending") target.hasPendingToken = true;
+        target.requestedAt = Math.max(target.requestedAt, Number(room?.token_request?.requested_at) || 0);
+        target.approvedAt = Math.max(target.approvedAt, Number(room?.token_request?.approved_at) || 0);
+      }
+
+      let totalUnread = 0;
+      const roomMeta = Array.from(mergedRooms.values()).map((r) => {
+        r.msgs.sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
+        const lastMsg = r.msgs[r.msgs.length - 1] || null;
+        const unreadStaff = countUnreadStaffMessages(r.msgs);
+        const seenAt = Number(localStorage.getItem(getOwnerSeenKey(r.canonicalKey)) || 0);
+        const lastActivity = Math.max(Number(lastMsg?.time) || 0, r.approvedAt, r.requestedAt);
+        const isCurrentRoom = activeStaffRoom && normalizeRoomKey(activeStaffRoom) === r.canonicalKey;
+        const hasNewBotOrToken = !isCurrentRoom && lastActivity > seenAt && lastMsg?.sender !== "owner";
+        const unread = unreadStaff + (unreadStaff === 0 && hasNewBotOrToken ? 1 : 0);
         totalUnread += unread;
-        return { key: k, staffName: room.staffName || k, msgs, unread, hasPendingToken, lastTime };
+        return { ...r, lastMsg, unread, lastTime: lastActivity };
       }).sort((a, b) => b.lastTime - a.lastTime);
 
-      if (document.getElementById("txtActiveRoomsCount")) document.getElementById("txtActiveRoomsCount").innerText = `${allKeys.length} Room`;
+      if (document.getElementById("txtActiveRoomsCount")) document.getElementById("txtActiveRoomsCount").innerText = `${roomMeta.length} Room`;
       if (document.getElementById("txtChatUnreadSub")) document.getElementById("txtChatUnreadSub").innerText = `${totalUnread} pesan belum dibaca`;
       ["sidebarChatBadge", "mobileChatBadge"].forEach((id) => {
         const el = document.getElementById(id);
@@ -1916,21 +1958,28 @@
       if (!listEl) return;
 
       listEl.innerHTML = filtered.length
-        ? filtered.map((r) => `
-            <div class="chat-room-item ${activeStaffRoom === r.key ? "active" : ""}" onclick="pilihRuangChat('${escapeHtml(r.key)}','${escapeHtml(r.staffName)}')">
-              <div style="min-width:0;">
-                <div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.staffName)}</div>
-                <div style="font-size:9.5px;color:var(--text-desc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                  ${r.hasPendingToken ? "🔑 Req Token • " : ""}${escapeHtml(r.msgs[r.msgs.length - 1]?.text || "Belum ada pesan")}
+        ? filtered.map((r) => {
+            const isActive = activeStaffRoom && normalizeRoomKey(activeStaffRoom) === r.canonicalKey;
+            return `
+              <div class="chat-room-item ${isActive ? "active" : ""}" onclick="pilihRuangChat('${escapeHtml(r.key)}','${escapeHtml(r.staffName)}')">
+                <div style="min-width:0;">
+                  <div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.staffName)}</div>
+                  <div style="font-size:9.5px;color:var(--text-desc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                    ${r.hasPendingToken ? "🔑 Req Token • " : ""}${escapeHtml(r.lastMsg?.text || "Belum ada pesan")}
+                  </div>
                 </div>
+                ${r.unread > 0 ? `<span class="chat-badge" style="display:inline-block;">${r.unread}</span>` : ""}
               </div>
-              ${r.unread > 0 ? `<span class="chat-badge" style="display:inline-block;">${r.unread}</span>` : ""}
-            </div>
-          `).join("")
+            `;
+          }).join("")
         : `<div style="padding:15px;text-align:center;color:var(--text-desc);font-size:11px;">Tidak ada room untuk filter ini.</div>`;
 
-      if (activeStaffRoom && data[activeStaffRoom]) {
-        await muatIsiPesanChat(activeStaffRoom, data[activeStaffRoom].messages || {});
+      if (activeStaffRoom) {
+        const currentMeta = mergedRooms.get(normalizeRoomKey(activeStaffRoom));
+        if (currentMeta) {
+          localStorage.setItem(getOwnerSeenKey(currentMeta.canonicalKey), String(Date.now()));
+          await muatIsiPesanChat(currentMeta.key, currentMeta.msgs);
+        }
       }
     }
 
@@ -1942,7 +1991,7 @@
     };
 
     async function muatIsiPesanChat(id, rawMsgs) {
-      const msgs = normalizeChatMessages(rawMsgs);
+      const msgs = Array.isArray(rawMsgs) ? rawMsgs : normalizeChatMessages(rawMsgs);
       const box = document.getElementById("chatMessagesContainer");
       if (!box) return;
 
@@ -1962,7 +2011,10 @@
 
       const unreadUpdates = {};
       msgs.forEach((m) => {
-        if (m.sender === "staff" && m.read !== true && m.id) unreadUpdates[`${m.id}/read`] = true;
+        const targetRoomKey = m._roomKey || id;
+        if (targetRoomKey === id && m.sender === "staff" && m.read !== true && m.id) {
+          unreadUpdates[`${m.id}/read`] = true;
+        }
       });
       if (Object.keys(unreadUpdates).length) {
         await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(id)}/messages.json`, {
