@@ -431,18 +431,101 @@ function bangunPayloadPesanWaPo(list) {
     return lines.join("\n").trim();
 }
 
+function renderWaMasterDropdown(keyword = "") {
+    const dropdown = document.getElementById("waMasterDropdown");
+    const hiddenVal = document.getElementById("waSelectBarang")?.value || "";
+    if (!dropdown) return;
+
+    const term = String(keyword || "").trim().toLowerCase();
+    const list = Array.isArray(masterBarang) ? masterBarang : [];
+
+    if (!list.length) {
+        dropdown.innerHTML = `<div class="wa-master-option-empty">Master barang belum termuat...</div>`;
+        return;
+    }
+
+    const filtered = term
+        ? list.filter(it =>
+            String(it.kode || "").toLowerCase().includes(term) ||
+            String(it.nama || "").toLowerCase().includes(term) ||
+            String(it.pic || "").toLowerCase().includes(term)
+        )
+        : list.slice(0, 60);
+
+    if (!filtered.length) {
+        dropdown.innerHTML = `<div class="wa-master-option-empty">Barang tidak ditemukan</div>`;
+        return;
+    }
+
+    dropdown.innerHTML = filtered.slice(0, 80).map(it => {
+        const kodeRaw = String(it.kode || "").trim();
+        const namaRaw = String(it.nama || "").trim();
+        const picRaw = String(it.pic || "").trim();
+        const isSelected = kodeRaw !== "" && kodeRaw === hiddenVal;
+
+        return `
+            <div class="wa-master-option ${isSelected ? "is-selected" : ""}"
+                 onclick="pilihBarangWaPo('${escapeJsAttr(kodeRaw)}', '${escapeJsAttr(namaRaw)}', '${escapeJsAttr(picRaw)}')">
+                <span class="wa-master-option-code">${escapeHtml(kodeRaw || "-")}${picRaw ? ` • ${escapeHtml(picRaw)}` : ""}</span>
+                <span class="wa-master-option-name">${escapeHtml(namaRaw || kodeRaw)}</span>
+            </div>
+        `;
+    }).join("");
+}
+
+function openWaMasterDropdown() {
+    const searchInput = document.getElementById("waSearchBarang");
+    const dropdown = document.getElementById("waMasterDropdown");
+    if (!dropdown) return;
+    renderWaMasterDropdown(searchInput?.value || "");
+    dropdown.style.display = "block";
+}
+
+function filterWaMasterDropdown(keyword) {
+    const hiddenEl = document.getElementById("waSelectBarang");
+    const searchEl = document.getElementById("waSearchBarang");
+    const currentKode = (hiddenEl?.value || "").trim();
+
+    if (currentKode) {
+        const found = (masterBarang || []).find(it => String(it.kode || "").trim() === currentKode);
+        const expectedLabel = found ? `${found.kode} - ${found.nama}` : currentKode;
+        if ((searchEl?.value || "").trim() !== expectedLabel && hiddenEl) {
+            hiddenEl.value = "";
+        }
+    }
+
+    renderWaMasterDropdown(keyword);
+    const dropdown = document.getElementById("waMasterDropdown");
+    if (dropdown) dropdown.style.display = "block";
+}
+
+function pilihBarangWaPo(kode, nama, pic = "") {
+    const hiddenEl = document.getElementById("waSelectBarang");
+    const searchEl = document.getElementById("waSearchBarang");
+    const dropdown = document.getElementById("waMasterDropdown");
+
+    if (hiddenEl) hiddenEl.value = String(kode || "").trim();
+    if (searchEl) searchEl.value = nama ? `${kode} - ${nama}` : String(kode || "").trim();
+    if (dropdown) dropdown.style.display = "none";
+
+    const qtyEl = document.getElementById("waInputQty");
+    if (qtyEl) qtyEl.focus();
+}
+
+function clearWaMasterSelection() {
+    const hiddenEl = document.getElementById("waSelectBarang");
+    const searchEl = document.getElementById("waSearchBarang");
+    if (hiddenEl) hiddenEl.value = "";
+    if (searchEl) {
+        searchEl.value = "";
+        searchEl.focus();
+    }
+    renderWaMasterDropdown("");
+}
+
 function isiDropdownMasterWaPo() {
-    const sel = document.getElementById("waSelectBarang");
-    if (!sel) return;
-    const currentVal = sel.value;
-    const opts = ['<option value="">-- Pilih Barang dari Master --</option>'];
-    (masterBarang || []).forEach(item => {
-        const kode = escapeHtml(item.kode || "");
-        const nama = escapeHtml(item.nama || "");
-        opts.push(`<option value="${kode}">${kode} - ${nama}</option>`);
-    });
-    sel.innerHTML = opts.join("");
-    if (currentVal) sel.value = currentVal;
+    const searchEl = document.getElementById("waSearchBarang");
+    renderWaMasterDropdown(searchEl?.value || "");
 }
 
 function renderModalKirimWaPo() {
@@ -461,7 +544,7 @@ function renderModalKirimWaPo() {
 
     if (tbody) {
         if (!list.length) {
-            tbody.innerHTML = `<tr><td colspan="5" class="riwayat-empty-cell">Belum ada item di daftar WA. Pilih barang di atas lalu klik Tambah.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="riwayat-empty-cell">Belum ada item di daftar WA. Ketik & pilih barang di atas lalu klik Tambah.</td></tr>`;
         } else {
             tbody.innerHTML = list.map((item, idx) => `
                 <tr style="border-bottom: 1px solid rgba(148,163,184,0.12);">
@@ -509,19 +592,33 @@ async function openModalKirimWaPo() {
 
 function closeModalKirimWaPo() {
     const modal = document.getElementById("modalKirimWaPo");
+    const dropdown = document.getElementById("waMasterDropdown");
+    if (dropdown) dropdown.style.display = "none";
     if (modal) modal.style.display = "none";
 }
 
 async function tambahItemManualKeBatchWa() {
-    const sel = document.getElementById("waSelectBarang");
+    const hiddenEl = document.getElementById("waSelectBarang");
+    const searchEl = document.getElementById("waSearchBarang");
     const qtyInput = document.getElementById("waInputQty");
-    const kode = (sel?.value || "").trim();
+
+    let kode = (hiddenEl?.value || "").trim();
+    const rawText = (searchEl?.value || "").trim();
     const qty = parseInt(qtyInput?.value || "0", 10);
+
+    if (!kode && rawText) {
+        const lower = rawText.toLowerCase();
+        const exact = (masterBarang || []).find(it =>
+            String(it.kode || "").trim().toLowerCase() === lower ||
+            `${String(it.kode || "").trim()} - ${String(it.nama || "").trim()}`.toLowerCase() === lower
+        );
+        if (exact) kode = String(exact.kode || "").trim();
+    }
 
     if (!kode || !qty || qty <= 0) {
         await showCustomModal({
             title: "Input Belum Lengkap",
-            message: "Pilih barang dari master dan isi jumlah (qty) minimal 1.",
+            message: "Ketik & pilih barang dari master, lalu isi jumlah (qty) minimal 1.",
             type: "warning"
         });
         return;
@@ -538,6 +635,8 @@ async function tambahItemManualKeBatchWa() {
         operator: localStorage.getItem("po_user") || localStorage.getItem("gudang_staff_name") || "Admin"
     });
 
+    if (hiddenEl) hiddenEl.value = "";
+    if (searchEl) searchEl.value = "";
     if (qtyInput) qtyInput.value = "";
     renderModalKirimWaPo();
 }
@@ -1594,6 +1693,14 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         const modalWa = document.getElementById('modalKirimWaPo');
         modalWa?.addEventListener('click', (e) => { if (e.target === modalWa) closeModalKirimWaPo(); });
+
+        document.addEventListener('click', (e) => {
+            const picker = document.getElementById('waMasterPicker');
+            const dropdown = document.getElementById('waMasterDropdown');
+            if (picker && dropdown && !picker.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
     } catch (err) {
         console.error('DOMContentLoaded PO error:', err);
     } finally {
