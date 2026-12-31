@@ -116,9 +116,6 @@ function isWaPoAllowedForCurrentRole() {
     return role === "developer" || role === "superadmin";
 }
 
-// ==========================================
-// 📱 WHATSAPP ADMIN GUDANG BESAR (MODAL INPUT + BATCH FIREBASE)
-// ==========================================
 const WA_ADMIN_GUDANG_BESAR = "6283164760478";
 const WA_PO_BATCH_STORAGE_KEY = "gudang_po_wa_batch_v1";
 const WA_PO_BATCH_FIREBASE_ROOT = `${FIREBASE_RTDB_URL}/gudang_nuhsantara/wa_po_batch`;
@@ -468,13 +465,13 @@ function renderModalKirimWaPo() {
         } else {
             tbody.innerHTML = list.map((item, idx) => `
                 <tr style="border-bottom: 1px solid rgba(148,163,184,0.12);">
-                    <td style="padding:8px 10px; color:#38bdf8; font-weight:700; white-space:nowrap;">${escapeHtml(item.kode || "-")}</td>
+                    <td style="padding:8px 10px; color:#38bdf8; font-weight:700;">${escapeHtml(item.kode || "-")}</td>
                     <td style="padding:8px 10px;">${escapeHtml(item.nama || "-")}</td>
                     <td style="padding:8px 10px;">${escapeHtml(item.operator || "-")}</td>
                     <td style="padding:8px 10px; text-align:right;">
                         <input type="number" min="1" value="${Number(item.jumlah) || 0}"
                             onchange="ubahQtyItemBatchWa(${idx}, this.value)"
-                            style="width:74px; padding:4px 6px; border-radius:6px; border:1px solid rgba(148,163,184,0.35); background:#0f172a; color:#fff; text-align:right;">
+                            class="wa-modal-qty-edit">
                     </td>
                     <td class="riwayat-aksi-col">
                         <button type="button" class="btn-aksi-icon hapus" title="Hapus item" onclick="hapusItemBatchWa(${idx})">
@@ -677,9 +674,6 @@ async function resetBatchWaPo() {
     } catch (e) {}
 }
 
-// ==========================================
-// 📅 DAFTAR LINK WEB APP (/exec) 12 BULAN
-// ==========================================
 const DAFTAR_PERIODE_PO_BULANAN = [
     { key: "01", label: "PO JANUARI", url: "https://script.google.com/macros/s/AKfycbzbopUjGcCWRSNAvQkiC2_qY_46uwx8oSBzHFtygrBrBw4Trr99_xlDyF1bt46vBSbY/exec" },
     { key: "02", label: "PO FEBRUARI", url: "https://script.google.com/macros/s/AKfycbw7jlu5to1wWYtKX7Byv1ft6PvO7PV_kSP2XwRaBtbKcelVIie-gsztQMRPEkjJOl6e5A/exec" },
@@ -1101,9 +1095,6 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
     };
 }
 
-// ==========================================
-// 🛡️ MODAL KEAMANAN LOGIN, TEMA, AUTH & PO CRUD
-// ==========================================
 window.sinkronkanTemaModalKeamananLogin = function() {
     const card = document.getElementById("modalKeamananLoginCard");
     if (!card) return;
