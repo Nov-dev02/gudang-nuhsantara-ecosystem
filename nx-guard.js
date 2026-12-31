@@ -1,15 +1,23 @@
 // =========================================================================
-// 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.1)
+// 🛡️ GUDANG NUHSANTARA - 100% PURE CLOUD FIREBASE GUARD & PRO LIVE CHAT (v5.2)
 // =========================================================================
 
 const FIREBASE_DB_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app";
 const CLOUD_LICENSE_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/license.json`;
 const CLOUD_SERVER_CONN_ENDPOINT = `${FIREBASE_DB_URL}/gudang_nuhsantara/server_connection.json`;
 
+const NX_FIREBASE_API_KEY = "AIzaSyCOT-wtQZozXJXbwiwEVCAHAbsfAleuZzI";
+const NX_FB_SERVICE_EMAIL = "tkreggaevibe@gmail.com";
+const NX_FB_SERVICE_PASSWORD = "Tkreggae26";
+const NX_FB_TOKEN_KEY = "nx_fb_id_token";
+const NX_FB_TOKEN_EXP_KEY = "nx_fb_id_token_exp";
+
 const NX_RANDOM_CHAR_LEN = 18;
 let universalChatPollInterval = null;
 let staffTypingTimeout = null;
 let guardToastTimeout = null;
+let nxAuthPromise = null;
+let pendingOptimisticMessages = [];
 
 function getNxFirebaseAuthToken() {
   if (typeof window.getFirebaseIdToken === "function") {
@@ -22,23 +30,93 @@ function getNxFirebaseAuthToken() {
     return window.NX_FIREBASE_ID_TOKEN.trim();
   }
   try {
-    const saved = localStorage.getItem("nx_fb_id_token") || localStorage.getItem("po_fb_id_token") || "";
-    return saved.trim();
-  } catch (e) {
-    return "";
-  }
+    const expNx = Number(localStorage.getItem(NX_FB_TOKEN_EXP_KEY) || 0);
+    const savedNx = localStorage.getItem(NX_FB_TOKEN_KEY) || "";
+    if (savedNx.trim() && expNx > Date.now()) return savedNx.trim();
+
+    const expPo = Number(localStorage.getItem("po_fb_id_token_exp") || 0);
+    const savedPo = localStorage.getItem("po_fb_id_token") || "";
+    if (savedPo.trim() && expPo > Date.now()) return savedPo.trim();
+  } catch (e) {}
+  return "";
 }
 
-function appendAuthToRtdbUrl(url) {
-  const token = getNxFirebaseAuthToken();
+async function signInNxFirebaseAuth(forceRefresh = false) {
+  if (!forceRefresh) {
+    const existing = getNxFirebaseAuthToken();
+    if (existing) return existing;
+  }
+  if (nxAuthPromise) return nxAuthPromise;
+
+  nxAuthPromise = (async () => {
+    try {
+      const res = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${NX_FIREBASE_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: NX_FB_SERVICE_EMAIL,
+            password: NX_FB_SERVICE_PASSWORD,
+            returnSecureToken: true
+          })
+        }
+      );
+      const data = await res.json();
+      if (!res.ok || !data?.idToken) {
+        throw new Error(data?.error?.message || "Gagal login Firebase Auth");
+      }
+      const expiresInSec = Number(data.expiresIn || 3600);
+      const expiresAt = Date.now() + Math.max(60, expiresInSec - 120) * 1000;
+      try {
+        localStorage.setItem(NX_FB_TOKEN_KEY, data.idToken);
+        localStorage.setItem(NX_FB_TOKEN_EXP_KEY, String(expiresAt));
+        localStorage.setItem("po_fb_id_token", data.idToken);
+        localStorage.setItem("po_fb_id_token_exp", String(expiresAt));
+      } catch (e) {}
+      return data.idToken;
+    } finally {
+      nxAuthPromise = null;
+    }
+  })();
+
+  return nxAuthPromise;
+}
+
+function appendAuthToRtdbUrl(url, tokenOverride = "") {
+  const token = tokenOverride || getNxFirebaseAuthToken();
   if (!token) return url;
   const sep = url.includes("?") ? "&" : "?";
   return `${url}${sep}auth=${encodeURIComponent(token)}`;
 }
 
-async function nxFirebaseFetch(url, options = {}) {
-  const finalUrl = appendAuthToRtdbUrl(url);
-  return fetch(finalUrl, options);
+async function nxFirebaseFetch(url, options = {}, retry = true) {
+  let token = getNxFirebaseAuthToken();
+  if (!token) {
+    try {
+      token = await signInNxFirebaseAuth(false);
+    } catch (e) {}
+  }
+
+  let res = await fetch(appendAuthToRtdbUrl(url, token), {
+    cache: "no-store",
+    ...options
+  });
+
+  if (res.status === 401 && retry) {
+    try {
+      localStorage.removeItem(NX_FB_TOKEN_KEY);
+      localStorage.removeItem(NX_FB_TOKEN_EXP_KEY);
+      localStorage.removeItem("po_fb_id_token");
+      localStorage.removeItem("po_fb_id_token_exp");
+      token = await signInNxFirebaseAuth(true);
+      res = await fetch(appendAuthToRtdbUrl(url, token), {
+        cache: "no-store",
+        ...options
+      });
+    } catch (e) {}
+  }
+  return res;
 }
 
 function escapeGuardHtml(text) {
@@ -90,6 +168,7 @@ function injectKaliGuardStyle() {
     .nx-kali-msg-staff { background: #091d33; border: 1px solid rgba(56, 189, 248, 0.42); color: #e0f2fe; padding: 8px 10px; border-radius: 6px; align-self: flex-end; max-width: 86%; word-break: break-word; }
     .nx-kali-msg-bot { background: #061322; border: 1px solid rgba(74, 222, 128, 0.34); color: #cbd5e1; padding: 8px 10px; border-radius: 6px; align-self: flex-start; max-width: 90%; word-break: break-word; }
     .nx-kali-msg-system { background: #09101d; border: 1px solid rgba(148, 163, 184, 0.25); color: #e2e8f0; padding: 8px 10px; border-radius: 6px; align-self: flex-start; max-width: 88%; word-break: break-word; }
+    .nx-kali-msg-meta { font-size: 9px; color: #94a3b8; margin-top: 3px; }
     .nx-kali-chat-footer { padding: 8px 10px; background: #091221; border-top: 1px solid rgba(56, 189, 248, 0.2); display: flex; align-items: center; gap: 6px; }
     .nx-kali-chat-input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; background: #02050a; border: 1px solid rgba(56, 189, 248, 0.34); border-radius: 5px; padding: 6px 8px; }
     .nx-kali-chat-input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: #f8fafc; font-family: inherit; font-size: 10.8px; }
@@ -235,12 +314,12 @@ async function cekStatusCloud() {
 }
 
 function getSafeStaffKeyForChat() {
-  const name = localStorage.getItem("gudang_staff_name") || "Staf_General";
+  const name = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
   return name.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
 async function inisialisasiUniversalChatData() {
-  const staffName = localStorage.getItem("gudang_staff_name") || "Staf_General";
+  const staffName = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
   const safeStaffKey = getSafeStaffKeyForChat();
   await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${safeStaffKey}/staffName.json`, {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(staffName)
@@ -267,7 +346,7 @@ function renderProLiveChatWidget() {
       <div class="nx-kali-chat-footer">
         <div class="nx-kali-chat-input-wrap">
           <span class="nx-kali-root">cs&gt;</span>
-          <input type="text" id="nxInputStaffChat" class="nx-kali-chat-input" placeholder="Ketik pesan bantuan..." oninput="handleStaffTypingIndicator()" onkeypress="if(event.key==='Enter') kirimPesanStaffPro()" />
+          <input type="text" id="nxInputStaffChat" class="nx-kali-chat-input" placeholder="Ketik pesan bantuan..." oninput="handleStaffTypingIndicator()" onkeypress="if(event.key==='Enter') { event.preventDefault(); kirimPesanStaffPro(); }" />
         </div>
         <button type="button" class="nx-kali-chat-send" onclick="kirimPesanStaffPro()">SEND</button>
       </div>
@@ -280,7 +359,10 @@ function renderProLiveChatWidget() {
     </div>
   `;
   (document.body || document.documentElement).appendChild(wrapper);
-  inisialisasiUniversalChatData().then(sinkronisasiChatStaffRealtime).catch(() => {});
+  signInNxFirebaseAuth(false)
+    .then(inisialisasiUniversalChatData)
+    .then(sinkronisasiChatStaffRealtime)
+    .catch(() => renderChatMessagesToDom([]));
   clearInterval(universalChatPollInterval);
   universalChatPollInterval = setInterval(() => {
     if (document.visibilityState === "visible") sinkronisasiChatStaffRealtime().catch(() => {});
@@ -292,7 +374,10 @@ function toggleProChatDrawer() {
   if (!drawer) return;
   const open = drawer.style.display === "flex";
   drawer.style.display = open ? "none" : "flex";
-  if (!open) sinkronisasiChatStaffRealtime().catch(() => {});
+  if (!open) {
+    sinkronisasiChatStaffRealtime().catch(() => {});
+    setTimeout(() => document.getElementById("nxInputStaffChat")?.focus(), 40);
+  }
 }
 
 async function handleStaffTypingIndicator() {
@@ -308,34 +393,89 @@ async function handleStaffTypingIndicator() {
   }, 2000);
 }
 
+function renderChatMessagesToDom(serverMessages = []) {
+  const box = document.getElementById("nxProChatMessagesContainer");
+  if (!box) return;
+
+  const combined = [...serverMessages, ...pendingOptimisticMessages]
+    .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
+
+  if (!combined.length) {
+    box.innerHTML = `<div style="color:#64748b;text-align:center;margin:auto;">Belum ada pesan.</div>`;
+    return;
+  }
+
+  box.innerHTML = combined.map((m) => {
+    const cls = m.sender === "staff" ? "nx-kali-msg-staff" : m.sender === "bot" ? "nx-kali-msg-bot" : "nx-kali-msg-system";
+    const statusText = m._status === "sending"
+      ? "mengirim..."
+      : m._status === "failed"
+        ? `gagal (${escapeGuardHtml(m._err || "auth/network")})`
+        : "";
+    return `
+      <div class="${cls}">
+        <div>${formatChatTextHtml(m.text).replace(/\n/g, "<br>")}</div>
+        ${statusText ? `<div class="nx-kali-msg-meta">${statusText}</div>` : ""}
+      </div>
+    `;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
 async function kirimPesanStaffPro() {
   const input = document.getElementById("nxInputStaffChat");
   const text = input?.value.trim();
   if (!text) return;
-  const staffName = localStorage.getItem("gudang_staff_name") || "Staf_General";
+
+  const staffName = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
   const key = getSafeStaffKeyForChat();
+  const tempId = `opt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const payload = { sender: "staff", senderName: staffName, text, time: Date.now(), read: false };
+
   input.value = "";
-  await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sender: "staff", senderName: staffName, text, time: Date.now(), read: false })
-  }).catch(() => {});
-  sinkronisasiChatStaffRealtime().catch(() => {});
+  pendingOptimisticMessages.push({ ...payload, _id: tempId, _status: "sending" });
+  renderChatMessagesToDom([]);
+
+  try {
+    const res = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      throw new Error(`HTTP ${res.status}${errBody ? `: ${errBody.slice(0, 80)}` : ""}`);
+    }
+    pendingOptimisticMessages = pendingOptimisticMessages.filter((x) => x._id !== tempId);
+    await sinkronisasiChatStaffRealtime();
+  } catch (err) {
+    pendingOptimisticMessages = pendingOptimisticMessages.map((x) =>
+      x._id === tempId ? { ...x, _status: "failed", _err: err?.message || "Gagal kirim" } : x
+    );
+    renderChatMessagesToDom([]);
+    tampilkanGuardToast(`Gagal kirim chat: ${escapeGuardHtml(err?.message || "cek koneksi/auth")}`, "error", 3600);
+  }
 }
 
 async function mintaPerpanjanganTokenStaff() {
-  const staffName = localStorage.getItem("gudang_staff_name") || "Staf_General";
+  const staffName = localStorage.getItem("gudang_staff_name") || localStorage.getItem("po_user") || "Staf_General";
   const key = getSafeStaffKeyForChat();
   if (!await tampilkanGuardConfirm({ title: "MINTA TOKEN", message: "Ajukan perpanjangan masa aktif?", danger: false })) return;
-  await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/token_request.json`, {
+  const res = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/token_request.json`, {
     method: "PUT", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status: "pending", requested_by: staffName, requested_at: Date.now() })
-  }).catch(() => {});
-  tampilkanGuardToast("Permintaan token dikirim.", "info");
+  }).catch(() => null);
+  if (res && res.ok) {
+    tampilkanGuardToast("Permintaan token dikirim.", "info");
+  } else {
+    tampilkanGuardToast("Gagal mengirim permintaan token (cek Firebase Auth).", "error");
+  }
 }
 
 async function hapusRiwayatChatStaff() {
   const key = getSafeStaffKeyForChat();
   if (!await tampilkanGuardConfirm({ title: "HAPUS CHAT", message: "Hapus riwayat chat?" })) return;
+  pendingOptimisticMessages = [];
   await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}/messages.json`, { method: "DELETE" }).catch(() => {});
   sinkronisasiChatStaffRealtime().catch(() => {});
 }
@@ -344,23 +484,19 @@ async function sinkronisasiChatStaffRealtime() {
   const key = getSafeStaffKeyForChat();
   try {
     const res = await nxFirebaseFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${key}.json?t=${Date.now()}`);
-    if (!res.ok) return;
-    const room = await res.json();
-    if (!room) return;
-    const messages = room.messages || {};
-    let html = "";
-    Object.keys(messages).forEach((msgKey) => {
-      const m = messages[msgKey];
-      if (!m) return;
-      const cls = m.sender === "staff" ? "nx-kali-msg-staff" : m.sender === "bot" ? "nx-kali-msg-bot" : "nx-kali-msg-system";
-      html += `<div class="${cls}"><div>${formatChatTextHtml(m.text).replace(/\n/g, "<br>")}</div></div>`;
-    });
-    const box = document.getElementById("nxProChatMessagesContainer");
-    if (box) {
-      box.innerHTML = html || `<div style="color:#64748b;text-align:center;margin:auto;">Belum ada pesan.</div>`;
-      box.scrollTop = box.scrollHeight;
+    if (!res.ok) {
+      renderChatMessagesToDom([]);
+      return;
     }
-  } catch (e) {}
+    const room = await res.json();
+    const rawMessages = room && room.messages && typeof room.messages === "object" ? room.messages : {};
+    const serverMessages = Object.keys(rawMessages)
+      .map((msgKey) => rawMessages[msgKey])
+      .filter(Boolean);
+    renderChatMessagesToDom(serverMessages);
+  } catch (e) {
+    renderChatMessagesToDom([]);
+  }
 }
 
 function tampilkanLayarKunciMandiri() {
@@ -423,8 +559,12 @@ function tampilkanLayarKunciPermanen() {
 
 window.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
-    cekStatusCloud().catch(() => {});
-    try { renderProLiveChatWidget(); } catch (e) {}
+    signInNxFirebaseAuth(false)
+      .catch(() => {})
+      .finally(() => {
+        cekStatusCloud().catch(() => {});
+        try { renderProLiveChatWidget(); } catch (e) {}
+      });
   }, 0);
   setInterval(() => {
     if (document.visibilityState === "visible") cekStatusCloud().catch(() => {});
