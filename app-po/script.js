@@ -658,27 +658,37 @@ function perbaruiBannerKunciPeriodeUI() {
 }
 
 async function muatWebAppUrlAktif() {
+    let cachedCycle = "";
     try {
         const cachedUrl = localStorage.getItem("gudang_po_active_webapp_url");
         const cachedLabel = localStorage.getItem("gudang_po_active_periode_label");
+        cachedCycle = localStorage.getItem("gudang_po_active_cycle_id") || "";
         if (isValidAppsScriptExecUrl(cachedUrl)) {
             WEB_APP_URL = cachedUrl.trim();
         }
         if (cachedLabel) {
             perbaruiTampilanPeriodeAktif(cachedLabel);
         }
+        if (cachedCycle) {
+            activeCycleIdServer = cachedCycle;
+        }
     } catch (e) {}
 
     try {
-        const token = await getFirebaseAuthToken(false);
-        const cfgUrl = appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token);
-        const res = await fetch(cfgUrl);
+        let token = await getFirebaseAuthToken(false);
+        let res = await fetch(appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token), { cache: "no-store" });
+        if (res.status === 401) {
+            try { localStorage.removeItem(PO_FB_TOKEN_STORAGE_KEY); } catch (e) {}
+            token = await getFirebaseAuthToken(true);
+            res = await fetch(appendFirebaseAuthParam(`${PO_CONFIG_FIREBASE_PATH}?t=${Date.now()}`, token), { cache: "no-store" });
+        }
         const cfg = await res.json();
         if (cfg && isValidAppsScriptExecUrl(cfg.url)) {
             WEB_APP_URL = cfg.url.trim();
             activeCycleIdServer = cfg.cycleId || "";
             try {
                 localStorage.setItem("gudang_po_active_webapp_url", WEB_APP_URL);
+                localStorage.setItem("gudang_po_active_cycle_id", activeCycleIdServer);
             } catch (e) {}
             if (cfg.label) {
                 perbaruiTampilanPeriodeAktif(cfg.label);
@@ -691,7 +701,11 @@ async function muatWebAppUrlAktif() {
         console.log("Gagal memuat konfigurasi WEB_APP_URL dari Firebase:", err);
     }
 
-    evaluasiKunciPeriodeTanggal26(null, new Date());
+    evaluasiKunciPeriodeTanggal26({
+        cycleId: activeCycleIdServer,
+        label: activePeriodeLabel,
+        url: WEB_APP_URL
+    }, new Date());
     perbaruiBannerKunciPeriodeUI();
     return null;
 }
@@ -986,6 +1000,10 @@ function tampilkanPopupPilihBulanPO({ siklusAktif, kunciLokal, now = new Date(),
             }
 
             activeCycleIdServer = siklusAktif;
+            try {
+                localStorage.setItem("gudang_po_active_cycle_id", siklusAktif);
+            } catch (errStorageCycle) {}
+
             perbaruiTampilanPeriodeAktif(dipilih.label);
             isPeriodeTerkunciTanggal26 = false;
             perbaruiBannerKunciPeriodeUI();
