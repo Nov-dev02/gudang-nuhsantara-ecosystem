@@ -1044,7 +1044,7 @@
       <div style="background: rgba(239, 68, 68, 0.05); border: 1px dashed rgba(239, 68, 68, 0.3); padding: 12px; border-radius: 10px;">
         <div style="display: flex; gap: 8px;">
           <button type="button" onclick="bukaModalAdmin('lock_temp')" style="background: rgba(217, 119, 6, 0.2); border: 1px solid rgba(217, 119, 6, 0.5); color: #fbbf24; padding: 8px; border-radius: 7px; cursor: pointer; font-size: 10px; font-family: monospace; flex: 1; font-weight: bold;"><i class="fa-solid fa-lock"></i> Kunci Sementara</button>
-          <button type="button" onclick="bukaModalAdmin('lock_perm')" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #f87171; padding: 8px; border-radius: 7px; cursor: pointer; font-size: 10px; font-family: monospace; flex: 1; font-weight: bold;"><i class="fa-solid fa-ban"></i> Kunci Permanen</button>
+          <button type="button" id="btnToggleLockPerm" onclick="triggerToggleLockPerm()" style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.5); color: #f87171; padding: 8px; border-radius: 7px; cursor: pointer; font-size: 10px; font-family: monospace; flex: 1; font-weight: bold;"><i class="fa-solid fa-ban"></i> Kunci Permanen</button>
         </div>
       </div>
       <div style="margin-top: 14px; text-align: right;"><button type="button" onclick="tutupPanelNx()" style="background: #16202a; border: 1px solid #334155; color: #cbd5e1; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 10.5px; font-family: monospace;">Tutup Panel</button></div>
@@ -1254,6 +1254,8 @@
     let pendingMaintenanceTargetState = null;
     let globalServerOnline = true;
     let pendingServerConnTargetState = null;
+    let globalLicenseLockedPerm = false;
+    let pendingLockPermTargetState = null;
     let targetAksiAdmin = "";
     let globalExpiryDate = null;
     let globalLicenseLockedTemp = false;
@@ -1318,6 +1320,52 @@
           document.getElementById("dbLastScanInfo").innerText = `Terakhir dipindai: ${nowStr} WIB (${totalAll} total record)`;
         }
       } catch (e) {}
+    }
+
+    function syncLockPermButtonUI() {
+      const btn = document.getElementById("btnToggleLockPerm");
+      if (!btn) return;
+      if (globalLicenseLockedPerm) {
+        btn.innerHTML = `<i class="fa-solid fa-unlock"></i> Buka Kunci Permanen`;
+        btn.style.background = "rgba(34, 197, 94, 0.2)";
+        btn.style.borderColor = "rgba(34, 197, 94, 0.55)";
+        btn.style.color = "#4ade80";
+      } else {
+        btn.innerHTML = `<i class="fa-solid fa-ban"></i> Kunci Permanen`;
+        btn.style.background = "rgba(239, 68, 68, 0.2)";
+        btn.style.borderColor = "rgba(239, 68, 68, 0.5)";
+        btn.style.color = "#f87171";
+      }
+    }
+
+    window.triggerToggleLockPerm = function() {
+      pendingLockPermTargetState = !Boolean(globalLicenseLockedPerm);
+      bukaModalAdmin("toggle_lock_perm");
+    };
+
+    async function prosesToggleLockPermCloud(targetLockedPerm) {
+      const lockPerm = Boolean(targetLockedPerm);
+      try {
+        const payload = lockPerm
+          ? { permanent: true, locked: true, maintenance: false, status: "LOCKED_PERM", locked_perm_at: Date.now() }
+          : { permanent: false, locked: false, maintenance: false, status: "ACTIVE", unlocked_perm_at: Date.now() };
+        const res = await authFetch(CLOUD_LICENSE_ENDPOINT, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        globalLicenseLockedPerm = lockPerm;
+        syncLockPermButtonUI();
+        await catatLogAktivitas(lockPerm ? "Mengunci lisensi PERMANEN" : "Membuka KUNCI PERMANEN lisensi");
+        showDashboardToast(lockPerm ? "Lisensi dikunci permanen." : "Kunci permanen dibuka! Aplikasi bisa dipakai lagi.", true);
+        initCommandCenterHUD();
+        muatAuditLogs();
+      } catch (e) {
+        showDashboardToast("Gagal mengubah status kunci permanen di Cloud!", false);
+      } finally {
+        pendingLockPermTargetState = null;
+      }
     }
 
     function renderMaintenanceSwitchUI(isActive) {
@@ -1746,6 +1794,8 @@
         const data = await res.json();
         renderMaintenanceSwitchUI(Boolean(data?.maintenance === true || data?.status === "MAINTENANCE"));
         globalLicenseLockedTemp = Boolean(data?.locked === true || data?.status === "LOCKED_TEMP");
+        globalLicenseLockedPerm = Boolean(data?.permanent === true || data?.status === "LOCKED_PERM");
+        syncLockPermButtonUI();
         if (data?.token) globalExpiryDate = decodeNxTokenDate(data.token) || (data.expiry ? new Date(data.expiry) : null);
         updateRealtimeCountdown();
       } catch (e) { updateCloudConnectionStatus(false); }
@@ -1753,6 +1803,7 @@
     function updateRealtimeCountdown() {
       const el = document.getElementById("hudExpiryCountdown");
       if (!el) return;
+      if (globalLicenseLockedPerm) { el.innerText = "KUNCI PERMANEN"; return; }
       if (globalLicenseLockedTemp) { el.innerText = "KEDALUWARSA"; return; }
       if (!globalExpiryDate) { el.innerText = "Belum disetel"; return; }
       const diff = globalExpiryDate.getTime() - Date.now();
@@ -1835,39 +1886,21 @@
     };
     async function bersihkanSemuaUlasan() { if (!await tampilkanDashboardConfirm({ title: "HAPUS ULASAN", message: "Hapus semua ulasan staf?" })) return; await authFetch(CLOUD_REVIEWS_ENDPOINT, { method: "DELETE" }); muatUlasanStaf(); muatDatabaseInspector(); }
 
-    // ==========================================
-    // 💬 LIVE CHAT CS (DEDUPE, UNREAD, AUTO-PILOT)
-    // ==========================================
     function normalizeRoomKey(raw) {
-      return String(raw || "")
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, "_")
-        .replace(/^_+|_+$/g, "");
+      return String(raw || "").trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "");
     }
-
-    function getOwnerSeenKey(roomKey) {
-      return `nx_owner_seen_${normalizeRoomKey(roomKey)}`;
-    }
-
+    function getOwnerSeenKey(roomKey) { return `nx_owner_seen_${normalizeRoomKey(roomKey)}`; }
     function normalizeChatMessages(rawMsgs) {
       if (!rawMsgs || typeof rawMsgs !== "object") return [];
-      return Object.keys(rawMsgs)
-        .map((k) => ({ id: k, ...rawMsgs[k] }))
-        .filter(Boolean)
-        .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
+      return Object.keys(rawMsgs).map((k) => ({ id: k, ...rawMsgs[k] })).filter(Boolean).sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
     }
-
-    function countUnreadStaffMessages(msgs) {
-      return msgs.filter((m) => m.sender === "staff" && m.read !== true).length;
-    }
+    function countUnreadStaffMessages(msgs) { return msgs.filter((m) => m.sender === "staff" && m.read !== true).length; }
 
     window.setFilterChatRoom = function(mode) {
       chatRoomFilter = mode;
       ["ALL", "UNREAD", "TOKEN"].forEach((m) => {
         const btn = document.getElementById(`btnFilterChat${m}`);
-        if (!btn) return;
-        btn.className = (m === mode) ? "btn-accent-bio" : "btn-shortcut";
+        if (btn) btn.className = (m === mode) ? "btn-accent-bio" : "btn-shortcut";
       });
       muatDaftarChatStaf();
     };
@@ -1875,19 +1908,16 @@
     window.hapusSemuaRoomChat = async function() {
       if (!await tampilkanDashboardConfirm({ title: "HAPUS SEMUA ROOM", message: "Hapus seluruh room chat CS?" })) return;
       await authFetch(CLOUD_CHATS_ENDPOINT, { method: "DELETE" });
-      activeStaffRoom = null;
-      activeStaffName = "";
+      activeStaffRoom = null; activeStaffName = "";
       document.getElementById("activeChatTitle").innerText = "Pilih ruang chat staf di sebelah kiri";
       document.getElementById("chatMessagesContainer").innerHTML = `<div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada ruang chat yang dipilih.</div>`;
-      muatDaftarChatStaf();
-      muatDatabaseInspector();
+      muatDaftarChatStaf(); muatDatabaseInspector();
     };
 
     window.kirimQuickReply = async function(t) {
       if (!activeStaffRoom) return;
       await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sender: "owner", senderName: "ROOT", text: t, time: Date.now(), read: false })
       });
       await muatDaftarChatStaf();
@@ -1897,34 +1927,20 @@
       const res = await authFetch(`${CLOUD_CHATS_ENDPOINT}?t=${Date.now()}`);
       const data = res.ok ? ((await res.json()) || {}) : {};
       const allKeys = Object.keys(data);
-
       const mergedRooms = new Map();
       for (const k of allKeys) {
         const room = data[k] || {};
         const displayName = (room.staffName || k).trim();
         const canonicalKey = normalizeRoomKey(displayName || k) || k;
-
         if (!mergedRooms.has(canonicalKey)) {
-          mergedRooms.set(canonicalKey, {
-            key: k,
-            canonicalKey,
-            staffName: displayName || k,
-            msgs: [],
-            hasPendingToken: false,
-            approvedAt: 0,
-            requestedAt: 0
-          });
+          mergedRooms.set(canonicalKey, { key: k, canonicalKey, staffName: displayName || k, msgs: [], hasPendingToken: false, approvedAt: 0, requestedAt: 0 });
         }
-
         const target = mergedRooms.get(canonicalKey);
-        const roomMsgs = normalizeChatMessages(room.messages).map((m) => ({ ...m, _roomKey: k }));
-        target.msgs.push(...roomMsgs);
-
+        target.msgs.push(...normalizeChatMessages(room.messages).map((m) => ({ ...m, _roomKey: k })));
         if (room?.token_request?.status === "pending") target.hasPendingToken = true;
         target.requestedAt = Math.max(target.requestedAt, Number(room?.token_request?.requested_at) || 0);
         target.approvedAt = Math.max(target.approvedAt, Number(room?.token_request?.approved_at) || 0);
       }
-
       let totalUnread = 0;
       const roomMeta = Array.from(mergedRooms.values()).map((r) => {
         r.msgs.sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0));
@@ -1947,32 +1963,13 @@
         el.innerText = String(totalUnread);
         el.style.display = totalUnread > 0 ? "inline-block" : "none";
       });
-
-      const filtered = roomMeta.filter((r) => {
-        if (chatRoomFilter === "UNREAD") return r.unread > 0;
-        if (chatRoomFilter === "TOKEN") return r.hasPendingToken;
-        return true;
-      });
-
+      const filtered = roomMeta.filter((r) => chatRoomFilter === "UNREAD" ? r.unread > 0 : chatRoomFilter === "TOKEN" ? r.hasPendingToken : true);
       const listEl = document.getElementById("chatRoomsList");
       if (!listEl) return;
-
-      listEl.innerHTML = filtered.length
-        ? filtered.map((r) => {
-            const isActive = activeStaffRoom && normalizeRoomKey(activeStaffRoom) === r.canonicalKey;
-            return `
-              <div class="chat-room-item ${isActive ? "active" : ""}" onclick="pilihRuangChat('${escapeHtml(r.key)}','${escapeHtml(r.staffName)}')">
-                <div style="min-width:0;">
-                  <div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.staffName)}</div>
-                  <div style="font-size:9.5px;color:var(--text-desc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                    ${r.hasPendingToken ? "🔑 Req Token • " : ""}${escapeHtml(r.lastMsg?.text || "Belum ada pesan")}
-                  </div>
-                </div>
-                ${r.unread > 0 ? `<span class="chat-badge" style="display:inline-block;">${r.unread}</span>` : ""}
-              </div>
-            `;
-          }).join("")
-        : `<div style="padding:15px;text-align:center;color:var(--text-desc);font-size:11px;">Tidak ada room untuk filter ini.</div>`;
+      listEl.innerHTML = filtered.length ? filtered.map((r) => {
+        const isActive = activeStaffRoom && normalizeRoomKey(activeStaffRoom) === r.canonicalKey;
+        return `<div class="chat-room-item ${isActive ? "active" : ""}" onclick="pilihRuangChat('${escapeHtml(r.key)}','${escapeHtml(r.staffName)}')"><div style="min-width:0;"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.staffName)}</div><div style="font-size:9.5px;color:var(--text-desc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.hasPendingToken ? "🔑 Req Token • " : ""}${escapeHtml(r.lastMsg?.text || "Belum ada pesan")}</div></div>${r.unread > 0 ? `<span class="chat-badge" style="display:inline-block;">${r.unread}</span>` : ""}</div>`;
+      }).join("") : `<div style="padding:15px;text-align:center;color:var(--text-desc);font-size:11px;">Tidak ada room untuk filter ini.</div>`;
 
       if (activeStaffRoom) {
         const currentMeta = mergedRooms.get(normalizeRoomKey(activeStaffRoom));
@@ -1983,45 +1980,18 @@
       }
     }
 
-    window.pilihRuangChat = async function(id, name) {
-      activeStaffRoom = id;
-      activeStaffName = name;
-      document.getElementById("activeChatTitle").innerText = `Chat: ${name}`;
-      await muatDaftarChatStaf();
-    };
+    window.pilihRuangChat = async function(id, name) { activeStaffRoom = id; activeStaffName = name; document.getElementById("activeChatTitle").innerText = `Chat: ${name}`; await muatDaftarChatStaf(); };
 
     async function muatIsiPesanChat(id, rawMsgs) {
       const msgs = Array.isArray(rawMsgs) ? rawMsgs : normalizeChatMessages(rawMsgs);
       const box = document.getElementById("chatMessagesContainer");
       if (!box) return;
-
-      box.innerHTML = msgs.length
-        ? msgs.map((m) => {
-            const cls = m.sender === "owner" ? "owner" : "staff";
-            const label = m.sender === "bot" ? "Asisten Virtual" : (m.senderName || m.sender || "Staf");
-            return `
-              <div class="chat-bubble ${cls}">
-                <div style="font-size:9.5px;opacity:0.75;margin-bottom:2px;">${escapeHtml(label)}</div>
-                <div>${escapeHtml(m.text || "").replace(/\n/g, "<br>")}</div>
-              </div>
-            `;
-          }).join("")
-        : `<div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada pesan di room ini.</div>`;
+      box.innerHTML = msgs.length ? msgs.map((m) => `<div class="chat-bubble ${m.sender === "owner" ? "owner" : "staff"}"><div style="font-size:9.5px;opacity:0.75;margin-bottom:2px;">${escapeHtml(m.sender === "bot" ? "Asisten Virtual" : (m.senderName || m.sender || "Staf"))}</div><div>${escapeHtml(m.text || "").replace(/\n/g, "<br>")}</div></div>`).join("") : `<div style="color: var(--text-desc); text-align: center; margin: auto;">Belum ada pesan di room ini.</div>`;
       box.scrollTop = box.scrollHeight;
-
       const unreadUpdates = {};
-      msgs.forEach((m) => {
-        const targetRoomKey = m._roomKey || id;
-        if (targetRoomKey === id && m.sender === "staff" && m.read !== true && m.id) {
-          unreadUpdates[`${m.id}/read`] = true;
-        }
-      });
+      msgs.forEach((m) => { if ((m._roomKey || id) === id && m.sender === "staff" && m.read !== true && m.id) unreadUpdates[`${m.id}/read`] = true; });
       if (Object.keys(unreadUpdates).length) {
-        await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(id)}/messages.json`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(unreadUpdates)
-        }).catch(() => {});
+        await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(id)}/messages.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(unreadUpdates) }).catch(() => {});
       }
     }
 
@@ -2030,11 +2000,7 @@
       const text = inp.value.trim();
       if (!activeStaffRoom || !text) return;
       inp.value = "";
-      await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sender: "owner", senderName: "ROOT", text, time: Date.now(), read: false })
-      });
+      await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(activeStaffRoom)}/messages.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender: "owner", senderName: "ROOT", text, time: Date.now(), read: false }) });
       await muatDaftarChatStaf();
     }
     function handleOwnerTyping() {}
@@ -2055,16 +2021,8 @@
             if (data[k]?.token_request?.status === "pending" && reqAt && (Date.now() - reqAt > 25000) && !processingTokenRooms.has(k)) {
               processingTokenRooms.add(k);
               const tok = generateAutomaticOneWeekToken();
-              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/messages.json`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ sender: "bot", senderName: "Asisten Virtual", text: `Token 1 Minggu: \`${tok}\``, time: Date.now(), read: false })
-              });
-              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/token_request.json`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ status: "approved", approved_at: Date.now() })
-              });
+              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/messages.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sender: "bot", senderName: "Asisten Virtual", text: `Token 1 Minggu: \`${tok}\``, time: Date.now(), read: false }) });
+              await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/chats/${encodeURIComponent(k)}/token_request.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "approved", approved_at: Date.now() }) });
               processingTokenRooms.delete(k);
             }
           }
@@ -2089,31 +2047,45 @@
     function salinLinkModul(u) { navigator.clipboard.writeText(new URL(u, window.location.href).href); showDashboardToast("Link disalin!", true); }
     async function bukaModulDenganIdentitas(e, url, modul) { e.preventDefault(); const name = (localStorage.getItem("gudang_staff_name") || "Staf").trim(); await authFetch(CLOUD_LOGIN_HISTORY_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, modul, device: deteksiTipePerangkatStaf(), timestamp: Date.now() }) }).catch(() => {}); window.location.href = url; }
 
-    function jalankanAksiAdminTerverifikasi(aksi, m, s) {
+    function jalankanAksiAdminTerverifikasi(aksi, m, s, lp) {
       if (aksi === "lisensi") bukaPanelNx();
       else if (aksi === "change_pin") prosesUbahPinAdminBaru();
       else if (aksi === "generator") window.location.href = NX_GENERATOR_URL;
       else if (aksi === "force_update") paksaUpdateAplikasi();
       else if (aksi === "broadcast") prosesKirimBroadcast();
       else if (aksi === "lock_temp") kunciSistemSementara();
-      else if (aksi === "lock_perm") kunciSistemPermanen();
+      else if (aksi === "toggle_lock_perm") prosesToggleLockPermCloud(lp);
       else if (aksi === "save_token") prosesSimpanTokenKeCloud();
       else if (aksi === "toggle_maintenance") prosesToggleMaintenanceCloud(m);
       else if (aksi === "toggle_server_conn") prosesToggleServerConnectionCloud(s);
     }
 
     function bukaModalAdmin(aksi) { targetAksiAdmin = aksi; document.getElementById("adminPinInput").value = ""; syncBiometricButtonsUI(); document.getElementById("adminModal").style.display = "flex"; }
-    function tutupModalAdmin() { document.getElementById("adminModal").style.display = "none"; targetAksiAdmin = ""; pendingMaintenanceTargetState = null; pendingServerConnTargetState = null; }
+    function tutupModalAdmin() {
+      document.getElementById("adminModal").style.display = "none";
+      targetAksiAdmin = "";
+      pendingMaintenanceTargetState = null;
+      pendingServerConnTargetState = null;
+      pendingLockPermTargetState = null;
+    }
     async function verifikasiPinAdmin() {
       const pin = document.getElementById("adminPinInput").value.trim();
-      if (await validasiPinTerproteksi(pin)) { const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState; tutupModalAdmin(); jalankanAksiAdminTerverifikasi(aksi, m, s); }
-      else catatKegagalanPin("pinError", "PIN Salah!");
+      if (await validasiPinTerproteksi(pin)) {
+        const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState, lp = pendingLockPermTargetState;
+        tutupModalAdmin();
+        jalankanAksiAdminTerverifikasi(aksi, m, s, lp);
+      } else catatKegagalanPin("pinError", "PIN Salah!");
     }
     async function loginDenganBiometrikAsli() {
       const btn = document.getElementById("btnAdminBio");
       if (btn) btn.disabled = true;
-      try { if (await authenticateWithBiometric()) { const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState; tutupModalAdmin(); jalankanAksiAdminTerverifikasi(aksi, m, s); } }
-      finally { if (btn) btn.disabled = false; }
+      try {
+        if (await authenticateWithBiometric()) {
+          const aksi = targetAksiAdmin, m = pendingMaintenanceTargetState, s = pendingServerConnTargetState, lp = pendingLockPermTargetState;
+          tutupModalAdmin();
+          jalankanAksiAdminTerverifikasi(aksi, m, s, lp);
+        }
+      } finally { if (btn) btn.disabled = false; }
     }
 
     function triggerSimpanToken() { pendingTokenToSave = document.getElementById("inputPanelNxToken").value.trim(); if (pendingTokenToSave) bukaModalAdmin("save_token"); }
@@ -2123,10 +2095,15 @@
       await authFetch(CLOUD_LICENSE_ENDPOINT, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: pendingTokenToSave, locked: false, permanent: false, maintenance: false, status: "ACTIVE", expiry: d.toISOString(), updated_at: Date.now() }) });
       tutupPanelNx(); initCommandCenterHUD(); showDashboardToast("Token tersimpan!", true);
     }
-    async function bukaPanelNx() { document.getElementById("nxPanelModal").style.display = "flex"; const d = await authFetch(`${CLOUD_LICENSE_ENDPOINT}?t=${Date.now()}`).then(r => r.json()).catch(() => null); document.getElementById("nxExpiryText").innerText = d?.expiry ? new Date(d.expiry).toLocaleString("id-ID") : "-"; }
+    async function bukaPanelNx() {
+      document.getElementById("nxPanelModal").style.display = "flex";
+      const d = await authFetch(`${CLOUD_LICENSE_ENDPOINT}?t=${Date.now()}`).then(r => r.json()).catch(() => null);
+      globalLicenseLockedPerm = Boolean(d?.permanent === true || d?.status === "LOCKED_PERM");
+      syncLockPermButtonUI();
+      document.getElementById("nxExpiryText").innerText = d?.expiry ? new Date(d.expiry).toLocaleString("id-ID") : "-";
+    }
     function tutupPanelNx() { document.getElementById("nxPanelModal").style.display = "none"; }
     async function kunciSistemSementara() { await authFetch(CLOUD_LICENSE_ENDPOINT, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locked: true, permanent: false, maintenance: false, status: "LOCKED_TEMP" }) }); initCommandCenterHUD(); }
-    async function kunciSistemPermanen() { await authFetch(CLOUD_LICENSE_ENDPOINT, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ permanent: true, locked: true, maintenance: false, status: "LOCKED_PERM" }) }); initCommandCenterHUD(); }
     async function paksaUpdateAplikasi() { await authFetch(`${FIREBASE_DB_URL}/gudang_nuhsantara/force_update.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ triggered_at: Date.now() }) }); showDashboardToast("Perintah update dikirim!", true); }
 
     function showDashboardToast(msg, ok = true) {
