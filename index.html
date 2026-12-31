@@ -224,8 +224,8 @@
     .mobile-nav-item.active i { color: var(--accent-green); }
 
     .tab-pane { display: none; flex-direction: column; gap: 16px; }
-    .tab-pane.active { display: flex; animation: fadeInPane 0.3s ease forwards; }
-    @keyframes fadeInPane { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    .tab-pane.active { display: flex; animation: fadeInPane 0.16s ease-out forwards; }
+    @keyframes fadeInPane { 0% { opacity: 0.35; transform: translateY(4px); } 100% { opacity: 1; transform: translateY(0); } }
 
     .section-box {
       background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 14px 18px 18px 18px;
@@ -1755,8 +1755,17 @@
     function switchTab(tabId) {
       document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
       document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.querySelectorAll(".mobile-nav-item").forEach(n => n.classList.remove("active"));
+
       document.getElementById(`tab-${tabId}`)?.classList.add("active");
-      document.querySelectorAll(".nav-item").forEach(n => { if ((n.getAttribute("onclick") || "").includes(tabId)) n.classList.add("active"); });
+
+      document.querySelectorAll(".nav-item").forEach(n => {
+        if ((n.getAttribute("onclick") || "").includes(`'${tabId}'`)) n.classList.add("active");
+      });
+      document.querySelectorAll(".mobile-nav-item").forEach(n => {
+        if ((n.getAttribute("onclick") || "").includes(`'${tabId}'`)) n.classList.add("active");
+      });
+
       if (tabId === "database") muatDatabaseInspector();
       else if (tabId === "history") muatRiwayatLoginHarian();
       else if (tabId === "logs") muatAuditLogs();
@@ -1808,7 +1817,11 @@
       if (!globalExpiryDate) { el.innerText = "Belum disetel"; return; }
       const diff = globalExpiryDate.getTime() - Date.now();
       if (diff <= 0) { el.innerText = "KEDALUWARSA"; return; }
-      el.innerText = `${Math.floor(diff / 86400000)}h ${Math.floor((diff % 86400000) / 3600000)}j ${Math.floor((diff % 3600000) / 60000)}m`;
+      const hari = Math.floor(diff / 86400000);
+      const jam = Math.floor((diff % 86400000) / 3600000);
+      const menit = Math.floor((diff % 3600000) / 60000);
+      const detik = Math.floor((diff % 60000) / 1000);
+      el.innerText = `${hari}h ${jam}j ${menit}m ${detik}d`;
     }
 
     function ambilDaftarTemplateBroadcast() {
