@@ -1,7 +1,7 @@
 // =========================================================================
 // 🌐 KONFIGURASI DINAMIS LINK GAS + GUARD SIKLUS TUTUP BUKU TGL 26
 // =========================================================================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzgfgJTg5maF0gLBcmFhLwqQS9dAzqXmFthEcp_GW3WtrOKuOfqP_INVLxlm0-68Yv8fA/exec";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbwKXhui0MFU4GvlfiAbZdWSdLPyFcXnWZksMQULSUWh6tGEhvSbS_ivZhFPwmPaaR14/exec";
 const FIREBASE_CONFIG_URL = "https://gudang-nuhsantara-auth-default-rtdb.asia-southeast1.firebasedatabase.app/gudang_nuhsantara/config/gas_url.json";
 
 const GAS_STORAGE_KEYS = {
